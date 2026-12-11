@@ -1365,6 +1365,7 @@ textarea.ml-in{min-height:170px;resize:vertical;font-family:'DM Mono',monospace;
 .ev-day{background:var(--surface);border:1.5px solid var(--border);color:var(--text);border-radius:10px;padding:7px 14px;font:700 12.5px inherit;font-family:inherit;cursor:pointer;margin:0 6px 6px 0;display:inline-flex;flex-direction:column;align-items:center;line-height:1.25}
 .ev-day span{font-size:10px;font-weight:400;color:var(--muted)}
 .ev-day.on{border-color:#5B7FE0;color:#5B7FE0;background:rgba(91,127,224,.12)}
+.ev-in.unm{border-color:#D6923B;background:rgba(214,146,59,.14)}
 </style>
 <div class="panel" id="panel18">
   <div class="section-head"><span class="dot" style="background:#3FB874"></span><div><h2>Staff Attendance</h2><p>Face + location check-in · hours worked</p></div></div>
@@ -1402,10 +1403,15 @@ textarea.ml-in{min-height:170px;resize:vertical;font-family:'DM Mono',monospace;
     </div>
   </div>
 
-  <div style="margin:18px 0 6px">
-    <input type="file" id="evImpFile" accept=".xlsx,.xls,.csv" style="display:none">
-    <button class="download-btn ev-btn" onclick="evImportPick('taken')" style="border:2px solid var(--border);color:var(--text)">⬆ Import items taken (Excel)</button>
-    <button class="download-btn ev-btn" onclick="evImportPick('inv')" style="border:2px solid var(--border);color:var(--text)">⬆ Import invoice (Excel)</button>
+  <div class="setup-card" style="margin:18px 0 6px;max-width:780px">
+    <div class="setup-card-hdr"><div class="setup-num" style="background:#E8710A">3</div><h3>Upload the lists — image, PDF or Excel</h3></div>
+    <p style="font-size:12px;color:var(--muted);margin:0 0 10px;line-height:1.6">Upload <strong>Items taken</strong>, <strong>Items returned</strong> and <strong>Items invoiced</strong> (a photo, a PDF or an Excel file each). The balance is worked out for you. For the <strong>Invoice Analysis</strong> Excel you first tick the customers who were invoiced at the event (type “vija” to filter; each customer + invoice shows once), then the <strong>No.Of Packs</strong> of every <strong>Pack Unit</strong> is totalled into the <strong>Invoice</strong> column. Invoice and returned uploads only fill the rows you already have — they never add, move or rename a row. If one item is sold on 5 invoice lines, all 5 are added together into its one row. An item that is missing? Add it with <strong>+ Add item</strong> below.</p>
+    <input type="file" id="evImpFile" accept=".xlsx,.xls,.csv,.pdf,image/*" style="display:none">
+    <button class="download-btn ev-btn" onclick="evImportPick('taken')" style="border:2px solid #5B7FE0;color:#5B7FE0">⬆ Upload items taken</button>
+    <button class="download-btn ev-btn" onclick="evImportPick('ret')" style="border:2px solid #74b9ff;color:#74b9ff">⬆ Upload items returned</button>
+    <button class="download-btn ev-btn" onclick="evImportPick('inv')" style="border:2px solid #3FB874;color:#3FB874">⬆ Upload items invoiced</button>
+    <div style="margin:2px 0 8px;font-size:12px;color:var(--muted)">If a quantity is already filled in: <select id="evImpMode" class="pc-input" style="width:auto;display:inline-block;padding:4px 8px;font-size:12px"><option value="replace">Replace it</option><option value="add">Add on top of it</option></select></div>
+    <div id="evImpMsg" style="font-family:'DM Mono',monospace;font-size:11.5px;line-height:1.6;min-height:16px"></div>
   </div>
 
   <div id="evDays" style="margin:6px 0 2px"></div>
@@ -6383,17 +6389,24 @@ function p14MakePool(ss, keepArr) {
     async finish() { while (inflight() > 0) await new Promise(r => waiters.push(() => { r(); return true; })); ws.forEach(w => w.terminate()); URL.revokeObjectURL(url); if (err) throw new Error('Could not read the Excel file (' + err + ')'); }
   };
 }
-async function p14StreamRows(file) {
+// A report longer than 65,535 rows continues on the next sheet (old .xls limit, kept when the file is saved as .xlsx) — read every sheet, not only the first
+async function p14StreamAll(file) {
+  const rows = await p14StreamRows(file, 0);
+  if (rows.length >= 65000) for (let k = 1; k < 8; k++) { let more; try { more = await p14StreamRows(file, k); } catch (e) { break; } if (!more || !more.length) break; more.forEach(r => rows.push(r)); }
+  return rows;
+}
+async function p14StreamRows(file, sheetNo) {
+  sheetNo = sheetNo || 0;
   const ents = await p14ZipEntries(file);
-  // 1. find the first sheet
-  let sheetPath = 'xl/worksheets/sheet1.xml';
+  // 1. find the sheet (the first one, or the next ones for a report that continues)
+  let sheetPath = 'xl/worksheets/sheet' + (sheetNo + 1) + '.xml';
   if (ents['xl/workbook.xml'] && ents['xl/_rels/workbook.xml.rels']) {
     const wbx = await p14ZipText(file, ents['xl/workbook.xml']), rels = await p14ZipText(file, ents['xl/_rels/workbook.xml.rels']);
-    const sh = wbx.match(/<sheet\b[^>]*>/); const rid = sh && (p14Attr(sh[0], 'r:id') || p14Attr(sh[0], 'id'));
+    const shs = wbx.match(/<sheet\b[^>]*>/g) || [], sh = shs[sheetNo]; if (sheetNo > 0 && !sh) return []; const rid = sh && (p14Attr(sh, 'r:id') || p14Attr(sh, 'id'));
     if (rid) for (const t of rels.match(/<Relationship\b[^>]*>/g) || []) if (p14Attr(t, 'Id') === rid) { let tg = p14Attr(t, 'Target') || ''; sheetPath = tg[0] === '/' ? tg.slice(1) : 'xl/' + tg.replace(/^\.\//, ''); break; }
   }
-  const sent = ents[sheetPath] || ents['xl/worksheets/sheet1.xml'];
-  if (!sent) throw new Error('Could not find the sheet inside this Excel file.');
+  const sent = ents[sheetPath] || (sheetNo === 0 ? ents['xl/worksheets/sheet1.xml'] : null);
+  if (!sent) { if (sheetNo > 0) return []; throw new Error('Could not find the sheet inside this Excel file.'); }
   // 2. shared strings (streamed, one <si> at a time)
   const ss = [];
   if (ents['xl/sharedStrings.xml']) {
@@ -7747,13 +7760,13 @@ $14('p14ProcessBtn').addEventListener('click', async () => {
     const isX = /\.xlsx$/i.test(p14File.name), big = isX && p14File.size > 20 * 1024 * 1024;
     let rows, parsed;
     if (big) {
-      try { rows = await p14StreamRows(p14File); }
+      try { rows = await p14StreamAll(p14File); }
       catch (se) { console.warn('Streaming read failed, trying the normal reader', se); try { rows = p14ReadRows(await p14File.arrayBuffer()); } catch (e2) { throw se; } }
       await p14Label('Calculating…'); parsed = p14ParseAny(rows);
     } else {
       rows = p14ReadRows(await p14File.arrayBuffer());
       try { parsed = p14ParseAny(rows); }
-      catch (pe) { if (isX && /Could not find/.test(pe.message)) { rows = await p14StreamRows(p14File); parsed = p14ParseAny(rows); } else throw pe; }
+      catch (pe) { if (isX && /Could not find/.test(pe.message)) { rows = await p14StreamAll(p14File); parsed = p14ParseAny(rows); } else throw pe; }
     }
     const outlets = parsed.outlets.map(o => {
       const months = p14Build(parsed.days[o.code], parsed.monthKeys), tot = f => months.reduce((a, m) => a.map((v, i) => v + m[f][i]), p14Zero());
@@ -9508,7 +9521,7 @@ function render(){
   const din=(f,v,w)=>'<input class="ev-in" data-d="'+f+'" type="number" min="0" step="any" inputmode="decimal" value="'+esc(v)+'" style="width:'+w+'px">';
   $('evBody').innerHTML=rows.map((r,i)=>{const x=(r.d&&r.d[k])||{};
     return '<tr data-i="'+i+'"><td>'+(i+1)+'</td>'
-    +'<td style="text-align:left"><input class="ev-in" list="evItemList" data-f="name" value="'+esc(r.name)+'" style="width:230px" placeholder="Item name"></td>'
+    +'<td style="text-align:left"><input class="ev-in'+(r.unm?' unm':'')+'"'+(r.unm?' title="Not found in your Taken list — please check"':'')+' list="evItemList" data-f="name" value="'+esc(r.name)+'" style="width:230px" placeholder="Item name"></td>'
     +(k===0?'<td>'+inp('own',r.own,76)+'</td><td>'+inp('other',r.other,76)+'</td><td>'+inp('from',r.from,250)+'</td>'
            :'<td id="evO'+i+'"></td><td>'+din('add',x.add,76)+'</td>')
     +'<td id="evT'+i+'" style="color:var(--text);font-weight:700"></td>'
@@ -9548,7 +9561,7 @@ function outletFull(v){
 $('evBody').addEventListener('change',e=>{
   const f=e.target.dataset.f, r=rows[+e.target.closest('tr').dataset.i];
   if(f==='from'){const full=outletFull(e.target.value); if(full!==e.target.value){e.target.value=full;} r.from=full; return;}
-  if(f!=='name')return; r.pm=false; autoPrice(r); render();
+  if(f!=='name')return; r.unm=false; r.pm=false; autoPrice(r); render();
 });
 $('evOutlet').addEventListener('change',e=>{e.target.value=outletFull(e.target.value);});
 const focusRow=i=>{const n=document.querySelectorAll('#evBody tr')[i];const f=n&&n.querySelector('.ev-in');if(f)f.focus();};
@@ -9556,25 +9569,284 @@ window.evAddRow=()=>{rows.push(blank());render();focusRow(rows.length-1);};
 window.evInsRow=i=>{rows.splice(i+1,0,blank());render();focusRow(i+1);};
 window.evDelRow=i=>{rows.splice(i,1);if(!rows.length)rows.push(blank());render();};
 
-// ── import (Excel with Item + Qty) ──
+// ── import: image / PDF / Excel → Items taken, Items returned or Items invoiced ──
+// Every line of the same item (even if it is on 5 invoice rows) is added together into the ONE row it already has in the Taken list.
+// The Taken rows are never re-ordered, renamed or duplicated by an invoice / returned upload.
+const IMP_LABEL={taken:'Items taken',ret:'Items returned',inv:'Items invoiced'};
+const imsg=(t,c)=>{const m=$('evImpMsg');if(m){m.style.color=c||'var(--muted)';m.innerHTML=t;}};
+const PACK_U=/^(g|gm|gms|gram|grams|kg|kgs|ml|l|ltr|ltrs|litre|liter|mg)$/i;   // "250 g" is a pack size, not a quantity
+const SKIP_TXT=/^(sub\s*total|total|grand|page|date|invoice|bill|gstin|gst|tax|cgst|sgst|igst|amount|round|net\s+(amount|total|payable)|discount|address|phone|mobile|email|bank|a\/c|ifsc|terms|signature|authori|thank|e&oe|declaration|state|place|vehicle|sl\b|s\.?\s?no|particulars|description|qty|quantity)/i;
+const loadJs=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>{s.remove();rej(new Error('Could not load the reader tool — check your internet connection.'));};document.head.appendChild(s);});
+async function ensurePdfJs(){if(window.pdfjsLib)return;await loadJs('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';}
+
+// a number that is a QUANTITY (not a serial no., not part of "250 g")
+function qtyAt(t,i){
+  const s=t[i].s.replace(/[,₹]/g,''); let m=/^(\d+(?:\.\d+)?)$/.exec(s);
+  if(!m){m=/^(\d+(?:\.\d+)?)(nos|no|pcs|pc|packs?|pkts?|units?)$/i.exec(s);if(!m)return null;}
+  else{const nx=t[i+1]&&t[i+1].s;if(nx&&PACK_U.test(nx))return null;}
+  return parseFloat(m[1]);
+}
+// split multi-word PDF text pieces into words, each with its own left/right position
+function splitToks(line){
+  const out=[]; line.forEach(it=>{
+    const str=String(it.s==null?'':it.s).trim(); if(!str)return; const parts=str.split(/\s+/);
+    if(parts.length===1){out.push({s:str,x:it.x,x1:it.x1});return;}
+    const w=(it.x1!=null&&it.x!=null)?it.x1-it.x:0,L=str.length; let pos=0;
+    parts.forEach(p=>{const st=str.indexOf(p,pos);pos=st+p.length;out.push({s:p,x:w?it.x+w*st/L:it.x,x1:w?it.x+w*pos/L:it.x1});});
+  });
+  return out;
+}
+// header row ("Item Name … Qty") → centre of the quantity column
+function headerQx(t,kind){
+  if(!t.some(x=>/item|product|particular|descr|sku|name/i.test(x.s)))return null;
+  const Q2=/^(qty\.?|quantity|nos\.?|no\.?|pcs)$/i, pre={taken:/taken|issued|dispatch/i,ret:/return|received|back/i,inv:/invoice|inv\.?|sold/i}[kind];
+  let c=t.findIndex((x,j)=>j>0&&Q2.test(x.s)&&pre.test(t[j-1].s));
+  if(c<0)c=t.findIndex(x=>Q2.test(x.s));
+  if(c<0)c=t.findIndex(x=>pre.test(x.s)&&!/item|product|name|descr/i.test(x.s));
+  if(c<0||t[c].x==null||!isFinite(t[c].x))return null;
+  return (t[c].x+(t[c].x1!=null?t[c].x1:t[c].x))/2;
+}
+// lines from a PDF / photo → [{name,q}]
+function parseLines(lines,kind){
+  const L=lines.map(splitToks).filter(l=>l.length); let hdr=-1,qx=null;
+  for(let i=0;i<Math.min(L.length,60)&&hdr<0;i++){const h=headerQx(L[i],kind);if(h!=null){hdr=i;qx=h;}}
+  let maxX=1; L.forEach(l=>l.forEach(t=>{const v=t.x1!=null?t.x1:t.x;if(isFinite(v)&&v>maxX)maxX=v;}));
+  const tol=maxX*0.1,out=[];
+  for(let i=hdr+1;i<L.length;i++){
+    const t=L[i]; let s=0;
+    while(s<2&&s<t.length-1&&((/^\d{1,5}$/.test(t[s].s)&&!(t[s+1]&&PACK_U.test(t[s+1].s)))||/^[A-Za-z]{1,4}-?\d{3,}$/.test(t[s].s))&&/[A-Za-z]{2}/.test(t.slice(s+1).map(x=>x.s).join(' ')))s++;   // drop Sl.No / item code in front
+    const b=t.slice(s),nums=[];
+    b.forEach((tk,j)=>{if(j===0)return;const q=qtyAt(b,j);if(q!=null)nums.push({j,q,c:(tk.x+(tk.x1!=null?tk.x1:tk.x))/2});});
+    let pick=null;
+    if(nums.length){
+      if(qx!=null&&nums.every(n=>isFinite(n.c))){pick=nums.reduce((a,c)=>Math.abs(c.c-qx)<Math.abs(a.c-qx)?c:a);if(Math.abs(pick.c-qx)>tol)pick=nums.length===1?nums[0]:null;}
+      else pick=nums[0];
+    }
+    let name,q;
+    if(pick){name=b.slice(0,nums[0].j).map(x=>x.s).join(' ');q=pick.q;}
+    else if(b.length>=3&&/^(kg|kgs|l|ltr|litre|liter)$/i.test(b[b.length-1].s)&&/^\d+(\.\d+)?$/.test(b[b.length-2].s)){name=b.slice(0,-2).map(x=>x.s).join(' ');q=parseFloat(b[b.length-2].s);}   // loose item sold by weight: "Almonds 2.5 kg"
+    else continue;
+    name=name.replace(/[|:;,\-–]+$/,'').replace(/\s+/g,' ').trim();
+    if(!q||q<=0||name.length<3||!/[A-Za-z]{3}/.test(name)||SKIP_TXT.test(name))continue;
+    out.push({name,q});
+  }
+  return out;
+}
+async function pdfTextLines(file){
+  await ensurePdfJs(); const pdf=await window.pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise,lines=[];
+  for(let p=1;p<=pdf.numPages;p++){
+    const tc=await (await pdf.getPage(p)).getTextContent(),rs=[];
+    tc.items.map(i=>({s:i.str.trim(),x:i.transform[4],x1:i.transform[4]+(i.width||0),y:Math.round(i.transform[5])})).filter(i=>i.s).forEach(i=>{const r=rs.find(r=>Math.abs(r.y-i.y)<=4);r?r.i.push(i):rs.push({y:i.y,i:[i]});});
+    rs.sort((a,b)=>b.y-a.y).forEach(r=>lines.push(r.i.sort((a,b)=>a.x-b.x)));
+  }
+  return lines;
+}
+async function ocrLines(srcs,label){   // photo / scanned page → lines of words with positions (Tesseract OCR, loaded only when needed)
+  if(!window.Tesseract)await loadJs('https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.1/tesseract.min.js');
+  let k=0; const out=[];
+  const worker=await Tesseract.createWorker('eng',1,{logger:m=>{if(m.status==='recognizing text')imsg('⏳ Reading '+esc(label)+(srcs.length>1?' (page '+(k+1)+' of '+srcs.length+')':'')+' … '+Math.round((m.progress||0)*100)+'%');}});
+  try{
+    await worker.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});
+    for(k=0;k<srcs.length;k++){
+      const d=(await worker.recognize(srcs[k])).data;
+      const ls=(d.lines||[]).map(l=>(l.words||[]).map(w=>({s:w.text,x:w.bbox.x0,x1:w.bbox.x1}))).filter(l=>l.length);
+      if(ls.length)ls.forEach(l=>out.push(l)); else String(d.text||'').split('\n').forEach(x=>{if(x.trim())out.push([{s:x}]);});
+    }
+  }finally{try{await worker.terminate();}catch(e){}}
+  return out;
+}
+async function shrinkImg(file){   // big phone photos are scaled down first so reading is quick
+  try{const bmp=await createImageBitmap(file),m=Math.max(bmp.width,bmp.height);if(m<=2400)return file;const sc=2400/m,c=document.createElement('canvas');c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return c;}catch(e){return file;}
+}
+async function pdfOcrLines(file){   // scanned PDF (no text inside) → read the pages like photos
+  await ensurePdfJs(); const pdf=await window.pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise,cv=[];
+  for(let p=1;p<=Math.min(pdf.numPages,8);p++){const pg=await pdf.getPage(p),vp=pg.getViewport({scale:2}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;cv.push(c);}
+  return ocrLines(cv,file.name);
+}
+// Excel: find the "Item" column and the right quantity column (Taken / Returned / Invoice / Qty)
+function evCols(g,kind){
+  const Q={taken:[/taken|issued|dispatch/i,/qty|quant/i,/\bnos?\b|pcs|pack|unit/i],ret:[/return|received|\bback\b/i,/qty|quant/i,/\bnos?\b|pcs|pack|unit/i],inv:[/invoice|\binv\b|sold/i,/qty|quant/i,/\bnos?\b|pcs|pack|unit/i]}[kind];
+  const isName=c=>/name|descr|particular|product|item|sku/i.test(c)&&!/code|\bno\b|\bid\b|group|categ|\bunit\b|uom|hsn|barcode/i.test(c);
+  for(let i=0;i<Math.min(g.length,30);i++){
+    const r=g[i].map(c=>String(c).trim()),nc=r.findIndex(isName); if(nc<0)continue;
+    for(const re of Q){const vc=r.findIndex((c,j)=>j!==nc&&re.test(c)&&!/amount|amt|value|rate|price|tax|gst|disc/i.test(c));if(vc>=0)return{h:i,nc,vc};}
+  }
+  return findCols(g,Q);
+}
+function excelItems(wb,kind){
+  const out=[];
+  sheetsGrid(wb).forEach(g=>{const c=evCols(g,kind);if(!c)return;
+    g.slice(c.h+1).forEach(r=>{const name=String(r[c.nc]).trim(),q=num(r[c.vc]);if(!name||q<=0||/^(grand\s*)?(sub\s*)?total\b/i.test(name)||!/[A-Za-z]{2}/.test(name))return;out.push({name,q});});});
+  return out;
+}
+async function readItems(file,kind){
+  const n=file.name||'',isPdf=/\.pdf$/i.test(n)||file.type==='application/pdf',isImg=/^image\//.test(file.type)||/\.(png|jpe?g|webp|bmp|gif|heic|heif)$/i.test(n);
+  if(isImg){imsg('⏳ Reading the photo … (first time it downloads the reader, then it is quick)');return {items:parseLines(await ocrLines([await shrinkImg(file)],n),kind),ocr:true};}
+  if(isPdf){
+    imsg('⏳ Reading '+esc(n)+' …'); let items=parseLines(await pdfTextLines(file),kind),ocr=false;
+    if(!items.length){imsg('⏳ This PDF is a scan — reading it like a photo …');items=parseLines(await pdfOcrLines(file),kind);ocr=true;}
+    return {items,ocr};
+  }
+  imsg('⏳ Reading '+esc(n)+' …'); const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});
+  if(kind==='inv'){const an=invAnalysis(wb);if(an)return{analysis:an};}   // Invoice Analysis report → choose the customers first
+  return {items:excelItems(wb,kind),ocr:false};
+}
+
+// ── Invoice Analysis report (.xls): one line per item with Customer Name · Invoice No · Pack Unit · No.Of Packs ──
+const hk=x=>String(x==null?'':x).toLowerCase().replace(/[^a-z0-9]/g,'');
+function isoOf(v){
+  if(typeof v==='number'&&v>20000&&v<80000)return new Date(Math.round((v-25569)*864e5)).toISOString().slice(0,10);
+  const t=String(v==null?'':v).trim(),m=/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})$/.exec(t); if(m)return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
+  const m2=/^(\d{4})-(\d{2})-(\d{2})/.exec(t); return m2?m2[0]:'';
+}
+// → one entry per customer + invoice no (an invoice with 4 item lines shows ONCE); null when the file is not in this layout
+function invAnalysis(wb){
+  const groups=new Map();
+  sheetsGrid(wb).forEach(g=>{
+    for(let i=0;i<Math.min(g.length,30);i++){
+      const H=g[i].map(hk),ix=n=>H.indexOf(n);
+      const c={inv:ix('invoiceno'),cust:ix('customername'),packs:ix('noofpacks'),pu:ix('packunit'),item:ix('itemname'),date:ix('date'),tot:ix('total')};
+      if(c.inv<0||c.cust<0||c.packs<0||(c.pu<0&&c.item<0))continue;
+      g.slice(i+1).forEach(r=>{
+        const inv=String(r[c.inv]).trim(),cu=String(r[c.cust]).trim(),q=num(r[c.packs]); if(!inv||!cu||q<=0)return;
+        const k=cu.toLowerCase()+'|'+inv.toLowerCase(); let o=groups.get(k);
+        if(!o){o={cust:cu,inv,date:c.date>=0?isoOf(r[c.date]):'',lines:[],packs:0,amt:0};groups.set(k,o);}
+        const pu=c.pu>=0?String(r[c.pu]).trim():'',it=c.item>=0?String(r[c.item]).trim():'';
+        o.lines.push({name:pu||it,item:it,q}); o.packs+=q; o.amt+=c.tot>=0?num(r[c.tot]):0;
+      });
+      break;
+    }
+  });
+  return groups.size?[...groups.values()].sort((a,b)=>a.cust.toLowerCase().localeCompare(b.cust.toLowerCase())||a.inv.localeCompare(b.inv)):null;
+}
+// typing "vija" finds Vijay, VIJAYANAGR … (any part of the customer name or the invoice no; several words must all match)
+const custMatch=(g,q)=>{const hay=(g.cust+' '+g.inv).toLowerCase();return String(q||'').toLowerCase().split(/\s+/).filter(Boolean).every(t=>hay.includes(t));};
+function pickInvoices(list){   // asks which customers were invoiced at the event → Set of indexes, or null if cancelled
+  return new Promise(res=>{
+    const sel=new Set(); let shown=list.map((_,i)=>i);
+    const b=document.createElement('div'); b.style.cssText='position:fixed;inset:0;background:#000c;z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px';
+    b.innerHTML='<div style="background:#fff;color:#111;border-radius:14px;padding:16px;max-width:540px;width:100%;max-height:90vh;display:flex;flex-direction:column">'
+      +'<div style="font-weight:700;font-size:15px">Which customers were invoiced at the event?</div>'
+      +'<div style="font-size:12px;color:#555;margin:3px 0 8px">Type to filter — e.g. “vija” shows Vijay, VIJAYANAGR … Each customer + invoice no. is listed once. Tick the ones invoiced in the event.</div>'
+      +'<input id="evPkQ" type="text" autocomplete="off" placeholder="Type a customer name or invoice no." style="width:100%;box-sizing:border-box;padding:9px 10px;border:1.5px solid #bbb;border-radius:8px;font-size:14px;color:#111;background:#fff">'
+      +'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 4px"><button class="mini-btn" id="evPkAll" style="color:#111;border:1px solid #bbb">Select all shown</button><button class="mini-btn" id="evPkNone" style="color:#111;border:1px solid #bbb">Clear shown</button><span id="evPkCnt" style="font-size:12px;color:#555;margin-left:auto"></span></div>'
+      +'<div id="evPkList" style="flex:1;min-height:120px;overflow:auto;border:1px solid #eee;border-radius:8px"></div>'
+      +'<div id="evPkMsg" style="font-size:12px;color:#c0392b;min-height:16px;margin-top:4px"></div>'
+      +'<div style="display:flex;gap:8px;justify-content:flex-end"><button class="mini-btn" id="evPkCancel" style="color:#111">Cancel</button><button class="download-btn" id="evPkGo" style="padding:8px 16px;color:#059669;border:2px solid #3FB874;width:auto">Use selected</button></div></div>';
+    document.body.appendChild(b);
+    const L=b.querySelector('#evPkList'),Q=b.querySelector('#evPkQ'),C=b.querySelector('#evPkCnt'),M=b.querySelector('#evPkMsg');
+    const paint=()=>{
+      L.innerHTML=shown.length?shown.map(i=>{const g=list[i];return '<label style="display:flex;gap:10px;align-items:flex-start;padding:8px 8px;border-bottom:1px solid #eee;cursor:pointer"><input type="checkbox" data-i="'+i+'"'+(sel.has(i)?' checked':'')+' style="margin-top:3px"><span style="flex:1"><b>'+esc(g.cust)+'</b><br><span style="font-size:12px;color:#555">'+esc(g.inv)+(g.date?' · '+esc(dmy(g.date)):'')+' · '+g.lines.length+' item'+(g.lines.length===1?'':'s')+' · '+fmt(g.packs)+' pack'+(g.packs===1?'':'s')+(g.amt?' · ₹'+fmt(g.amt):'')+'</span></span></label>';}).join('')
+        :'<div style="padding:14px;color:#777;font-size:13px">No customer matches “'+esc(Q.value)+'”.</div>';
+      C.textContent=sel.size+' selected of '+list.length+(shown.length!==list.length?' · '+shown.length+' shown':'');
+    };
+    const close=v=>{document.removeEventListener('keydown',onKey);b.remove();res(v);};
+    const onKey=e=>{if(e.key==='Escape')close(null);};
+    document.addEventListener('keydown',onKey);
+    Q.addEventListener('input',()=>{shown=list.map((_,i)=>i).filter(i=>custMatch(list[i],Q.value));paint();});
+    L.addEventListener('change',e=>{const i=+e.target.dataset.i;if(e.target.checked)sel.add(i);else sel.delete(i);M.textContent='';C.textContent=sel.size+' selected of '+list.length+(shown.length!==list.length?' · '+shown.length+' shown':'');});
+    b.querySelector('#evPkAll').onclick=()=>{shown.forEach(i=>sel.add(i));M.textContent='';paint();};
+    b.querySelector('#evPkNone').onclick=()=>{shown.forEach(i=>sel.delete(i));paint();};
+    b.querySelector('#evPkCancel').onclick=()=>close(null);
+    b.querySelector('#evPkGo').onclick=()=>{if(!sel.size){M.textContent='Tick at least one customer.';return;}close(new Set(sel));};
+    paint(); Q.focus();
+  });
+}
+// selected invoices → lines {name: Pack Unit, alt: Item Name + pack size, q: No.Of Packs, day}
+// (a multi-day event puts each invoice on the day tab of its invoice date; otherwise on the open day)
+function invItems(groups,sel){
+  const nd=nDays(),out=[]; let outside=0;
+  sel.forEach(i=>{
+    const g=groups[i]; let day=cur;
+    if(nd>1&&g.date){let k=-1;for(let j=0;j<nd;j++)if(dayDate(j)===g.date){k=j;break;}if(k>=0)day=k;else outside++;}
+    g.lines.forEach(l=>{const sz=/(\d+(?:\.\d+)?)\s*(kgs?|gms?|grams?|g|ml|ltrs?|litres?|liters?|l)\b/i.exec(l.name);out.push({name:l.name,alt:(l.item&&sz)?l.item+' '+sz[1]+' '+sz[2]:'',q:l.q,day});});
+  });
+  return{items:out,outside,invoices:sel.size};
+}
+
+// ── matching an uploaded name to a row of the Taken list (same item even if written a little differently) ──
+const GEN=new Set(['pack','box','bottle','container','jar','plastic','pc','g','kg','ml','l','sweet','sweets','bola','bolas']);   // generic words (brand, pack, unit) never decide a match
+function lev(a,b){if(Math.abs(a.length-b.length)>1)return 9;const m=a.length,n=b.length,d=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){let p=d[0];d[0]=i;for(let j=1;j<=n;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t;}}return d[n];}
+const sameW=(a,b)=>a===b||(a.length>=4&&b.length>=4&&lev(a,b)<=1);
+function prep(name){const t=tok(name);return{n:t.filter(isN),w:t.filter(x=>!isN(x))};}
+function sim(A,B){
+  if(A.n.length&&B.n.length&&(A.n.length!==B.n.length||A.n.some(x=>!B.n.some(y=>parseFloat(x)===parseFloat(y)))))return 0;   // 250 g and 500 g are different items
+  if(!A.w.length||!B.w.length)return 0;
+  const dA=A.w.filter(x=>!GEN.has(x)),dB=B.w.filter(x=>!GEN.has(x));
+  if(dA.length&&dB.length){   // every key word must be on both sides — an extra word (premium, roll, salted, half …) means a different item
+    if(dA.some(x=>!dB.some(y=>sameW(x,y)))||dB.some(y=>!dA.some(x=>sameW(x,y))))return 0;
+    return (!A.n.length)!==(!B.n.length)?.9:1;
+  }
+  const W=x=>GEN.has(x)?.3:1; let I=0,UA=0,UB=0;
+  A.w.forEach(x=>{const w=W(x);UA+=w;if(B.w.some(y=>sameW(x,y)))I+=w;}); B.w.forEach(y=>{UB+=W(y);});
+  const U=UA+UB-I; let s=U?I/U:0; if((!A.n.length)!==(!B.n.length))s*=.9; return s;
+}
+function bestOf(Ps,list){let b=null,bs=0;list.forEach(c=>{const s=Math.max(...Ps.map(P=>sim(P,c.P)));if(s>bs){bs=s;b=c;}});return bs>=.75?b:null;}
+const r3=v=>Math.round(v*1000)/1000;
+let pend=null;   // invoiced / returned items that are not in the Taken rows (never added unless you press the button)
+
+// Taken list → creates the rows.  Invoiced / Returned → ONLY fills the rows that already exist (nothing is added, moved or renamed).
+function applyImport(items,kind){
+  const add=(($('evImpMode')||{}).value==='add'); pend=null;
+  if(kind==='taken')rows=rows.filter(r=>r.name||num(r.own)||num(r.other)||num(r.ret)||(r.d||[]).some(x=>x&&(num(x.add)||num(x.smp)||num(x.inv))));   // only the empty placeholder rows go
+  const cand=rows.filter(r=>String(r.name).trim()).map(r=>({r,P:prep(r.name)})), hits=new Map(), miss=[], fresh=[], byDay=new Map();
+  let total=0,filled=0,matched=0;
+  items.forEach(it=>{
+    const Ps=[prep(it.name)]; if(it.alt)Ps.push(prep(it.alt)); const day=(kind==='inv'&&it.day!=null)?it.day:cur; total+=it.q;
+    let c=bestOf(Ps,cand);
+    if(!c&&kind==='taken'){const r=blank();r.name=it.name;rows.push(r);c={r,P:Ps[0]};cand.push(c);fresh.push(r.name);}
+    if(c){matched++;filled+=it.q;const m=hits.get(c.r)||new Map();m.set(day,(m.get(day)||0)+it.q);hits.set(c.r,m);byDay.set(day,(byDay.get(day)||0)+it.q);return;}
+    let u=bestOf(Ps,miss); if(!u){u={name:it.name,P:Ps[0],q:0,days:new Map()};miss.push(u);}
+    u.q+=it.q; u.days.set(day,(u.days.get(day)||0)+it.q);
+  });
+  hits.forEach((m,r)=>{
+    m.forEach((q,day)=>{q=r3(q);
+      if(kind==='inv'){const d=dayObj(r,day);d.inv=add?r3(num(d.inv)+q):q;}
+      else if(kind==='ret'){r.ret=add?r3(num(r.ret)+q):q;}
+      else if(day===0){r.own=add?r3(num(r.own)+q):q;}
+      else{const d=dayObj(r,day);d.add=add?r3(num(d.add)+q):q;}
+    });
+    r.pm=r.pm&&!!num(r.price); autoPrice(r);
+  });
+  if(!rows.length)rows.push(blank());
+  if(kind==='ret'&&hits.size)cur=nDays()-1;   // “Taken back to Store” is on the last day — show it
+  if(miss.length)pend={kind,miss};
+  render();
+  return{lines:items.length,matched,rowsHit:hits.size,fresh,miss,total:r3(total),filled:r3(filled),byDay};
+}
+// the button in the message: only when YOU decide the not-found items should become rows
+window.evAddMissing=()=>{
+  if(!pend)return; const {kind,miss}=pend; pend=null;
+  miss.forEach(u=>{const r=blank();r.name=u.name;r.unm=true;u.days.forEach((q,day)=>{q=r3(q);if(kind==='inv')dayObj(r,day).inv=q;else r.ret=q;});rows.push(r);autoPrice(r);});
+  if(kind==='ret')cur=nDays()-1;
+  render(); imsg('✓ '+miss.length+' item'+(miss.length===1?'':'s')+' added as new rows at the bottom (orange) — please check the names.','#3FB874');
+};
+
 window.evImportPick=k=>{impKind=k;const f=$('evImpFile');f.value='';f.click();};
 $('evImpFile').addEventListener('change',async e=>{
-  const file=e.target.files[0]; if(!file)return;
+  const file=e.target.files[0]; if(!file)return; const kind=impKind;
   try{
-    const agg=new Map(), re=impKind==='inv'?[/invoice/i,/sold/i,/qty|quant/i,/nos|pcs|pack/i]:[/taken|issued/i,/qty|quant/i,/nos|pcs|pack/i];
-    sheetsGrid(XLSX.read(await file.arrayBuffer(),{type:'array'})).forEach(g=>{
-      const c=findCols(g,re); if(!c)return;
-      g.slice(c.h+1).forEach(r=>{const name=String(r[c.nc]).trim(),q=num(r[c.vc]);if(!name||q<=0||/^total/i.test(name))return;const k=key(name),o=agg.get(k);o?o.q+=q:agg.set(k,{name,q});});
-    });
-    if(!agg.size)throw new Error('No item + quantity columns found in that file.');
-    rows=rows.filter(r=>r.name||num(r.own)||num(r.other)||(r.d||[]).some(x=>x&&(num(x.add)||num(x.smp)||num(x.inv)))); let add=0,upd=0;
-    agg.forEach((o,k)=>{
-      let r=rows.find(x=>key(x.name)===k);
-      if(r)upd++; else{r=blank();r.name=o.name;rows.push(r);add++;}
-      if(impKind==='inv')dayObj(r,cur).inv=o.q; else if(cur===0)r.own=o.q; else dayObj(r,cur).add=o.q; r.pm=r.pm&&!!num(r.price); autoPrice(r);
-    });
-    if(!rows.length)rows.push(blank()); render(); msg('✓ Imported '+agg.size+' items ('+add+' new, '+upd+' updated) from '+file.name+'.',true);
-  }catch(err){msg(err.message,false);}
+    const rd=await readItems(file,kind); let items=rd.items,ex={};
+    if(rd.analysis){
+      imsg('Choose the customers invoiced at the event …');
+      const sel=await pickInvoices(rd.analysis); if(!sel){imsg('Cancelled — nothing was changed.');return;}
+      ex=invItems(rd.analysis,sel); items=ex.items;
+    }
+    if(!items.length)throw new Error('No item + quantity found in “'+file.name+'”. Make sure the item names and the quantity column are clearly visible — or add the items yourself with “+ Add item”.');
+    const s=applyImport(items,kind), nd=nDays(), pk=n=>fmt(n)+' pack'+(n===1?'':'s');
+    let h='✓ <strong>'+IMP_LABEL[kind]+'</strong>: '+(ex.invoices?ex.invoices+' invoice'+(ex.invoices===1?'':'s')+' selected · ':'')+'read '+s.lines+' line'+(s.lines===1?'':'s')+' from '+esc(file.name)+'.';
+    if(kind==='taken')h+=' '+(s.rowsHit-s.fresh.length)+' existing row'+(s.rowsHit-s.fresh.length===1?'':'s')+' updated, '+s.fresh.length+' new item'+(s.fresh.length===1?'':'s')+' added.';
+    else h+=' <strong>'+pk(s.filled)+'</strong> filled into '+s.rowsHit+' of your Taken rows'+(s.matched>s.rowsHit?' (the lines of the same item were added together into its one row)':'')+'.';
+    if(kind!=='taken'&&s.miss.length){
+      const mp=s.total-s.filled;
+      h+='<br><span style="color:#D6923B">⚠ '+s.miss.length+' item'+(s.miss.length===1?' is':'s are')+' not in your Taken rows ('+pk(mp)+') — <strong>not filled, your rows are unchanged</strong>: '+s.miss.slice(0,6).map(u=>esc(u.name)+' ('+fmt(u.q)+')').join(', ')+(s.miss.length>6?' …':'')+'. Add them yourself with “+ Add item”, or <button class="mini-btn" onclick="evAddMissing()" style="border:1px solid #D6923B;color:#D6923B;margin-left:4px">＋ add these '+s.miss.length+' as new rows</button></span>';
+    }
+    if(kind==='inv'&&nd>1&&s.byDay.size)h+='<br>'+[...s.byDay.entries()].sort((a,b)=>a[0]-b[0]).map(([d,q])=>'Day '+(d+1)+': '+pk(q)).join(' · ')+(ex.outside?' · '+ex.outside+' invoice'+(ex.outside===1?'':'s')+' dated outside the event days went to the open day':'');
+    else if(nd>1&&kind==='taken')h+='<br>Added to <strong>Day '+(cur+1)+'</strong>.';
+    if(nd>1&&kind==='ret')h+='<br>Shown on the last day (Day '+nd+') under “Taken back to Store”.';
+    if(rd.ocr)h+='<br><span style="color:#D6923B">Photo / scan reading is not always exact — please check the numbers once.</span>';
+    imsg(h,'#3FB874');
+  }catch(err){imsg('✗ '+esc(err&&err.message||err),'#E15C5C');console.error(err);}
 });
 $('evRateFile').addEventListener('change',e=>{if(e.target.files[0])loadRateFile(e.target.files[0]);});
 
@@ -10642,157 +10914,5 @@ body{background:radial-gradient(900px 520px at 88% -8%,rgba(110,142,243,.16),tra
 /* gentle motion when a screen opens */
 @keyframes panelIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .panel.active{animation:panelIn .3s ease both}
-</style>
-
-<!-- BOLAS STOCK SUITE HYBRID UPGRADE LAYER -->
-<style id="bolas-hybrid-upgrade">
-/* ================================================================
-   BOLAS STOCK SUITE — HYBRID PROFESSIONAL UI UPGRADE
-   Visual-only layer. Existing module markup, IDs, Firebase calls,
-   business calculations and event handlers are intentionally retained.
-   ================================================================ */
-:root{
-  --bg:#f4f6fb;
-  --surface:#ffffff;
-  --surface2:#f7f9fc;
-  --border:#e3e8f0;
-  --text:#182230;
-  --muted:#667085;
-  --t1:#4263d8;
-  --t2:#6b7fe8;
-  --t3:#8b5cf6;
-  --brand1:#4263d8;
-  --brand2:#8b5cf6;
-  --success:#16865b;
-  --warning:#b7791f;
-  --danger:#d64545;
-  color-scheme:light;
-}
-html{background:var(--bg);scroll-behavior:smooth}
-body{
-  color:var(--text)!important;
-  background:linear-gradient(135deg,#f7f9fd 0%,#eef2f8 100%)!important;
-  background-attachment:fixed!important;
-  -webkit-font-smoothing:antialiased;
-}
-.shell-flex{min-height:100vh;background:transparent}
-/* Dark navigation rail */
-.sidebar{
-  width:264px;
-  padding:25px 15px 18px;
-  background:linear-gradient(180deg,#172235 0%,#111a2a 100%)!important;
-  border-right:1px solid #26354c!important;
-  box-shadow:10px 0 30px rgba(20,34,56,.10)!important;
-  color:#e8eef8;
-  --surface:#1b2638;--surface2:#24334b;--border:rgba(255,255,255,.12);--text:#e8eef8;--muted:#aab8cd;
-  scrollbar-width:thin;
-  scrollbar-color:#465675 transparent;
-}
-.sidebar-logo{padding:0 9px 13px;border-bottom:1px solid rgba(255,255,255,.09);margin-bottom:15px}
-.sidebar-logo h1{color:#f8fbff;font-size:17px;letter-spacing:-.35px}
-.sidebar-logo h1 span{background:linear-gradient(90deg,#9db6ff,#c3a8ff);-webkit-background-clip:text;background-clip:text}
-.sidebar-logo .suite-icon{background:linear-gradient(135deg,#5277ee,#8b63d9)!important;box-shadow:0 8px 20px rgba(83,119,238,.28);border-radius:12px}
-.sidebar-tagline{color:#91a1ba!important;font-size:10px;letter-spacing:.02em;margin-bottom:20px}
-.sidebar-hello,.sidebar-outlet{color:#e5edfa}
-.nav-label{color:#8292ad!important;font-size:9px;letter-spacing:.15em;margin:13px 10px 8px}
-.tab-bar{gap:4px}
-.tab{color:#aebbd0!important;border-radius:10px;padding:10px 11px 10px 13px;min-height:42px;font-weight:650}
-.tab:hover{background:rgba(255,255,255,.075)!important;color:#fff!important;transform:translateX(2px)}
-.tab.active{color:#fff!important;background:linear-gradient(90deg,rgba(93,128,244,.32),rgba(93,128,244,.12))!important;box-shadow:inset 3px 0 0 #86a3ff!important}
-.tab .tab-icon{background:rgba(255,255,255,.065)!important;border-radius:8px;width:29px;height:29px}
-.tab.active .tab-icon{background:rgba(134,163,255,.2)!important}
-.tab .tab-dot{display:none}
-.sidebar-footer{color:#8292ad!important;border-color:rgba(255,255,255,.1)!important}
-/* Main workspace */
-.main-area{min-width:0;background:transparent}
-.topbar{
-  position:sticky;top:0;z-index:30;
-  padding:17px 34px!important;
-  min-height:74px;
-  background:rgba(255,255,255,.88)!important;
-  border-bottom:1px solid #e5eaf2;
-  box-shadow:0 4px 18px rgba(23,35,58,.035);
-  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
-}
-.topbar-title{color:#18263b!important;font-size:20px!important;font-weight:800!important;letter-spacing:-.45px}
-.hello-chip{background:#eef2ff!important;border:1px solid #dbe3ff!important;color:#435fc4!important;border-radius:999px!important}
-.icon-btn,.hamburger-btn{background:#fff!important;color:#40516a!important;border:1px solid #e2e8f0!important;border-radius:10px!important;box-shadow:0 1px 2px rgba(16,24,40,.04)}
-.icon-btn:hover,.hamburger-btn:hover{background:#f4f6fb!important;border-color:#cbd5e1!important}
-.user-chip{color:#34445d}
-.container{max-width:1600px;margin:0 auto;padding:25px 34px 48px!important}
-.panel{padding-top:8px!important}
-.panel.active{animation:bolasPanelIn .22s ease both}
-@keyframes bolasPanelIn{from{opacity:.45;transform:translateY(5px)}to{opacity:1;transform:none}}
-.section-head{padding:3px 0 16px;margin-bottom:20px!important;border-bottom:1px solid #e4e9f1;gap:13px!important}
-.section-head h2{color:#1d2b40!important;background:none!important;-webkit-text-fill-color:currentColor!important;font-size:22px!important;letter-spacing:-.45px}
-.section-head p{color:#718096!important;font-family:inherit!important;font-size:12.5px!important;line-height:1.5}
-.section-head .dot{background:#5577e8!important;box-shadow:0 0 0 5px rgba(85,119,232,.10)!important;width:9px!important;height:9px!important;border-radius:50%!important}
-/* Surface components */
-.card,.setup-card,.table-wrap,.products-panel,.file-info,.results-section,.progress-section,.note-strip,.audit-card,.stat-card{
-  background:#fff!important;border-color:#e3e8f0!important;color:#1d2939!important;
-  box-shadow:0 2px 7px rgba(16,24,40,.035),0 10px 25px rgba(16,24,40,.025)!important;
-}
-.card,.setup-card,.table-wrap{border-radius:14px!important}
-.setup-card{transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease!important}
-.setup-card:hover{transform:translateY(-2px)!important;border-color:#c7d2fe!important;box-shadow:0 12px 25px rgba(43,68,130,.09)!important}
-.card:hover{transform:translateY(-1px)!important;box-shadow:0 10px 24px rgba(16,24,40,.08)!important}
-.dash-card-icon{background:linear-gradient(135deg,#edf2ff,#f3edff)!important;color:#4b63c7!important;box-shadow:none!important;border:1px solid #e2e8ff}
-.dash-card-icon svg{stroke:currentColor}
-/* Forms and controls */
-input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea{
-  color:#243247!important;background:#fff!important;border:1px solid #d7dfeb!important;border-radius:9px!important;
-  box-shadow:0 1px 2px rgba(16,24,40,.025);max-width:100%;
-}
-input:focus,select:focus,textarea:focus{outline:none!important;border-color:#7892ed!important;box-shadow:0 0 0 3px rgba(91,119,232,.13)!important}
-input::placeholder,textarea::placeholder{color:#98a2b3!important}
-button{transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease,transform .16s ease}
-button:focus-visible,a:focus-visible,[role=button]:focus-visible{outline:3px solid rgba(91,119,232,.35)!important;outline-offset:2px}
-.upload-zone{background:linear-gradient(180deg,#f5f7ff,#fff 78%)!important;border:1.5px dashed #b9c7f5!important;border-radius:16px!important}
-.upload-zone:hover,.upload-zone.drag-over{box-shadow:0 0 0 4px rgba(91,119,232,.09),0 12px 28px rgba(41,63,122,.07)!important}
-.upload-zone h2,.upload-zone p{color:#34445d}
-/* Tables: bright, readable, horizontally scrollable */
-.table-wrap{overflow:hidden;border:1px solid #e3e8f0!important}
-.table-wrap thead th,table thead th{background:#f1f4f9!important;color:#475467!important;border-bottom:1px solid #dfe5ee!important;font-weight:750!important}
-.table-wrap tbody td,table tbody td{color:#344054}
-.table-wrap tbody tr:nth-child(even) td,table tbody tr:nth-child(even) td{background:#fafbfe!important}
-.table-wrap tbody tr:hover td,table tbody tr:hover td{background:#f1f5ff!important}
-.table-wrap table,table{border-color:#e4e9f1}
-/* Labels, badges, chips */
-.pill,.badge{border-radius:999px!important;font-weight:700}
-.file-details .name{color:#243247}
-.muted,.text-muted{color:#667085}
-/* Dialogs stay high contrast */
-.modal-box{background:#fff!important;color:#1d2939!important;border:1px solid #e1e7f0!important;border-radius:17px!important;box-shadow:0 24px 70px rgba(15,23,42,.24)!important}
-.modal-box h2,.modal-box h3{color:#17243a}
-/* Sign-in and approval screens remain readable */
-#authGate{background:radial-gradient(900px 520px at 50% -12%,rgba(91,119,232,.14),transparent 62%),linear-gradient(135deg,#f5f7fc,#eaf0fa)!important}
-.auth-card{background:#fff!important;color:#1d2939!important;border:1px solid #e4e9f1!important;box-shadow:0 20px 60px rgba(24,39,75,.12)!important}
-#pendingGate{background:#f4f6fb!important}
-/* Mobile and tablet */
-@media(max-width:1000px){
- .sidebar{width:248px}
- .topbar{padding:14px 20px!important}
- .container{padding:22px 20px 38px!important}
-}
-@media(max-width:768px){
- .sidebar{box-shadow:16px 0 38px rgba(9,18,34,.25)!important}
- .topbar{position:sticky;top:0;padding:12px 14px!important;min-height:62px;gap:8px}
- .topbar-title{font-size:17px!important}
- .container{padding:18px 14px 32px!important}
- .section-head h2{font-size:19px!important}
- .hello-chip{max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-}
-@media(max-width:480px){
- .topbar{align-items:flex-start}
- .topbar>div:first-child{gap:9px!important}
- .topbar>div:last-child{gap:6px!important}
- .container{padding-left:11px!important;padding-right:11px!important}
- .section-head{align-items:flex-start}
- .section-head p{font-size:11.5px!important}
-}
-@media(prefers-reduced-motion:reduce){
- *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
-}
-
 </style>
 </body>
