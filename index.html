@@ -6417,7 +6417,10 @@ async function p14StreamRows(file) {
   }
   // 3. sheet rows (streamed, one <row> at a time). Keep the first 30 rows whole to find the header, then only the needed columns.
   const rows = []; let keep = null, seq = 0, buf = '', par = null, parTried = false, noR = false;
-  const decide = () => { const f = p14FindHeader(rows); keep = f ? new Set(Object.values(f.col).filter(v => v >= 0)) : new Set(); };
+  const decide = () => {
+    const ih = p14FindItemHeader(rows);   // item-wise Invoice Analysis file: keep every column it needs (this was missing, so big .xlsx files lost their customer, rep and outlet columns)
+    if (ih) { keep = new Set([ih.inv, ih.date, ih.cust, ih.item, ih.packUnit, ih.packs, ih.qty, ih.unit, ih.rate, ih.disc, ih.gross, ih.igst, ih.cgst, ih.sgst, ih.oth, ih.total, ih.rep, ih.est, ih.buyer, ih.hsn].filter(v => v >= 0)); return; }
+    const f = p14FindHeader(rows); keep = f ? new Set(Object.values(f.col).filter(v => v >= 0)) : new Set(); };
   // Fast row reader: plain indexOf scanning instead of a regex per cell; cells in unneeded columns are skipped without being read.
   const doRow = (tag, body) => {
     let ri = seq; const rq = tag.indexOf(' r="');
@@ -6563,9 +6566,10 @@ function p14ShowReps() {
   if (!box) { box = document.createElement('div'); box.id = 'p14RepBox'; box.style.cssText = 'margin:0 0 16px'; const a = document.getElementById('p14CardsArea'); a.parentNode.insertBefore(box, a.nextSibling); }
   const codes = p14Pick === 'ALL' ? p14Scope().map(o => o.code) : [p14Pick], inr = n => '₹' + Math.round(n).toLocaleString('en-IN');
   const rows = Object.values(p14Data.reps || {}).map(rp => { let orders = 0, sales = 0; const cu = new Set(); codes.forEach(cd => { const ro = rp.outlets[cd]; if (ro) { orders += ro.orders; sales += ro.sales; ro.cust.forEach(x => cu.add(x)); } }); return { name: rp.name, orders, sales, cust: cu.size }; }).filter(r => r.orders).sort((a, b) => b.sales - a.sales);
-  if (!rows.length) { box.innerHTML = '<div class="table-wrap" style="padding:12px 16px;color:var(--muted);font-size:13px">No Sales Rep sales for this selection.</div>'; return; }
+  const note = '<div style="margin:0 0 10px;font-size:12.5px;color:var(--muted)">✓ Item-wise file recognised — ' + (p14Data.lines || 0).toLocaleString('en-IN') + ' item lines read as ' + p14Data.n.toLocaleString('en-IN') + ' invoices (one order each)</div>';
+  if (!rows.length) { box.innerHTML = note + '<div class="table-wrap" style="padding:12px 16px;color:var(--muted);font-size:13px">No Sales Rep sales for this selection.</div>'; return; }
   const tot = rows.reduce((a, r) => a + r.sales, 0);
-  box.innerHTML = '<div class="results-title" style="font-size:16px">Sales Rep sales <span class="pill">' + rows.length + ' rep' + (rows.length === 1 ? '' : 's') + ' · ' + inr(tot) + '</span></div><div class="table-wrap"><div class="table-scroll"><table><thead><tr><th style="text-align:left">Sales Rep</th><th>Orders</th><th>Customers</th><th>Sales</th></tr></thead><tbody>'
+  box.innerHTML = '<div style="margin:0 0 10px;font-size:12.5px;color:var(--muted)">✓ Item-wise file recognised — ' + (p14Data.lines || 0).toLocaleString('en-IN') + ' item lines read as ' + p14Data.n.toLocaleString('en-IN') + ' invoices (one order each)</div><div class="results-title" style="font-size:16px">Sales Rep sales <span class="pill">' + rows.length + ' rep' + (rows.length === 1 ? '' : 's') + ' · ' + inr(tot) + '</span></div><div class="table-wrap"><div class="table-scroll"><table><thead><tr><th style="text-align:left">Sales Rep</th><th>Orders</th><th>Customers</th><th>Sales</th></tr></thead><tbody>'
     + rows.map(r => '<tr><td style="text-align:left"><b>' + escHtml(r.name) + '</b></td><td>' + r.orders + '</td><td>' + r.cust + '</td><td>' + inr(r.sales) + '</td></tr>').join('') + '</tbody></table></div></div>';
 }
 function p14FindItemHeader(rows) {
@@ -6585,7 +6589,7 @@ function p14ParseItems(rows, c) {
     if (typeof v === 'number') { const o = XLSX.SSF.parse_date_code(v); if (!o) { dkC.set(v, null); return null; } y = o.y; m = o.m; d = o.d; }
     else { const t = String(v == null ? '' : v).match(/(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/); if (!t) { dkC.set(v, null); return null; } d = +t[1]; m = +t[2]; y = +t[3]; }
     k = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; dkC.set(v, k); return k; };
-  let skipped = 0;
+  let skipped = 0, lines = 0;
   for (let i = c.h + 1; i < rows.length; i++) {
     const r = rows[i]; if (!r) continue;
     const invNo = String(r[c.inv] == null ? '' : r[c.inv]).trim(); if (!invNo) continue;
@@ -6601,6 +6605,7 @@ function p14ParseItems(rows, c) {
       o = { key, code: ou.code, chan: isRep ? repIdx : ch, amt: 0, packs: 0, rep: isRep ? repRaw : '', cust }; inv.set(invNo, o);
     }
     if (o.skip) continue;
+    lines++;
     const amt = num(r[c.total]), packs = num(r[c.packs]); o.amt += amt; o.packs += packs;
     const sku = String((c.packUnit >= 0 && r[c.packUnit]) || r[c.item] || '').trim();
     // lines of platform orders (Zomato, Swiggy, …) are kept in full so every invoice can be tracked: [invoice, date, outlet, buyer ref, item, hsn, packs, qty, unit, rate, discount, taxable, igst, cgst, sgst, others, total]
@@ -6617,7 +6622,7 @@ function p14ParseItems(rows, c) {
   if (!list.length) throw new Error(skipped ? 'No invoices for your assigned outlets were found in this file.' : 'No invoices could be read from this file.');
   const keys = new Set(); Object.values(days).forEach(d => Object.keys(d).forEach(k => keys.add(k)));
   const monthKeys = [...new Set([...keys].map(k => k.slice(0, 7)))].sort();
-  return { days, n, outlets: list, monthKeys, items, reps, plat, mode: 'items', skipped };
+  return { days, n, outlets: list, monthKeys, items, reps, plat, mode: 'items', skipped, lines };
 }
 function p14ParseAny(rows) {
   const ih = p14FindItemHeader(rows);
@@ -7757,7 +7762,7 @@ $14('p14ProcessBtn').addEventListener('click', async () => {
     const months = outlets[0].months;
     const pm = String((rows[0] && rows[0][0]) || '').match(/from\s+(\S+)\s+to\s+(\S+)/i);
     const label = (months.length === 1 ? months[0].sheet : `${months[0].sheet} to ${months[months.length - 1].sheet}`).replace(/[^a-z0-9]+/gi, '_');
-    p14Data = { mode: parsed.mode || 'list', items: parsed.items, reps: parsed.reps, plat: parsed.plat, outlets, months, n: parsed.n, period: pm ? `${pm[1]} to ${pm[2]}` : '', file: `Sales_Report_${label}.xlsx` };
+    p14Data = { mode: parsed.mode || 'list', items: parsed.items, reps: parsed.reps, plat: parsed.plat, lines: parsed.lines, outlets, months, n: parsed.n, period: pm ? `${pm[1]} to ${pm[2]}` : '', file: `Sales_Report_${label}.xlsx` };
     await p14Label('Building the report…'); p14FillSelect(); p14Render(); p14ShowNewPlatforms(); p14ShowReps(); p14ShowPlatforms();
     logActivity('process_file', 14, p14File.name);
   } catch (e) { console.error(e); p14Err(e.message || 'Processing failed.'); }
@@ -10637,5 +10642,157 @@ body{background:radial-gradient(900px 520px at 88% -8%,rgba(110,142,243,.16),tra
 /* gentle motion when a screen opens */
 @keyframes panelIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .panel.active{animation:panelIn .3s ease both}
+</style>
+
+<!-- BOLAS STOCK SUITE HYBRID UPGRADE LAYER -->
+<style id="bolas-hybrid-upgrade">
+/* ================================================================
+   BOLAS STOCK SUITE — HYBRID PROFESSIONAL UI UPGRADE
+   Visual-only layer. Existing module markup, IDs, Firebase calls,
+   business calculations and event handlers are intentionally retained.
+   ================================================================ */
+:root{
+  --bg:#f4f6fb;
+  --surface:#ffffff;
+  --surface2:#f7f9fc;
+  --border:#e3e8f0;
+  --text:#182230;
+  --muted:#667085;
+  --t1:#4263d8;
+  --t2:#6b7fe8;
+  --t3:#8b5cf6;
+  --brand1:#4263d8;
+  --brand2:#8b5cf6;
+  --success:#16865b;
+  --warning:#b7791f;
+  --danger:#d64545;
+  color-scheme:light;
+}
+html{background:var(--bg);scroll-behavior:smooth}
+body{
+  color:var(--text)!important;
+  background:linear-gradient(135deg,#f7f9fd 0%,#eef2f8 100%)!important;
+  background-attachment:fixed!important;
+  -webkit-font-smoothing:antialiased;
+}
+.shell-flex{min-height:100vh;background:transparent}
+/* Dark navigation rail */
+.sidebar{
+  width:264px;
+  padding:25px 15px 18px;
+  background:linear-gradient(180deg,#172235 0%,#111a2a 100%)!important;
+  border-right:1px solid #26354c!important;
+  box-shadow:10px 0 30px rgba(20,34,56,.10)!important;
+  color:#e8eef8;
+  --surface:#1b2638;--surface2:#24334b;--border:rgba(255,255,255,.12);--text:#e8eef8;--muted:#aab8cd;
+  scrollbar-width:thin;
+  scrollbar-color:#465675 transparent;
+}
+.sidebar-logo{padding:0 9px 13px;border-bottom:1px solid rgba(255,255,255,.09);margin-bottom:15px}
+.sidebar-logo h1{color:#f8fbff;font-size:17px;letter-spacing:-.35px}
+.sidebar-logo h1 span{background:linear-gradient(90deg,#9db6ff,#c3a8ff);-webkit-background-clip:text;background-clip:text}
+.sidebar-logo .suite-icon{background:linear-gradient(135deg,#5277ee,#8b63d9)!important;box-shadow:0 8px 20px rgba(83,119,238,.28);border-radius:12px}
+.sidebar-tagline{color:#91a1ba!important;font-size:10px;letter-spacing:.02em;margin-bottom:20px}
+.sidebar-hello,.sidebar-outlet{color:#e5edfa}
+.nav-label{color:#8292ad!important;font-size:9px;letter-spacing:.15em;margin:13px 10px 8px}
+.tab-bar{gap:4px}
+.tab{color:#aebbd0!important;border-radius:10px;padding:10px 11px 10px 13px;min-height:42px;font-weight:650}
+.tab:hover{background:rgba(255,255,255,.075)!important;color:#fff!important;transform:translateX(2px)}
+.tab.active{color:#fff!important;background:linear-gradient(90deg,rgba(93,128,244,.32),rgba(93,128,244,.12))!important;box-shadow:inset 3px 0 0 #86a3ff!important}
+.tab .tab-icon{background:rgba(255,255,255,.065)!important;border-radius:8px;width:29px;height:29px}
+.tab.active .tab-icon{background:rgba(134,163,255,.2)!important}
+.tab .tab-dot{display:none}
+.sidebar-footer{color:#8292ad!important;border-color:rgba(255,255,255,.1)!important}
+/* Main workspace */
+.main-area{min-width:0;background:transparent}
+.topbar{
+  position:sticky;top:0;z-index:30;
+  padding:17px 34px!important;
+  min-height:74px;
+  background:rgba(255,255,255,.88)!important;
+  border-bottom:1px solid #e5eaf2;
+  box-shadow:0 4px 18px rgba(23,35,58,.035);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+}
+.topbar-title{color:#18263b!important;font-size:20px!important;font-weight:800!important;letter-spacing:-.45px}
+.hello-chip{background:#eef2ff!important;border:1px solid #dbe3ff!important;color:#435fc4!important;border-radius:999px!important}
+.icon-btn,.hamburger-btn{background:#fff!important;color:#40516a!important;border:1px solid #e2e8f0!important;border-radius:10px!important;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.icon-btn:hover,.hamburger-btn:hover{background:#f4f6fb!important;border-color:#cbd5e1!important}
+.user-chip{color:#34445d}
+.container{max-width:1600px;margin:0 auto;padding:25px 34px 48px!important}
+.panel{padding-top:8px!important}
+.panel.active{animation:bolasPanelIn .22s ease both}
+@keyframes bolasPanelIn{from{opacity:.45;transform:translateY(5px)}to{opacity:1;transform:none}}
+.section-head{padding:3px 0 16px;margin-bottom:20px!important;border-bottom:1px solid #e4e9f1;gap:13px!important}
+.section-head h2{color:#1d2b40!important;background:none!important;-webkit-text-fill-color:currentColor!important;font-size:22px!important;letter-spacing:-.45px}
+.section-head p{color:#718096!important;font-family:inherit!important;font-size:12.5px!important;line-height:1.5}
+.section-head .dot{background:#5577e8!important;box-shadow:0 0 0 5px rgba(85,119,232,.10)!important;width:9px!important;height:9px!important;border-radius:50%!important}
+/* Surface components */
+.card,.setup-card,.table-wrap,.products-panel,.file-info,.results-section,.progress-section,.note-strip,.audit-card,.stat-card{
+  background:#fff!important;border-color:#e3e8f0!important;color:#1d2939!important;
+  box-shadow:0 2px 7px rgba(16,24,40,.035),0 10px 25px rgba(16,24,40,.025)!important;
+}
+.card,.setup-card,.table-wrap{border-radius:14px!important}
+.setup-card{transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease!important}
+.setup-card:hover{transform:translateY(-2px)!important;border-color:#c7d2fe!important;box-shadow:0 12px 25px rgba(43,68,130,.09)!important}
+.card:hover{transform:translateY(-1px)!important;box-shadow:0 10px 24px rgba(16,24,40,.08)!important}
+.dash-card-icon{background:linear-gradient(135deg,#edf2ff,#f3edff)!important;color:#4b63c7!important;box-shadow:none!important;border:1px solid #e2e8ff}
+.dash-card-icon svg{stroke:currentColor}
+/* Forms and controls */
+input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea{
+  color:#243247!important;background:#fff!important;border:1px solid #d7dfeb!important;border-radius:9px!important;
+  box-shadow:0 1px 2px rgba(16,24,40,.025);max-width:100%;
+}
+input:focus,select:focus,textarea:focus{outline:none!important;border-color:#7892ed!important;box-shadow:0 0 0 3px rgba(91,119,232,.13)!important}
+input::placeholder,textarea::placeholder{color:#98a2b3!important}
+button{transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease,transform .16s ease}
+button:focus-visible,a:focus-visible,[role=button]:focus-visible{outline:3px solid rgba(91,119,232,.35)!important;outline-offset:2px}
+.upload-zone{background:linear-gradient(180deg,#f5f7ff,#fff 78%)!important;border:1.5px dashed #b9c7f5!important;border-radius:16px!important}
+.upload-zone:hover,.upload-zone.drag-over{box-shadow:0 0 0 4px rgba(91,119,232,.09),0 12px 28px rgba(41,63,122,.07)!important}
+.upload-zone h2,.upload-zone p{color:#34445d}
+/* Tables: bright, readable, horizontally scrollable */
+.table-wrap{overflow:hidden;border:1px solid #e3e8f0!important}
+.table-wrap thead th,table thead th{background:#f1f4f9!important;color:#475467!important;border-bottom:1px solid #dfe5ee!important;font-weight:750!important}
+.table-wrap tbody td,table tbody td{color:#344054}
+.table-wrap tbody tr:nth-child(even) td,table tbody tr:nth-child(even) td{background:#fafbfe!important}
+.table-wrap tbody tr:hover td,table tbody tr:hover td{background:#f1f5ff!important}
+.table-wrap table,table{border-color:#e4e9f1}
+/* Labels, badges, chips */
+.pill,.badge{border-radius:999px!important;font-weight:700}
+.file-details .name{color:#243247}
+.muted,.text-muted{color:#667085}
+/* Dialogs stay high contrast */
+.modal-box{background:#fff!important;color:#1d2939!important;border:1px solid #e1e7f0!important;border-radius:17px!important;box-shadow:0 24px 70px rgba(15,23,42,.24)!important}
+.modal-box h2,.modal-box h3{color:#17243a}
+/* Sign-in and approval screens remain readable */
+#authGate{background:radial-gradient(900px 520px at 50% -12%,rgba(91,119,232,.14),transparent 62%),linear-gradient(135deg,#f5f7fc,#eaf0fa)!important}
+.auth-card{background:#fff!important;color:#1d2939!important;border:1px solid #e4e9f1!important;box-shadow:0 20px 60px rgba(24,39,75,.12)!important}
+#pendingGate{background:#f4f6fb!important}
+/* Mobile and tablet */
+@media(max-width:1000px){
+ .sidebar{width:248px}
+ .topbar{padding:14px 20px!important}
+ .container{padding:22px 20px 38px!important}
+}
+@media(max-width:768px){
+ .sidebar{box-shadow:16px 0 38px rgba(9,18,34,.25)!important}
+ .topbar{position:sticky;top:0;padding:12px 14px!important;min-height:62px;gap:8px}
+ .topbar-title{font-size:17px!important}
+ .container{padding:18px 14px 32px!important}
+ .section-head h2{font-size:19px!important}
+ .hello-chip{max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+@media(max-width:480px){
+ .topbar{align-items:flex-start}
+ .topbar>div:first-child{gap:9px!important}
+ .topbar>div:last-child{gap:6px!important}
+ .container{padding-left:11px!important;padding-right:11px!important}
+ .section-head{align-items:flex-start}
+ .section-head p{font-size:11.5px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+
 </style>
 </body>
