@@ -1166,6 +1166,24 @@ textarea.ml-in{min-height:170px;resize:vertical;font-family:'DM Mono',monospace;
     <div id="outletNumHint" style="color:var(--muted);font-size:11px;font-family:'DM Mono',monospace;margin-top:8px"></div>
      <div id="outletAddErr" style="color:#E15C5C;font-size:11px;font-family:'DM Mono',monospace;margin-top:8px;min-height:14px"></div>
   </div>
+  <div class="setup-card" id="olCard" style="max-width:760px;margin-bottom:24px">
+    <div class="setup-card-hdr"><div class="setup-num" style="background:#3FB874">⬇</div><h3>Outlet list — phone, address &amp; map link</h3></div>
+    <p style="font-size:12px;color:var(--muted);margin:0 0 10px;line-height:1.6">Download every outlet with its <strong>phone number</strong>, <strong>address</strong> and <strong>Google Maps location link</strong>. The map link comes from the outlet location saved in Attendance, unless a link is saved for that outlet below.</p>
+    <button class="download-btn" onclick="olDownload()" style="width:auto;padding:10px 18px;border:2px solid #3FB874;color:#3FB874">⬇ Download outlet list (Excel)</button>
+    <div id="olOwner" style="display:none;margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">
+      <div style="font-size:11px;font-family:'DM Mono',monospace;color:var(--muted);letter-spacing:.8px;text-transform:uppercase;margin-bottom:8px">Owner — save phone &amp; address</div>
+      <input type="text" id="olPick" class="pc-input" autocomplete="off" placeholder="Tap to choose the outlet from the list" style="margin-bottom:8px">
+      <input type="text" id="olPhone" class="pc-input" autocomplete="off" placeholder="Phone number" style="margin-bottom:8px">
+      <textarea id="olAddr" class="pc-input" rows="2" placeholder="Address" style="margin-bottom:8px;resize:vertical"></textarea>
+      <input type="text" id="olMap" class="pc-input" autocomplete="off" placeholder="Google Maps link (optional)" style="margin-bottom:4px">
+      <div id="olAuto" style="font-size:11px;color:var(--muted);margin-bottom:8px;min-height:14px"></div>
+      <button class="download-btn" onclick="olSave()" style="width:auto;padding:10px 18px;border:2px solid #5B7FE0;color:#5B7FE0">💾 Save details</button>
+      <button class="download-btn" onclick="olUploadPick()" style="width:auto;padding:10px 18px;border:2px solid #8B5CF6;color:#8B5CF6;margin-left:6px">⬆ Fill many from Excel</button>
+      <input type="file" id="olFile" accept=".xlsx,.xls,.csv" style="display:none">
+      <div style="font-size:11px;color:var(--muted);margin-top:8px;line-height:1.6">Tip: download the list, type the phone numbers and addresses in the Excel, then upload it here — blank cells are left as they are.</div>
+    </div>
+    <div id="olMsg" style="margin-top:10px;font-family:'DM Mono',monospace;font-size:11.5px;line-height:1.6;min-height:16px"></div>
+  </div>
   <div class="results-title">Saved Outlets</div>
   <div id="outletListWrap"><p style="color:var(--muted);font-family:'DM Mono',monospace;font-size:12px;">Loading…</p></div>
 </div>
@@ -1476,6 +1494,14 @@ textarea.ml-in{min-height:170px;resize:vertical;font-family:'DM Mono',monospace;
   .nso-stat{font-family:'DM Mono',monospace;font-size:12px;line-height:1.7;margin:0 0 12px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface)}
   .nso-fs{margin-top:10px}.nso-fh{font-weight:700;font-size:12px;margin-bottom:6px}
   .nso-f{border:1px dashed var(--border);border-radius:8px;padding:8px;margin-bottom:6px}
+  .nso-sop{margin:12px 0;border:1px solid var(--border);border-radius:10px;padding:8px 12px;background:var(--surface2)}
+  .nso-sop>summary{cursor:pointer;font-weight:700;font-size:13px}
+  .nso-sh{font-family:'DM Mono',monospace;font-size:10.5px;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin:12px 0 2px}
+  .nso-sr{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px dashed var(--border);font-size:12.5px}
+  .nso-sr>span:first-child{flex:1;min-width:0}
+  .nso-tk{width:34px;height:30px;border-radius:7px;border:1.5px solid var(--border);background:var(--surface);color:var(--muted);font-weight:800;cursor:pointer;margin-left:4px;padding:0}
+  .nso-tk.on{background:var(--c);border-color:var(--c);color:#fff}
+  .nso-q{width:auto;max-width:100%;margin-left:6px;font-size:11.5px;padding:5px 8px}
   .nso-th{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
   .nso-ph{position:relative}.nso-ph img{height:64px;border-radius:6px;border:1px solid var(--border);cursor:pointer}
   .nso-ph i{position:absolute;top:-6px;right:-6px;background:#E15C5C;color:#fff;border-radius:50%;width:18px;height:18px;font-style:normal;font-size:11px;text-align:center;line-height:18px;cursor:pointer}
@@ -1488,7 +1514,6 @@ textarea.ml-in{min-height:170px;resize:vertical;font-family:'DM Mono',monospace;
     <div><h2>NSO Day Book</h2><p>Outlet visits, what was good and bad (with photos) and daily expenses — share on WhatsApp, export PDF / Excel</p></div>
   </div>
   <div class="nso-sub" id="nsoSub"><button data-v="book" class="on">📒 Day Book</button><button data-v="exp">💰 Daily Expenses</button></div>
-  <datalist id="nsoOutlets"></datalist>
   <input type="file" id="nsoFile" accept="image/*" multiple style="display:none">
   <input type="file" id="nsoBillFile" accept="image/*" style="display:none">
   <div id="nsoBook"></div>
@@ -10329,9 +10354,8 @@ firebase.auth().onAuthStateChanged(()=>{[800,2500,6000].forEach(ms=>setTimeout(s
 PANEL_NAMES[19]='NSO Day Book';
 const _sw=switchTab; switchTab=function(n){_sw(n);if(n===19)open();};
 function open(){
-  if(!currentUser||!canUse())return; const dl=$('nsoOutlets');
-  if(dl&&!dl.children.length){const L=(typeof p3SavedOutlets!=='undefined'&&p3SavedOutlets)||[];dl.innerHTML=L.map(o=>'<option value="'+esc(o.name)+'">').join('');
-    if(!L.length&&typeof p3LoadOutletDatalist==='function')p3LoadOutletDatalist().then(()=>{const L2=(typeof p3SavedOutlets!=='undefined'&&p3SavedOutlets)||[];dl.innerHTML=L2.map(o=>'<option value="'+esc(o.name)+'">').join('');}).catch(()=>{});}
+  if(!currentUser||!canUse())return;
+  if(typeof obFire!=='undefined'&&!obFire.length&&typeof p3LoadOutletDatalist==='function')Promise.resolve(p3LoadOutletDatalist()).catch(()=>{});
   setView(view);
 }
 function setView(v){view=v;$('nsoBook').style.display=v==='book'?'':'none';$('nsoExp').style.display=v==='exp'?'':'none';
@@ -10340,11 +10364,35 @@ function setView(v){view=v;$('nsoBook').style.display=v==='book'?'':'none';$('ns
 $('nsoSub').addEventListener('click',e=>{if(e.target.dataset.v)setView(e.target.dataset.v);});
 
 // ══════════ DAY BOOK ══════════
-const blankV=()=>({id:rid('v'),outlet:'',inT:'',outT:'',work:'',good:[],bad:[],rem:''});
+const blankV=()=>({id:rid('v'),outlet:'',inT:'',outT:'',work:'',good:[],bad:[],rem:'',chk:{},cust:[],skus:''});
+// SOP checklist the NSO ticks at every outlet visit (✔ OK · ✘ Not OK · – N/A)
+const SOP=[
+ ['Customer engagement & staff',[['g1','Staff greet every customer (Hi / Hello / Thank you) and actively assist'],['g2','Staff not sitting or idle at the billing counter'],['g3','Staff in prescribed uniform (T-shirt, shoes, proper trousers)'],['g4','Staff wearing ID card']]],
+ ['Planogram & merchandising',[['p1','Planogram followed as per bays (matches the actual number of bays)'],['p2','Merchandise racks and gifting stand arranged properly'],['p3','FSU boards filled correctly, with selling price shown'],['p4','Baskets available in customer area as per SOP'],['p5','Wooden stands available as per SOP']]],
+ ['Stock, price & expiry',[['s1','All SKUs available — no out-of-stock items'],['s2','Received stock filled to racks (not left in boxes)'],['s3','Price tag and MRP updated on every product (incl. Pack of 10, gifting stand)'],['s4','No mismatched or duplicate price tags for the same product'],['s5','FIFO followed'],['s6','No near-expiry / expired stock on shelf']]],
+ ['Sampling station',[['m1','Sampling station neat and presentable, name cards / acrylic stand in place'],['m2','Old or stale samples removed']]],
+ ['Cleanliness & housekeeping',[['h1','No carton boxes or extra items (chair etc.) in customer area'],['h2','Racks dust-free and store room clean']]],
+ ['Infrastructure & maintenance',[['i1','All ACs working and serviced on time'],['i2','Shutters working'],['i3','Ceiling, rack and signage lights working'],['i4','Signage boards complete and lit (logo, Kannada and tag lines)'],['i5','TV working and playing the latest Bolas video / ad'],['i6','CCTV working and playback available'],['i7','Printer working'],['i8','Insurance / licence copies valid and displayed']]]
+];
+const GOOD_Q=['Staff greeted customers and assisted well','Staff in full uniform with ID card','Planogram maintained properly','All price tags and MRP updated','FIFO followed, no near-expiry stock','Sampling station neat and presentable','Customer area clean, no carton boxes','All lights, AC and TV working','All SKUs available'];
+const BAD_Q=['Staff not greeting / not assisting customers','Staff sitting or idle at the counter','Staff not wearing ID card','Staff not in prescribed uniform / shoes','Planogram not set correctly','FSU board items not filled correctly','No selling price on FSU board','Price tag missing or not updated','MRP not updated / MRP mismatch','Two different selling prices shown for the same product','Price missing on Pack of 10 / gifting stand','FIFO not followed','Near-expiry stock on shelf','Received stock not filled to racks','Sampling station not neat / old samples not removed','Sampling name card not presentable — use acrylic stand','Carton boxes kept in customer area','Extra chair / unwanted items in customer area','Dust on racks / store room not clean','Merchandise rack not arranged properly','Baskets missing from customer area','Wooden stand(s) missing','AC not working / servicing pending','Shutter not working','Ceiling or rack lights not working','Signage board light(s) not working','TV not playing latest Bolas video / not working','CCTV playback not working','Printer not working','Insurance / licence copy expired or not displayed'];
+const openSop=new Set();
+const sopAll=v=>SOP.flatMap(([c,a])=>a.map(([k,l])=>({k,l,s:(v.chk||{})[k]||''}))).concat((v.cust||[]).filter(c=>c.t.trim()).map(c=>({k:'',l:c.t.trim(),s:c.s||''})));
+const sopCount=v=>{const a=sopAll(v);return{ok:a.filter(x=>x.s==='ok').length,no:a.filter(x=>x.s==='no').length,na:a.filter(x=>x.s==='na').length,tot:a.length};};
+const sopTxt=c=>'· ✔ '+c.ok+' · ✘ '+c.no+' · of '+c.tot;
+const skuList=v=>String(v.skus||'').split(/\n/).map(x=>x.trim()).filter(Boolean);
+const ticks=(cur,ro)=>[['ok','✔','#3FB874'],['no','✘','#E15C5C'],['na','–','#8A93A6']].map(([x,t,c])=>'<button type="button" class="nso-tk'+(cur===x?' on':'')+'" data-act="tick" data-s="'+x+'" style="--c:'+c+'"'+(ro?' disabled':'')+'>'+t+'</button>').join('');
+function sopHtml(v,ro){
+  let h='<details class="nso-sop" data-sop="'+esc(v.id)+'"'+(openSop.has(v.id)?' open':'')+'><summary>📋 SOP checklist — tick each point <span class="nso-sc" style="font-weight:500;color:var(--muted)">'+sopTxt(sopCount(v))+'</span></summary>';
+  SOP.forEach(([cat,a])=>{h+='<div class="nso-sh">'+esc(cat)+'</div>'+a.map(([k,l])=>'<div class="nso-sr" data-key="'+k+'"><span>'+esc(l)+'</span><span style="flex:none">'+ticks((v.chk||{})[k],ro)+'</span></div>').join('');});
+  h+='<div class="nso-sh">Your own points</div>'+(v.cust||[]).map((x,i)=>'<div class="nso-sr nso-c" data-ci="'+i+'"><input data-f="ct" class="pc-input" style="flex:1;min-width:0" value="'+esc(x.t)+'" placeholder="Type a new SOP point"'+(ro?' disabled':'')+'><span style="flex:none">'+ticks(x.s,ro)+(ro?'':'<button type="button" class="nso-tk" data-act="delc" style="--c:#E15C5C">🗑</button>')+'</span></div>').join('');
+  if(!ro)h+='<div style="margin-top:8px"><button type="button" class="mini-btn" data-act="addc" style="border:1px solid #8B5CF6;color:#8B5CF6">+ Add your own SOP point</button><button type="button" class="mini-btn" data-act="sop2bad" style="border:1px solid #E15C5C;color:#E15C5C">⚠️ Move ✘ points to bad points</button></div>';
+  return h+'</details>';
+}
 const names=b=>[...new Set((b.visits||[]).map(v=>String(v.outlet||'').trim().toLowerCase()).filter(Boolean))];
 const pts=(b,k)=>(b.visits||[]).reduce((a,v)=>a+(v[k]||[]).filter(f=>String(f.t||'').trim()||(f.p||[]).length).length,0);
 const nph=b=>(b.visits||[]).reduce((a,v)=>a+['good','bad'].reduce((s,k)=>s+(v[k]||[]).reduce((q,f)=>q+(f.p||[]).length,0),0),0);
-const normB=(x,uid)=>{const b=Object.assign({uid,name:uid===currentUser.uid?myName():'',date,visits:[],summary:''},x||{});b.visits=(b.visits||[]).map(v=>Object.assign(blankV(),v,{good:(v.good||[]).map(f=>({t:f.t||'',p:f.p||[]})),bad:(v.bad||[]).map(f=>({t:f.t||'',p:f.p||[]}))}));return b;};
+const normB=(x,uid)=>{const b=Object.assign({uid,name:uid===currentUser.uid?myName():'',date,visits:[],summary:''},x||{});b.visits=(b.visits||[]).map(v=>Object.assign(blankV(),v,{good:(v.good||[]).map(f=>({t:f.t||'',p:f.p||[]})),bad:(v.bad||[]).map(f=>({t:f.t||'',p:f.p||[]})),chk:v.chk||{},cust:(v.cust||[]).map(c=>({t:c.t||'',s:c.s||''})),skus:v.skus||''}));return b;};
 async function loadBook(uid){
   $('nsoBook').innerHTML='<p style="color:var(--muted);font-size:12px">Loading…</p>';
   try{
@@ -10360,18 +10408,23 @@ function findsHtml(v,k,ro){
     +v[k].map((f,j)=>'<div class="nso-f" data-k="'+k+'" data-j="'+j+'"><input data-f="t" class="pc-input" value="'+esc(f.t)+'" placeholder="'+(g?'e.g. display neat, staff in uniform':'e.g. expired stock, dirty shelf')+'"'+(ro?' disabled':'')+'>'
       +'<div class="nso-th">'+(f.p||[]).map(id=>'<span class="nso-ph"><img data-bid="'+esc(id)+'" data-act="view" alt="photo">'+(ro?'':'<i data-act="delph" data-id="'+esc(id)+'">✕</i>')+'</span>').join('')+'</div>'
       +(ro?'':'<div><button class="mini-btn" data-act="photo" style="border:1px solid #5B7FE0;color:#5B7FE0">📷 Add photo</button><button class="mini-btn" data-act="delf" style="border:1px solid var(--border);color:var(--muted)">Remove point</button></div>')+'</div>').join('')
-    +(ro?'':'<button class="mini-btn" data-act="addf" data-k="'+k+'" style="border:1px solid '+col+';color:'+col+'">+ Add '+(g?'good':'bad')+' point</button>')+'</div>';
+    +(ro?'':'<button class="mini-btn" data-act="addf" data-k="'+k+'" style="border:1px solid '+col+';color:'+col+'">+ Add '+(g?'good':'bad')+' point</button><select class="pc-input nso-q" data-act="quick" data-k="'+k+'"><option value="">＋ Quick add common point…</option>'+(g?GOOD_Q:BAD_Q).map(q=>'<option>'+esc(q)+'</option>').join('')+'</select>')+'</div>';
 }
+function outPick(v){let L=[];try{L=obAll().map(o=>o.name);}catch(e){} if(!L.length)return '';
+  return '<select class="pc-input" data-act="pickout"><option value="">▾ Choose outlet from the list…</option>'+L.map(n=>'<option'+(n===v.outlet?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select>';}
 function renderBook(){
   const b=book,ro=b.uid!==currentUser.uid,dis=ro?' disabled':'';
   let h='<div class="nso-bar"><label>Date<input type="date" id="nsoDate" class="pc-input" value="'+esc(date)+'"></label>'
     +(isOwner&&others.length?'<label>View a manager’s day book<select id="nsoWho" class="pc-input"><option value="">My day book</option>'+others.map(o=>'<option value="'+esc(o.uid)+'"'+(o.uid===b.uid?' selected':'')+'>'+esc(o.name)+' · '+o.n+' visits</option>').join('')+'</select></label>':'')+'</div>'
     +(ro?'<div class="nso-note">Viewing '+esc(b.name)+'’s day book (read only). You can still share or export it.</div>':'')
     +'<div class="nso-stat" id="nsoStat">'+statHtml()+'</div>';
-  b.visits.forEach((v,i)=>{h+='<div class="nso-v" data-vi="'+i+'"><div class="nso-vh"><b>Visit '+(i+1)+'</b>'+(ro?'':'<button class="mini-btn" data-act="delv" style="border:1px solid #E15C5C;color:#E15C5C">✕ Remove visit</button>')+'</div>'
-    +'<div class="nso-g"><label style="grid-column:1/-1">Outlet visited<input data-f="outlet" list="nsoOutlets" class="pc-input" value="'+esc(v.outlet)+'" placeholder="Outlet name"'+dis+'></label>'
+  b.visits.forEach((v,i)=>{if(typeof OB_IDS!=='undefined'&&!OB_IDS.includes('nsoOut'+i))OB_IDS.push('nsoOut'+i);   // the app's outlet list opens on these boxes
+    h+='<div class="nso-v" data-vi="'+i+'"><div class="nso-vh"><b>Visit '+(i+1)+'</b>'+(ro?'':'<button class="mini-btn" data-act="delv" style="border:1px solid #E15C5C;color:#E15C5C">✕ Remove visit</button>')+'</div>'
+    +'<div class="nso-g"><label style="grid-column:1/-1">Outlet visited'+(ro?'':outPick(v))+'<input data-f="outlet" id="nsoOut'+i+'" autocomplete="off" class="pc-input" value="'+esc(v.outlet)+'" placeholder="Tap to choose the outlet from the list"'+dis+'></label>'
     +'<label>In time<input data-f="inT" type="time" class="pc-input" value="'+esc(v.inT)+'"'+dis+'></label><label>Out time<input data-f="outT" type="time" class="pc-input" value="'+esc(v.outT)+'"'+dis+'></label>'
     +'<label style="grid-column:1/-1">Work done at this outlet<textarea data-f="work" rows="2" class="pc-input"'+dis+'>'+esc(v.work)+'</textarea></label></div>'
+    +sopHtml(v,ro)
+    +'<label class="nso-l">SKUs not available (one per line)<textarea data-f="skus" rows="3" class="pc-input" placeholder="e.g. Besan ladoo 400 g"'+dis+'>'+esc(v.skus)+'</textarea></label>'
     +findsHtml(v,'good',ro)+findsHtml(v,'bad',ro)
     +'<label class="nso-l">Remarks / action needed<textarea data-f="rem" rows="2" class="pc-input"'+dis+'>'+esc(v.rem)+'</textarea></label></div>';});
   h+=(ro?'':'<button class="download-btn ev-btn" data-act="addv" style="border:2px solid #8B5CF6;color:#8B5CF6">+ Add outlet visit</button>')
@@ -10390,13 +10443,18 @@ const visOf=el=>book.visits[+el.closest('[data-vi]').dataset.vi];
 $('nsoBook').addEventListener('input',e=>{
   const f=e.target.dataset.f; if(!f||!book||e.target.id==='nsoDate')return;
   if(f==='summary'){book.summary=e.target.value;return;} const fe=e.target.closest('.nso-f'),vc=e.target.closest('[data-vi]'); if(!vc)return;
+  if(f==='ct'){visOf(e.target).cust[+e.target.closest('.nso-c').dataset.ci].t=e.target.value;return;}
   if(fe)visOf(e.target)[fe.dataset.k][+fe.dataset.j].t=e.target.value; else visOf(e.target)[f]=e.target.value;
+  if(f==='outlet'&&e.target.style&&typeof obCheck==='function')e.target.style.borderColor=(!e.target.value.trim()||obCheck(e.target.value))?'':'#E15C5C';
   const s=$('nsoStat'); if(s)s.innerHTML=statHtml();
 });
 $('nsoBook').addEventListener('change',e=>{
   if(e.target.id==='nsoDate'){date=e.target.value||today();loadBook(currentUser.uid);}
   else if(e.target.id==='nsoWho'){loadBook(e.target.value||currentUser.uid);}
+  else if(e.target.dataset.act==='pickout'){if(!e.target.value)return;visOf(e.target).outlet=e.target.value;renderBook();}
+  else if(e.target.dataset.act==='quick'){if(!e.target.value)return;visOf(e.target)[e.target.dataset.k].push({t:e.target.value,p:[]});renderBook();}
 });
+$('nsoBook').addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.sop){if(d.open)openSop.add(d.dataset.sop);else openSop.delete(d.dataset.sop);}},true);
 $('nsoBook').addEventListener('click',async e=>{
   const a=e.target.dataset.act; if(!a||!book)return; const vc=e.target.closest('[data-vi]'),fe=e.target.closest('.nso-f');
   if(a==='addv'){book.visits.push(blankV());renderBook();}
@@ -10406,6 +10464,15 @@ $('nsoBook').addEventListener('click',async e=>{
   else if(a==='photo'){pk={v:+vc.dataset.vi,k:fe.dataset.k,j:+fe.dataset.j};const f=$('nsoFile');f.value='';f.click();}
   else if(a==='delph'){const p=visOf(e.target)[fe.dataset.k][+fe.dataset.j].p;p.splice(p.indexOf(e.target.dataset.id),1);renderBook();}
   else if(a==='view')BolasImg.view(e.target.dataset.bid);
+  else if(a==='tick'){const row=e.target.closest('.nso-sr'),v=visOf(e.target),st=e.target.dataset.s;let cur;
+    if(row.dataset.ci!==undefined){const c=v.cust[+row.dataset.ci];c.s=c.s===st?'':st;cur=c.s;}else{v.chk=v.chk||{};cur=v.chk[row.dataset.key]===st?'':st;v.chk[row.dataset.key]=cur;}
+    row.querySelectorAll('.nso-tk[data-s]').forEach(b=>b.classList.toggle('on',b.dataset.s===cur)); const sc=vc.querySelector('.nso-sc'); if(sc)sc.textContent=sopTxt(sopCount(v));}
+  else if(a==='addc'){const v=visOf(e.target);v.cust.push({t:'',s:''});openSop.add(v.id);renderBook();}
+  else if(a==='delc'){const v=visOf(e.target);v.cust.splice(+e.target.closest('.nso-c').dataset.ci,1);openSop.add(v.id);renderBook();}
+  else if(a==='sop2bad'){const v=visOf(e.target);let n=0;
+    sopAll(v).filter(x=>x.s==='no').forEach(x=>{const t='Not OK — '+x.l;if(!v.bad.some(f=>f.t.trim()===t)){v.bad.push({t,p:[]});n++;}});
+    const sk=skuList(v); if(sk.length){const t='SKUs not available: '+sk.join(', '),ex=v.bad.find(f=>f.t.startsWith('SKUs not available:'));if(ex)ex.t=t;else{v.bad.push({t,p:[]});n++;}}
+    openSop.add(v.id);renderBook();say(n?'✓ '+n+' point'+(n===1?'':'s')+' added to bad points — add photos where you have them.':'Nothing new to add — mark points ✘ or list the missing SKUs first.',!!n);}
   else if(a==='save')saveBook();
   else if(a==='wa')window.open('https://wa.me/?text='+encodeURIComponent(bookText(book)),'_blank');
   else if(a==='waph')waPhotos();
@@ -10419,10 +10486,11 @@ $('nsoFile').addEventListener('change',async e=>{
 });
 async function runBusy(fn){say('Preparing…');try{await fn();}catch(e){say(esc(e.message||e),false);console.error(e);}}
 async function saveBook(){
-  const v=book.visits.filter(x=>x.outlet.trim()||x.work.trim()||x.rem.trim()||x.good.some(f=>f.t.trim()||f.p.length)||x.bad.some(f=>f.t.trim()||f.p.length));
+  const v=book.visits.filter(x=>x.outlet.trim()||x.work.trim()||x.rem.trim()||x.skus.trim()||Object.values(x.chk||{}).some(Boolean)||x.cust.some(c=>c.t.trim())||x.good.some(f=>f.t.trim()||f.p.length)||x.bad.some(f=>f.t.trim()||f.p.length));
   if(!v.length)return say('Add at least one outlet visit first.',false);
-  if(v.some(x=>!x.outlet.trim()))return say('Write the outlet name for every visit.',false);
-  v.forEach(x=>{x.good=x.good.filter(f=>f.t.trim()||f.p.length);x.bad=x.bad.filter(f=>f.t.trim()||f.p.length);}); book.visits=v;
+  if(v.some(x=>!x.outlet.trim()))return say('Choose the outlet for every visit.',false);
+  const bad=typeof obCheck==='function'?v.find(x=>!obCheck(x.outlet)):null; if(bad)return say('“'+esc(bad.outlet)+'” — '+esc(obBlockMsg(bad.outlet)),false);
+  v.forEach(x=>{x.cust=x.cust.filter(c=>c.t.trim());x.good=x.good.filter(f=>f.t.trim()||f.p.length);x.bad=x.bad.filter(f=>f.t.trim()||f.p.length);}); book.visits=v;
   try{
     await BolasImg.flush(v.flatMap(x=>['good','bad'].flatMap(k=>x[k].flatMap(f=>f.p))));
     await db.collection('nso_daybook').doc(currentUser.uid+'_'+date).set({uid:currentUser.uid,name:myName(),date,visits:v,summary:book.summary||'',updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
@@ -10435,6 +10503,7 @@ function bookText(b){
   let t='*NSO DAY BOOK — '+dmy(b.date)+'*\n👤 '+(b.name||'')+'\n📍 Outlets visited: '+names(b).length+'\n';
   b.visits.forEach((v,i)=>{t+='\n*'+(i+1)+'. '+(v.outlet||'Outlet')+'*'+(v.inT||v.outT?' ('+(v.inT||'?')+' – '+(v.outT||'?')+')':'')+'\n';
     if(v.work)t+='Work done: '+v.work+'\n';
+    {const sc=sopCount(v);if(sc.ok+sc.no)t+='📋 SOP checklist: ✔ '+sc.ok+' · ✘ '+sc.no+(sc.na?' · N/A '+sc.na:'')+'\n';const no=sopAll(v).filter(x=>x.s==='no');if(no.length)t+='✘ Not OK:\n'+no.map(x=>' • '+x.l).join('\n')+'\n';const sk=skuList(v);if(sk.length)t+='📦 SKUs not available:\n'+sk.map(x=>' • '+x).join('\n')+'\n';}
     [['good','✅ Good'],['bad','⚠️ Bad / issues']].forEach(([k,l])=>{const a=v[k].filter(f=>f.t.trim()||f.p.length);if(a.length){t+=l+':\n'+a.map(f=>' • '+(f.t.trim()||'(photo)')+(f.p.length?' 📷'+f.p.length:'')).join('\n')+'\n';}});
     if(v.rem)t+='Remarks: '+v.rem+'\n';});
   if(b.summary)t+='\n*Summary:* '+b.summary+'\n'; return t;
@@ -10453,6 +10522,8 @@ async function bookPdf(b,share){
   for(const [i,v] of b.visits.entries()){
     P.bar((i+1)+'. '+(v.outlet||'Outlet')+(v.inT||v.outT?'   ('+(v.inT||'?')+' - '+(v.outT||'?')+')':''));
     if(v.work){P.text('Work done',{b:1});P.text(v.work,{ind:3});}
+    {const sc=sopCount(v);if(sc.ok+sc.no){P.text('SOP checklist:  OK '+sc.ok+'  |  Not OK '+sc.no+(sc.na?'  |  N/A '+sc.na:''),{b:1});const no=sopAll(v).filter(x=>x.s==='no');if(no.length){P.text('SOP - NOT OK',{b:1,c:[190,40,40]});no.forEach(x=>P.text('- '+x.l,{ind:3}));}}
+     const sk=skuList(v);if(sk.length){P.text('SKUs NOT AVAILABLE',{b:1});sk.forEach(x=>P.text('- '+x,{ind:3}));}}
     for(const [k,lab,c] of [['good','GOOD POINTS',[10,130,70]],['bad','BAD POINTS / ISSUES',[190,40,40]]]){
       const a=v[k].filter(f=>f.t.trim()||f.p.length); if(!a.length)continue; P.text(lab,{b:1,c});
       for(const f of a){P.text('- '+(f.t.trim()||'(photo only)'),{ind:3}); if(f.p.length)await P.imgs(f.p.map(id=>({id,cap:''})),5);}
@@ -10467,9 +10538,9 @@ async function bookPdf(b,share){
 async function bookXlsx(b){
   if(!xlReady())throw new Error('The Excel library has not loaded — check your internet connection and try again.');
   const wb=new ExcelJS.Workbook(); wb.creator='Bolas Stock Suite'; const w=wb.addWorksheet('Day Book');
-  xlHead(w,'NSO DAY BOOK — '+(b.name||'')+' — '+dmy(b.date),['S.No','Outlet visited','In','Out','Work done','Good points','Bad points / issues','Remarks / action','Photos'],[7,34,9,9,44,44,44,36,9]);
+  xlHead(w,'NSO DAY BOOK — '+(b.name||'')+' — '+dmy(b.date),['S.No','Outlet visited','In','Out','Work done','Good points','Bad points / issues','Remarks / action','Photos','SOP — Not OK points','SKUs not available'],[7,34,9,9,44,44,44,36,9,44,36]);
   const li=(v,k)=>v[k].filter(f=>f.t.trim()||f.p.length).map((f,j)=>(j+1)+'. '+(f.t.trim()||'(photo)')+(f.p.length?'  ['+f.p.length+' photo'+(f.p.length>1?'s':'')+']':'')).join('\n');
-  b.visits.forEach((v,i)=>{const r=3+i;xlCell(w,r,1,i+1,{h:'center'});xlCell(w,r,2,v.outlet,{b:1});xlCell(w,r,3,v.inT,{h:'center'});xlCell(w,r,4,v.outT,{h:'center'});xlCell(w,r,5,v.work);xlCell(w,r,6,li(v,'good'));xlCell(w,r,7,li(v,'bad'));xlCell(w,r,8,v.rem);xlCell(w,r,9,['good','bad'].reduce((s,k)=>s+v[k].reduce((q,f)=>q+f.p.length,0),0),{h:'center'});});
+  b.visits.forEach((v,i)=>{const r=3+i;xlCell(w,r,1,i+1,{h:'center'});xlCell(w,r,2,v.outlet,{b:1});xlCell(w,r,3,v.inT,{h:'center'});xlCell(w,r,4,v.outT,{h:'center'});xlCell(w,r,5,v.work);xlCell(w,r,6,li(v,'good'));xlCell(w,r,7,li(v,'bad'));xlCell(w,r,8,v.rem);xlCell(w,r,9,['good','bad'].reduce((s,k)=>s+v[k].reduce((q,f)=>q+f.p.length,0),0),{h:'center'});xlCell(w,r,10,sopAll(v).filter(x=>x.s==='no').map((x,j)=>(j+1)+'. '+x.l).join('\n'));xlCell(w,r,11,skuList(v).map((x,j)=>(j+1)+'. '+x).join('\n'));});
   const t=3+b.visits.length+1; w.getCell(t,2).value='Outlets visited: '+names(b).length; w.getCell(t,2).font={bold:true}; if(b.summary){w.getCell(t+1,2).value='Summary: '+b.summary;w.getCell(t+1,2).font={italic:true};}
   const items=[]; b.visits.forEach((v,i)=>['good','bad'].forEach(k=>v[k].forEach(f=>f.p.forEach(id=>items.push({id,cap:'Visit '+(i+1)+' · '+(v.outlet||'Outlet')+' · '+(k==='good'?'GOOD':'BAD')+(f.t.trim()?' · '+f.t.trim():'')})))));
   if(items.length)await BolasXl.imgSheet(wb,'Photos','NSO DAY BOOK PHOTOS — '+dmy(b.date),items);
@@ -10502,7 +10573,7 @@ function renderExp(){
     +'<label>Category<select data-f="cat" class="pc-input"><option value="">— choose —</option>'+CATS.map(c=>'<option'+(d.cat===c?' selected':'')+'>'+esc(c)+'</option>').join('')+'</select></label>'
     +'<label>Amount (₹)<input data-f="amt" type="number" min="0" step="0.01" class="pc-input" value="'+esc(d.amt)+'"></label>'
     +'<label>'+(d.cat==='Travelling'?'Given to (required)':'Given to / paid to')+'<input data-f="to" class="pc-input" value="'+esc(d.to)+'" placeholder="Name of the person"></label>'
-    +'<label>Outlet / place (optional)<input data-f="place" list="nsoOutlets" class="pc-input" value="'+esc(d.place)+'"></label>'
+    +'<label>Outlet / place (optional)<input data-f="place" autocomplete="off" class="pc-input ob-free" value="'+esc(d.place)+'" placeholder="Type to search outlets"></label>'
     +'<label style="grid-column:1/-1">Details'+(d.cat==='Other'?' (required)':'')+'<input data-f="det" class="pc-input" value="'+esc(d.det)+'" placeholder="e.g. auto from HSR to Indiranagar"></label>'
     +'<label>Bill (required)<select data-f="mode" class="pc-input"><option value="">— choose —</option><option value="bill"'+(d.mode==='bill'?' selected':'')+'>📎 Bill attached</option><option value="none"'+(d.mode==='none'?' selected':'')+'>No bill</option></select></label>'
     +(d.mode==='bill'?'<div class="nso-bill">'+(d.bid?'<img data-bid="'+esc(d.bid)+'" data-act="view" alt="bill">':'')+'<button class="mini-btn" data-act="attach" style="border:1px solid #5B7FE0;color:#5B7FE0">'+(d.bid?'Change bill photo':'📎 Attach bill photo')+'</button></div>':'')
@@ -10581,6 +10652,111 @@ async function expXlsx(){
   if(items.length)await BolasXl.imgSheet(wb,'Bills','BILLS — '+periodName(),items);
   dlBlob(new Blob([await wb.xlsx.writeBuffer()],{type:XLS_T}),'Daily_Expenses_'+month+'.xlsx'); say('✓ Excel downloaded.',true,'nsoMsg3'); logActivity('download_file',19,'Daily Expenses Excel · '+month);
 }
+})();
+</script>
+
+<script>
+// ══ OUTLET MANAGER — outlet list download (phone · address · Google Maps link) ══
+// Phone + address (and an optional map link) are saved by the owner in Firestore "app_config/outlet_details" (existing rule: everyone approved reads, owner writes).
+// The map link comes from the outlet location saved in Attendance (outlet_geo) unless the owner pasted a link for that outlet.
+(function(){
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let det={}, geo={};
+const say=(t,ok)=>{const m=$('olMsg');if(m){m.style.color=ok?'#3FB874':(ok===false?'#E15C5C':'var(--muted)');m.innerHTML=t||'';}};
+const isUrl=u=>/^https?:\/\/\S+$/i.test(String(u||'').trim());
+const keyOf=o=>o.code?String(o.code):'n_'+obNorm(outletBareName(o.name)||o.name).replace(/ /g,'_');
+const autoLink=code=>{const g=geo[code];return g&&isFinite(g.lat)&&isFinite(g.lng)?'https://www.google.com/maps?q='+g.lat+','+g.lng:'';};
+const typeOf=o=>o.type==='franchise'?'Franchise':(o.type?'Company':'');
+async function load(){
+  if(typeof obFire!=='undefined'&&!obFire.length&&typeof p3LoadOutletDatalist==='function'){try{await p3LoadOutletDatalist();}catch(e){}}
+  if(typeof p14LoadDirectory==='function'&&typeof p14DirLoaded!=='undefined'&&!p14DirLoaded){try{await p14LoadDirectory();}catch(e){}}
+  det={}; geo={};
+  try{const d=await db.collection('app_config').doc('outlet_details').get(); if(d.exists)det=d.data().d||{};}catch(e){}
+  try{(await db.collection('outlet_geo').get()).docs.forEach(x=>{const v=x.data();geo[x.id]={lat:v.lat,lng:v.lng};});}catch(e){}
+}
+function list(){
+  return obAll().map(o=>{const k=keyOf(o),x=det[k]||{};
+    return{k,o,code:o.code||'',name:outletBareName(o.name)||o.name,type:typeOf(o),phone:x.phone||'',address:x.address||'',link:(isUrl(x.map)?x.map:'')||autoLink(o.code||'')};});
+}
+const olOpen=async()=>{
+  const ow=$('olOwner'); if(ow)ow.style.display=isOwner?'':'none';
+  if(typeof OB_IDS!=='undefined'&&!OB_IDS.includes('olPick'))OB_IDS.push('olPick');   // the app's outlet list opens on this box
+  say(''); await load();
+};
+// ── download ──
+window.olDownload=async()=>{
+  if(typeof ExcelJS==='undefined'&&typeof window.loadLibs==='function'){say('Preparing the Excel tools…');try{await window.loadLibs();}catch(e){}}
+  if(typeof ExcelJS==='undefined')return say('The Excel library has not loaded — check your internet connection and try again.',false);
+  say('Preparing…'); await load();
+  const L=list(); if(!L.length)return say('No outlets found.',false);
+  const wb=new ExcelJS.Workbook(); wb.creator='Bolas Stock Suite'; const ws=wb.addWorksheet('Outlet List');
+  const BLK={style:'thin',color:{argb:'FF000000'}},bd={top:BLK,left:BLK,bottom:BLK,right:BLK},fill=a=>({type:'pattern',pattern:'solid',fgColor:{argb:a}});
+  const heads=['S.No','Outlet Code','Outlet Name','Type','Phone Number','Address','Google Maps Location'];
+  [7,12,40,12,18,52,46].forEach((w,j)=>ws.getColumn(j+1).width=w);
+  ws.mergeCells(1,1,1,heads.length); for(let j=1;j<=heads.length;j++){const c=ws.getCell(1,j);c.fill=fill('FFFFFF00');c.border=bd;}
+  const t=ws.getCell(1,1); t.value='BOLAS OUTLET LIST — '+new Date().toLocaleDateString('en-GB').replace(/\//g,'-'); t.font={bold:true,size:14}; t.alignment={horizontal:'center',vertical:'middle'};
+  heads.forEach((h,j)=>{const c=ws.getCell(2,j+1);c.value=h;c.font={bold:true,size:11};c.fill=fill('FF00B0F0');c.border=bd;c.alignment={horizontal:'center',vertical:'middle',wrapText:true};});
+  L.forEach((r,i)=>{const n=3+i;
+    [i+1,r.code,r.name,r.type,r.phone,r.address].forEach((v,j)=>{const c=ws.getCell(n,j+1);c.value=v===''?null:v;c.border=bd;c.alignment={horizontal:j<2||j===3?'center':'left',vertical:'middle',wrapText:true};if(j===2)c.font={bold:true};});
+    const m=ws.getCell(n,7); m.border=bd; m.alignment={vertical:'middle',wrapText:true};
+    if(r.link){m.value={text:r.link,hyperlink:r.link};m.font={color:{argb:'FF0563C1'},underline:true};}
+  });
+  ws.views=[{state:'frozen',ySplit:2}]; ws.getRow(2).height=28; ws.autoFilter={from:{row:2,column:1},to:{row:2+L.length,column:heads.length}};
+  const miss=L.filter(r=>!r.phone||!r.address||!r.link).length;
+  const a=document.createElement('a'),buf=await wb.xlsx.writeBuffer();
+  a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})); a.download='Outlet_List_'+(typeof localDateKey==='function'?localDateKey(new Date()):'')+'.xlsx'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  say('✓ Downloaded '+L.length+' outlets.'+(miss?' <span style="color:#D6923B">'+miss+' outlet'+(miss===1?' has':'s have')+' a phone, address or map link still blank.</span>':''),true);
+  if(typeof logActivity==='function')logActivity('download_file',9,'Outlet list (Excel) · '+L.length+' outlets');
+};
+// ── owner: save phone / address / map link for one outlet ──
+const found=name=>{const n=obNorm(name);return obAll().find(o=>obNorm(o.name)===n||o.alias.some(a=>obNorm(a)===n));};
+const fillForm=()=>{const o=found($('olPick').value);if(!o)return;const x=det[keyOf(o)]||{};$('olPhone').value=x.phone||'';$('olAddr').value=x.address||'';$('olMap').value=isUrl(x.map)?x.map:'';$('olAuto').textContent=autoLink(o.code||'')?'Map link from the Attendance location is used when this is blank.':'';};
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='olPick')fillForm();});
+window.olSave=async()=>{
+  if(!isOwner)return say('Only the owner can save outlet details.',false);
+  const o=found($('olPick').value); if(!o)return say('Pick the outlet from the list first.',false);
+  const phone=$('olPhone').value.trim(),address=$('olAddr').value.trim().slice(0,400),map=$('olMap').value.trim();
+  if(phone&&!/^[0-9+()\-\s,\/]{6,40}$/.test(phone))return say('Phone number: use digits, spaces, + - ( ) only.',false);
+  if(map&&!isUrl(map))return say('The map link must start with http:// or https://',false);
+  try{
+    await db.collection('app_config').doc('outlet_details').set({d:{[keyOf(o)]:{phone,address,map}},updatedBy:currentUser.email,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+    det[keyOf(o)]={phone,address,map}; say('✓ Saved details for '+esc(o.name)+'.',true);
+  }catch(e){say(e.code==='permission-denied'?'Firestore does not allow saving to “app_config” — check the rules.':esc(e.message),false);}
+};
+// ── owner: fill phone / address for many outlets from the downloaded Excel ──
+window.olUploadPick=()=>{const f=$('olFile');f.value='';f.click();};
+$('olFile').addEventListener('change',async e=>{
+  const file=e.target.files[0]; if(!file)return;
+  try{
+    if(!isOwner)throw new Error('Only the owner can upload outlet details.');
+    if(typeof XLSX==='undefined')throw new Error('The Excel library has not loaded — check your internet connection and try again.');
+    say('Reading…'); await load();
+    const wb=XLSX.read(await file.arrayBuffer(),{type:'array'}), all=obAll(), upd={}; let seen=0,hit=0,unknown=[];
+    wb.SheetNames.forEach(sn=>{
+      const g=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:''}); let h=-1,c={};
+      for(let i=0;i<Math.min(g.length,15)&&h<0;i++){
+        const r=g[i].map(x=>String(x).toLowerCase()), f=re=>r.findIndex(x=>re.test(x));
+        const cc={code:f(/code/),name:f(/outlet\s*name|^name$|outlet$/),phone:f(/phone|mobile|contact/),addr:f(/address/),map:f(/map|location|link/)};
+        if((cc.code>=0||cc.name>=0)&&(cc.phone>=0||cc.addr>=0||cc.map>=0)){h=i;c=cc;}
+      }
+      if(h<0)return;
+      g.slice(h+1).forEach(r=>{
+        const code=c.code>=0?String(r[c.code]).trim():'', nm=c.name>=0?String(r[c.name]).trim():''; if(!code&&!nm)return; seen++;
+        let o=code&&all.find(x=>x.code&&x.code===code.replace(/\D/g,'').padStart(3,'0')); if(!o&&nm)o=all.find(x=>obNorm(outletBareName(x.name))===obNorm(outletBareName(nm)));
+        if(!o){unknown.push(nm||code);return;}
+        const v={}; const ph=c.phone>=0?String(r[c.phone]).trim():'',ad=c.addr>=0?String(r[c.addr]).trim():'',mp=c.map>=0?String(r[c.map]).trim():'';
+        if(ph&&/^[0-9+()\-\s,\/]{6,40}$/.test(ph))v.phone=ph; if(ad)v.address=ad.slice(0,400); if(isUrl(mp)&&mp!==autoLink(o.code||''))v.map=mp;
+        if(Object.keys(v).length){upd[keyOf(o)]=Object.assign({},det[keyOf(o)]||{},v);hit++;}
+      });
+    });
+    if(!seen)throw new Error('Could not find the outlet columns. Use the Excel from “Download outlet list” — keep the headings Outlet Code, Outlet Name, Phone Number, Address, Google Maps Location.');
+    if(!hit)throw new Error('No phone, address or map link found to save in this file.');
+    await db.collection('app_config').doc('outlet_details').set({d:upd,updatedBy:currentUser.email,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+    Object.assign(det,upd); say('✓ Saved details for '+hit+' outlet'+(hit===1?'':'s')+'.'+(unknown.length?' <span style="color:#D6923B">Not recognised ('+unknown.length+'): '+unknown.slice(0,5).map(esc).join(', ')+(unknown.length>5?' …':'')+'</span>':''),true);
+  }catch(err){say(esc(err.message||err),false);}
+});
+const _sw=switchTab; switchTab=function(n){_sw(n);if(n===9)olOpen();};
 })();
 </script>
 
