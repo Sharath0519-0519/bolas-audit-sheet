@@ -703,6 +703,9 @@ textarea.ml-in{min-height:170px;resize:vertical;font-family:'DM Mono',monospace;
     <button class="tab" data-tab="18" onclick="switchTab(18)">
       <span class="tab-dot"></span><span class="tab-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span class="tab-label">Attendance</span>
     </button>
+    <button class="tab" data-tab="19" onclick="switchTab(19)" style="display:none">
+      <span class="tab-dot"></span><span class="tab-icon"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3V4z"/><path d="M9 8h6M9 12h6"/></svg></span><span class="tab-label">NSO Day Book</span>
+    </button>
     <button class="tab" data-tab="13" onclick="switchTab(13)">
       <span class="tab-dot"></span><span class="tab-icon"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></span><span class="tab-label">Ready Files</span>
     </button>
@@ -1366,6 +1369,13 @@ textarea.ml-in{min-height:170px;resize:vertical;font-family:'DM Mono',monospace;
 .ev-day span{font-size:10px;font-weight:400;color:var(--muted)}
 .ev-day.on{border-color:#5B7FE0;color:#5B7FE0;background:rgba(91,127,224,.12)}
 .ev-in.unm{border-color:#D6923B;background:rgba(214,146,59,.14)}
+.ev-exp{border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:10px;background:var(--surface)}
+.ev-exp.bad{border-color:#E15C5C;box-shadow:0 0 0 1px #E15C5C}
+.ev-exp-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.ev-exp-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;align-items:end}
+.ev-exp label{font-size:11px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
+.ev-bill{display:flex;gap:8px;align-items:center}
+.ev-bill img{height:44px;border-radius:6px;border:1px solid var(--border);cursor:pointer}
 </style>
 <div class="panel" id="panel18">
   <div class="section-head"><span class="dot" style="background:#3FB874"></span><div><h2>Staff Attendance</h2><p>Face + location check-in · hours worked</p></div></div>
@@ -1428,6 +1438,15 @@ textarea.ml-in{min-height:170px;resize:vertical;font-family:'DM Mono',monospace;
   </div>
   <datalist id="evItemList"></datalist>
 
+  <div class="setup-card" id="evExpCard" style="margin:16px 0;max-width:980px">
+    <div class="setup-card-hdr"><div class="setup-num" style="background:#E15C5C">₹</div><h3>Expenses</h3></div>
+    <p style="font-size:12px;color:var(--muted);margin:0 0 10px;line-height:1.6">Porter charges for items <strong>taken from the outlet to the event location</strong> and <strong>returned to the outlet</strong>, travelling, miscellaneous and other expenses. For <strong>every</strong> expense attach the bill photo <em>or</em> choose <strong>No bill</strong> — one of the two is required. For <strong>Travelling</strong> write whom the amount was given to. These expenses go into the Excel (Expenses + Bills sheets) and are saved with the event.</p>
+    <div id="evExpList"></div>
+    <input type="file" id="evExpFile" accept="image/*" style="display:none">
+    <button class="download-btn ev-btn" onclick="evExpAdd()" style="border:2px solid #E15C5C;color:#E15C5C">+ Add expense</button>
+    <div id="evExpTotal" style="margin-top:10px;font-family:'DM Mono',monospace;font-size:12px;line-height:1.7"></div>
+  </div>
+
   <div class="setup-card" style="margin-bottom:16px;max-width:520px">
     <label class="pc-label">Remarks</label>
     <textarea id="evRemarks" rows="2" class="pc-input" style="resize:vertical"></textarea>
@@ -1441,6 +1460,39 @@ textarea.ml-in{min-height:170px;resize:vertical;font-family:'DM Mono',monospace;
   <div class="results-title" style="margin-top:26px">Saved Events</div>
   <div id="evHistory"><p style="color:var(--muted);font-family:'DM Mono',monospace;font-size:12px">Loading…</p></div>
   <div class="note-strip" style="background:var(--surface);border:1px solid var(--border)"><strong>Closing Balance</strong> = Total − Sample − Invoice for that day, and it becomes the next day’s <strong>Opening Balance</strong> (add any extra stock under <strong>Additional Stock</strong>). On the last day enter <strong>Taken back to Store</strong>; <strong>Balance</strong> = Taken back to Store − Closing Balance. A <strong style="color:#E15C5C">negative</strong> balance is a <strong>Loss</strong> of product (less came back than should have); a <strong style="color:#D6923B">positive</strong> balance is an <strong>Excess</strong> of the item.</div>
+</div>
+<!-- ══ PANEL 19 — NSO DAY BOOK + DAILY EXPENSES (Owner + Cluster Managers) ══ -->
+<div class="panel" id="panel19">
+  <style>
+  .nso-sub{display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap}
+  .nso-sub button{background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:8px 14px;font-family:'DM Mono',monospace;font-size:12px;cursor:pointer;font-weight:700}
+  .nso-sub button.on{border-color:#8B5CF6;color:#8B5CF6;background:rgba(139,92,246,.12)}
+  .nso-v{border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:12px;background:var(--surface)}
+  .nso-vh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+  .nso-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;align-items:end}
+  .nso-v label,.nso-bar label,.nso-l{font-size:11px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
+  .nso-l{margin-top:8px}
+  .nso-bar{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 10px}.nso-bar label{min-width:170px}
+  .nso-stat{font-family:'DM Mono',monospace;font-size:12px;line-height:1.7;margin:0 0 12px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface)}
+  .nso-fs{margin-top:10px}.nso-fh{font-weight:700;font-size:12px;margin-bottom:6px}
+  .nso-f{border:1px dashed var(--border);border-radius:8px;padding:8px;margin-bottom:6px}
+  .nso-th{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+  .nso-ph{position:relative}.nso-ph img{height:64px;border-radius:6px;border:1px solid var(--border);cursor:pointer}
+  .nso-ph i{position:absolute;top:-6px;right:-6px;background:#E15C5C;color:#fff;border-radius:50%;width:18px;height:18px;font-style:normal;font-size:11px;text-align:center;line-height:18px;cursor:pointer}
+  .nso-bill{display:flex;gap:8px;align-items:center}.nso-bill img{height:44px;border-radius:6px;border:1px solid var(--border);cursor:pointer}
+  .nso-msg{margin-top:6px;font-family:'DM Mono',monospace;font-size:11.5px;min-height:16px;line-height:1.6}
+  .nso-note{font-size:12px;color:#D6923B;margin-bottom:8px}
+  </style>
+  <div class="section-head">
+    <span class="dot" style="background:#8B5CF6"></span>
+    <div><h2>NSO Day Book</h2><p>Outlet visits, what was good and bad (with photos) and daily expenses — share on WhatsApp, export PDF / Excel</p></div>
+  </div>
+  <div class="nso-sub" id="nsoSub"><button data-v="book" class="on">📒 Day Book</button><button data-v="exp">💰 Daily Expenses</button></div>
+  <datalist id="nsoOutlets"></datalist>
+  <input type="file" id="nsoFile" accept="image/*" multiple style="display:none">
+  <input type="file" id="nsoBillFile" accept="image/*" style="display:none">
+  <div id="nsoBook"></div>
+  <div id="nsoExp" style="display:none"></div>
 </div>
 <!-- ══ PANEL 15 — OUTLET DOCUMENTS (Cluster Manager + Owner only) ══ -->
 <div class="panel" id="panel15">
@@ -9870,10 +9922,12 @@ window.evSave=async()=>{
   if(!currentUser)return msg('Please sign in first.',false);
   if(!outlet||!name)return msg('Enter the outlet and the event name first.',false);
   if(!s.rows.length)return msg('Add at least one item first.',false);
+  {const ei=expIssues();if(ei.length){renderExp(true);return msg('Expenses need attention — '+ei.slice(0,3).join(' · ')+(ei.length>3?' …':''),false);}}
   if($('evDateTo').value&&$('evDate').value&&$('evDateTo').value<$('evDate').value)return msg('The “To” date is before the “From” date.',false);
   const data={outletName:outlet,eventName:name,eventDate:$('evDate').value,eventDateTo:$('evDateTo').value,location:$('evLoc').value.trim(),staff:$('evStaff').value.trim(),remarks:$('evRemarks').value.trim(),
-    rows:s.rows,totals:s.totals,days:s.days,ts:firebase.firestore.FieldValue.serverTimestamp(),updatedByName:currentUser.displayName||currentUser.email};
+    rows:s.rows,totals:s.totals,days:s.days,expenses:cleanExp(),ts:firebase.firestore.FieldValue.serverTimestamp(),updatedByName:currentUser.displayName||currentUser.email};
   try{
+    await BolasImg.flush(data.expenses.map(x=>x.bid));   // bill photos go to “app_images”
     if(evId)await db.collection('event_details').doc(evId).set(data,{merge:true});
     else{const ref=await db.collection('event_details').add(Object.assign({createdByUid:currentUser.uid,createdByName:currentUser.displayName||currentUser.email},data));evId=ref.id;}
     logActivity('save_event',17,name+' · '+outlet); msg('✓ Event saved.',true); loadHist();
@@ -9894,10 +9948,10 @@ async function loadHist(){
 $('evHistory').addEventListener('click',async e=>{
   const o=e.target.dataset.open,d=e.target.dataset.del;
   if(o&&hist[o]){const x=hist[o];evId=o;$('evOutlet').value=x.outletName||'';$('evName').value=x.eventName||'';$('evDate').value=x.eventDate||'';$('evDateTo').value=x.eventDateTo||'';$('evLoc').value=x.location||'';$('evStaff').value=x.staff||'';$('evRemarks').value=x.remarks||'';
-    rows=(x.rows||[]).map(r=>Object.assign(blank(),{name:r.name,own:r.own||'',other:r.other||'',from:r.from||'',price:r.price||'',ret:r.ret||'',d:Array.isArray(r.d)?r.d.map(q=>({add:q.add||'',smp:q.smp||'',inv:q.inv||''})):[{add:'',smp:'',inv:r.inv||''}]}));if(!rows.length)rows.push(blank());cur=0;lockOutlet();render();msg('Opened “'+x.eventName+'”.',true);window.scrollTo({top:0,behavior:'smooth'});}
+    rows=(x.rows||[]).map(r=>Object.assign(blank(),{name:r.name,own:r.own||'',other:r.other||'',from:r.from||'',price:r.price||'',ret:r.ret||'',d:Array.isArray(r.d)?r.d.map(q=>({add:q.add||'',smp:q.smp||'',inv:q.inv||''})):[{add:'',smp:'',inv:r.inv||''}]}));if(!rows.length)rows.push(blank());exps=(x.expenses||[]).map(e=>Object.assign({id:eid(),to:'',det:'',bid:'',nb:''},e,{amt:e.amt||''}));renderExp();cur=0;lockOutlet();render();msg('Opened “'+x.eventName+'”.',true);window.scrollTo({top:0,behavior:'smooth'});}
   if(d&&confirm('Delete this saved event?')){try{await db.collection('event_details').doc(d).delete();if(evId===d)evId=null;loadHist();}catch(err){msg(err.message,false);}}
 });
-window.evNew=()=>{evId=null;['evName','evLoc','evStaff','evRemarks'].forEach(i=>$(i).value='');rows=[blank()];cur=0;$('evDate').value=today();$('evDateTo').value='';if(!isStaffUser())$('evOutlet').value='';lockOutlet();render();msg('',true);};
+window.evNew=()=>{evId=null;['evName','evLoc','evStaff','evRemarks'].forEach(i=>$(i).value='');rows=[blank()];cur=0;exps=[];renderExp();$('evDate').value=today();$('evDateTo').value='';if(!isStaffUser())$('evOutlet').value='';lockOutlet();render();msg('',true);};
 // Excel: one sheet per day, laid out like the team's event sheet —
 //   [title | stock]  [Sampling: Sample · S.P · Total]  [Invoice: Invoice · S.P · Total]  [Closing Balance]
 // Day 2+ sheets start with Opening Balance (a live link to the previous sheet's Closing Balance) + Additional Stock.
@@ -9919,6 +9973,7 @@ function askPrev(){
 window.evDownload=async(withOther)=>{   // withOther=true → adds “From Other Outlet” + “Other Outlet Name” columns; otherwise the plain format
   const s=snapshot(); if(!s.rows.length)return msg('Add at least one item first.',false);
   if(typeof ExcelJS==='undefined')return msg('The Excel library has not loaded — check your internet connection and try again.',false);
+  {const ei=expIssues();if(ei.length){renderExp(true);return msg('Expenses need attention — '+ei.slice(0,3).join(' · ')+(ei.length>3?' …':''),false);}}
   const prevIds=await askPrev(); if(prevIds===null)return;   // ask which previous events to add into the Total sheet
   const nd=nDays(), runs=s.rows.map(r=>run(r));
   // other-outlet columns only when some row has an other-outlet quantity or name; Returned/Diff only when something was returned
@@ -10040,11 +10095,120 @@ window.evDownload=async(withOther)=>{   // withOther=true → adds “From Other
     evs.forEach((t,i)=>{const c=ws.getCell(tr+2+i,1);c.value=(i?'Previous: ':'Includes: ')+t;c.font={size:10,italic:true};});
     ws.views=[{state:'frozen',ySplit:2}];
   }
+  // ── Inventory report — same layout as the team's “Inventory Detailes” sheet ──
+  const ob=($('evOutlet').value||'Outlet').trim();
+  {
+    const ws=wb.addWorksheet('Inventory Detailes'), n0=3, nL=n0+s.rows.length-1, ntot=i=>runs[i][0].tot+runs[i].reduce((a,x,k)=>a+(k?x.add:0),0);
+    [49,12,12,12,15,22,18].forEach((w,j)=>ws.getColumn(j+1).width=w);
+    ws.mergeCells(1,1,1,7); for(let j=1;j<=7;j++){const c=ws.getCell(1,j);c.fill=fill(YEL);c.border=bd;}
+    const t1=ws.getCell(1,1); t1.value=evName; t1.font={bold:true,size:14}; t1.alignment={horizontal:'center',vertical:'middle'};
+    ['Products / SKUs','Total','Invoiced','Sampling','Closing Stock','Returned To '+ob,'Difference'].forEach((h,j)=>{const c=ws.getCell(2,j+1);c.value=h;c.font={bold:true,size:11};c.fill=fill(SKY);c.border=bd;c.alignment={horizontal:'center',vertical:'middle',wrapText:true};});
+    const ag=[0,0,0,0,0,0];
+    s.rows.forEach((r,i)=>{
+      const n=n0+i, T=ntot(i), I=runs[i].reduce((a,x)=>a+x.inv,0), S=runs[i].reduce((a,x)=>a+x.smp,0), C=T-I-S;
+      [r.name,T,I||null,S||null,{formula:`B${n}-C${n}-D${n}`,result:C},r.ret||null,{formula:`E${n}-F${n}`,result:C-r.ret}].forEach((val,j)=>{const c=ws.getCell(n,j+1);c.value=val;c.border=bd;c.font={bold:j===0};c.alignment={horizontal:j?'center':'left',vertical:'middle'};});
+      ag[0]+=T;ag[1]+=I;ag[2]+=S;ag[3]+=C;ag[4]+=r.ret;ag[5]+=C-r.ret;
+    });
+    const tr2=nL+2; ws.getCell(tr2,1).value='TOTAL';
+    [2,3,4,5,6,7].forEach((j,k)=>{const L=letter(j);ws.getCell(tr2,j).value={formula:`SUM(${L}${n0}:${L}${nL})`,result:ag[k]};});
+    for(let j=1;j<=7;j++){const c=ws.getCell(tr2,j);c.fill=fill(CREAM);c.border=bd;c.font={bold:true,size:12};c.alignment={horizontal:j>1?'center':'left'};}
+    ws.getRow(2).height=34; ws.views=[{state:'frozen',ySplit:2}];
+    notes.forEach((x,j)=>{const c=ws.getCell(tr2+2+j,1);c.value=x[0]+': '+x[1];c.font={italic:true,color:{argb:'FF555555'}};});
+    const dn=ws.getCell(tr2+2+notes.length,1); dn.value='Difference = Closing Stock − Returned (a positive number is stock that did not come back).'; dn.font={italic:true,color:{argb:'FF555555'}};
+    // second sheet — what was given back to the outlet (same as “To Given To …”)
+    const back=s.rows.filter(r=>r.ret>0);
+    if(back.length){
+      const w2=wb.addWorksheet(('To Given To '+ob).replace(/[\[\]:*?\/\\]/g,' ').trim().slice(0,31)); w2.getColumn(1).width=52; w2.getColumn(2).width=14;
+      ['Products / SKUs','qty '+ob].forEach((h,j)=>{const c=w2.getCell(1,j+1);c.value=h;c.font={bold:true,size:12};c.fill=fill(SKY);c.border=bd;c.alignment={horizontal:'center',vertical:'middle'};});
+      back.forEach((r,i)=>{const a=w2.getCell(i+2,1),b=w2.getCell(i+2,2);a.value=r.name;a.font={bold:true};a.border=bd;b.value=r.ret;b.font={bold:true};b.border=bd;b.alignment={horizontal:'center'};});
+    }
+  }
+  // ── Expense sheet (+ the bill photos) ──
+  const exl=cleanExp();
+  if(exl.length){
+    const ws=wb.addWorksheet('Expenses'), n0=3, nL=n0+exl.length-1;
+    [7,12,44,24,36,15,26].forEach((w,j)=>ws.getColumn(j+1).width=w);
+    ws.mergeCells(1,1,1,7); for(let j=1;j<=7;j++){const c=ws.getCell(1,j);c.fill=fill(YEL);c.border=bd;}
+    const t1=ws.getCell(1,1); t1.value=evName+' — EXPENSES'; t1.font={bold:true,size:14}; t1.alignment={horizontal:'center',vertical:'middle'};
+    ['S.No','Date','Reason','Given To','Details','Amount (₹)','Bill'].forEach((h,j)=>{const c=ws.getCell(2,j+1);c.value=h;c.font={bold:true,size:11};c.fill=fill(SKY);c.border=bd;c.alignment={horizontal:'center',vertical:'middle',wrapText:true};});
+    exl.forEach((x,i)=>{
+      const n=n0+i;
+      [i+1,x.date?dmy(x.date):'',x.reason,x.to,x.det,x.amt,x.mode==='bill'?'Bill attached':'NO BILL'+(x.nb?' — '+x.nb:'')].forEach((val,j)=>{
+        const c=ws.getCell(n,j+1);c.value=val===''?null:val;c.border=bd;c.alignment={horizontal:j===5?'right':(j<2?'center':'left'),vertical:'middle',wrapText:true};
+        if(j===5)c.numFmt='#,##0.00'; if(j===6&&x.mode!=='bill')c.font={bold:true,color:{argb:'FFC0392B'}};
+      });
+    });
+    const tr2=nL+2, sum=a=>a.reduce((t,x)=>t+x.amt,0);
+    ws.getCell(tr2,1).value='TOTAL'; ws.mergeCells(tr2,1,tr2,5); ws.getCell(tr2,6).value={formula:`SUM(F${n0}:F${nL})`,result:sum(exl)};
+    for(let j=1;j<=7;j++){const c=ws.getCell(tr2,j);c.fill=fill(CREAM);c.border=bd;c.font={bold:true,size:12};c.alignment={horizontal:j===6?'right':'center'};} ws.getCell(tr2,6).numFmt='#,##0.00';
+    let r2=tr2+2; ws.getCell(r2,1).value='Summary by reason'; ws.getCell(r2,1).font={bold:true};
+    EXP_WHY.forEach(w=>{const a=exl.filter(x=>x.reason===w); if(!a.length)return; r2++; ws.getCell(r2,3).value=w; ws.getCell(r2,6).value={formula:`SUMIF($C$${n0}:$C$${nL},C${r2},$F$${n0}:$F$${nL})`,result:sum(a)}; ws.getCell(r2,6).numFmt='#,##0.00'; ws.getCell(r2,3).border=bd; ws.getCell(r2,6).border=bd;});
+    const nb=exl.filter(x=>x.mode==='none'); r2+=2;
+    ws.getCell(r2,3).value='Expenses with bill attached'; ws.getCell(r2,6).value=sum(exl)-sum(nb); ws.getCell(r2+1,3).value='Expenses without bill ('+nb.length+')'; ws.getCell(r2+1,6).value=sum(nb);
+    [r2,r2+1].forEach(q=>{ws.getCell(q,6).numFmt='#,##0.00';ws.getCell(q,3).border=bd;ws.getCell(q,6).border=bd;});
+    ws.getRow(2).height=30; ws.views=[{state:'frozen',ySplit:2}];
+    if(window.BolasXl){
+      const items=exl.filter(x=>x.mode==='bill'&&x.bid).map((x,i)=>({id:x.bid,cap:'Expense '+(exl.indexOf(x)+1)+' · '+(x.date?dmy(x.date)+' · ':'')+x.reason+(x.to?' · Given to '+x.to:'')+' · ₹'+x.amt}));
+      if(items.length)await BolasXl.imgSheet(wb,'Bills',evName+' — BILLS',items);
+    }
+  }
   const buf=await wb.xlsx.writeBuffer(),a=document.createElement('a'), dTxt=dateText($('evDate').value,$('evDateTo').value);
   a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
   a.download='Event_'+(($('evName').value||'Details').replace(/[^\w\-]+/g,'_'))+'_'+(dTxt?dTxt.replace(' to ','_to_'):'')+'.xlsx'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
   logActivity('download_file',17,'Event Details · '+$('evName').value+(withOther===true?' (with other outlet)':''));
 };
+
+// ── Expenses (porter, travelling, miscellaneous …) — every expense needs a bill photo OR “No bill” ──
+const EXP_WHY=['Porter – items taken from outlet to event location','Porter – items returned from event to outlet','Travelling','Miscellaneous','Other'];
+let exps=[], expAt=-1;   // {id,date,reason,amt,to,det,mode:'bill'|'none'|'',bid,nb}
+const eid=()=>'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const expTouched=x=>!!(x.reason||num(x.amt)||String(x.to||'').trim()||String(x.det||'').trim()||x.mode||x.bid);
+function expRowIssues(x){
+  const o=[]; if(!x.reason)o.push('choose the reason'); if(!(num(x.amt)>0))o.push('enter the amount');
+  if(x.reason==='Travelling'&&!String(x.to||'').trim())o.push('write whom the travelling amount was given to');
+  if(x.reason==='Other'&&!String(x.det||'').trim())o.push('write the details');
+  if(!x.mode)o.push('attach the bill or choose “No bill”'); else if(x.mode==='bill'&&!x.bid)o.push('attach the bill photo (or choose “No bill”)');
+  return o;
+}
+function expIssues(){const out=[];exps.forEach((x,i)=>{if(expTouched(x))expRowIssues(x).forEach(m=>out.push('Expense '+(i+1)+': '+m));});return out;}
+const cleanExp=()=>exps.filter(expTouched).map(x=>({id:x.id||eid(),date:x.date||$('evDate').value||'',reason:x.reason,amt:num(x.amt),to:String(x.to||'').trim(),det:String(x.det||'').trim(),mode:x.mode,bid:x.mode==='bill'?(x.bid||''):'',nb:x.mode==='none'?String(x.nb||'').trim():''}));
+function expTotal(){
+  const el=$('evExpTotal'); if(!el)return; const c=cleanExp(), sum=a=>a.reduce((t,x)=>t+x.amt,0);
+  if(!c.length){el.innerHTML='';return;}
+  const by=EXP_WHY.map(r=>[r,sum(c.filter(x=>x.reason===r))]).filter(x=>x[1]>0), nb=c.filter(x=>x.mode==='none');
+  el.innerHTML='<strong>Total expenses: ₹'+sum(c).toLocaleString('en-IN')+'</strong>'+by.map(x=>'<br>· '+esc(x[0])+': ₹'+x[1].toLocaleString('en-IN')).join('')
+    +(nb.length?'<br><span style="color:#D6923B">'+nb.length+' without bill · ₹'+sum(nb).toLocaleString('en-IN')+'</span>':'');
+}
+function renderExp(mark){
+  const w=$('evExpList'); if(!w)return;
+  w.innerHTML=exps.length?exps.map((x,i)=>{
+    const bad=mark&&expTouched(x)&&expRowIssues(x).length>0;
+    return '<div class="ev-exp'+(bad?' bad':'')+'" data-i="'+i+'"><div class="ev-exp-h"><b>Expense '+(i+1)+'</b><button class="mini-btn" data-act="del" style="border:1px solid #E15C5C;color:#E15C5C">✕ Remove</button></div><div class="ev-exp-g">'
+      +'<label>Reason<select data-f="reason" class="pc-input"><option value="">— choose reason —</option>'+EXP_WHY.map(r=>'<option'+(x.reason===r?' selected':'')+'>'+esc(r)+'</option>').join('')+'</select></label>'
+      +'<label>Amount (₹)<input data-f="amt" type="number" min="0" step="0.01" class="pc-input" value="'+esc(x.amt)+'"></label>'
+      +'<label>Date<input data-f="date" type="date" class="pc-input" value="'+esc(x.date||'')+'"></label>'
+      +'<label>'+(x.reason==='Travelling'?'Given to (required)':'Given to / paid to')+'<input data-f="to" class="pc-input" value="'+esc(x.to||'')+'" placeholder="Name of the person"></label>'
+      +'<label style="grid-column:1/-1">Details'+(x.reason==='Other'?' (required)':'')+'<input data-f="det" class="pc-input" value="'+esc(x.det||'')+'" placeholder="e.g. tempo from outlet to the venue"></label>'
+      +'<label>Bill (required)<select data-f="mode" class="pc-input"><option value="">— choose —</option><option value="bill"'+(x.mode==='bill'?' selected':'')+'>📎 Bill attached</option><option value="none"'+(x.mode==='none'?' selected':'')+'>No bill</option></select></label>'
+      +(x.mode==='bill'?'<div class="ev-bill">'+(x.bid?'<img data-bid="'+esc(x.bid)+'" data-act="view" alt="bill">':'')+'<button class="mini-btn" data-act="attach" style="border:1px solid #5B7FE0;color:#5B7FE0">'+(x.bid?'Change bill photo':'📎 Attach bill photo')+'</button></div>':'')
+      +(x.mode==='none'?'<label>Why no bill? (optional)<input data-f="nb" class="pc-input" value="'+esc(x.nb||'')+'"></label>':'')
+      +'</div></div>';}).join(''):'<p style="color:var(--muted);font-size:12px;margin:0 0 8px">No expenses added yet.</p>';
+  w.querySelectorAll('img[data-bid]').forEach(im=>{if(window.BolasImg)BolasImg.get(im.dataset.bid).then(u=>{if(u)im.src=u;});});
+  expTotal();
+}
+window.evExpAdd=()=>{exps.push({id:eid(),date:$('evDate').value||today(),reason:'',amt:'',to:'',det:'',mode:'',bid:'',nb:''});renderExp();};
+$('evExpList').addEventListener('input',e=>{const c=e.target.closest('.ev-exp'),f=e.target.dataset.f; if(!c||!f||e.target.tagName==='SELECT')return; exps[+c.dataset.i][f]=e.target.value; expTotal();});
+$('evExpList').addEventListener('change',e=>{const c=e.target.closest('.ev-exp'),f=e.target.dataset.f; if(!c||!f)return; exps[+c.dataset.i][f]=e.target.value; if(e.target.tagName==='SELECT')renderExp();});
+$('evExpList').addEventListener('click',e=>{
+  const c=e.target.closest('.ev-exp'),a=e.target.dataset.act; if(!c||!a)return; const i=+c.dataset.i;
+  if(a==='del'){exps.splice(i,1);renderExp();}
+  else if(a==='attach'){expAt=i;const f=$('evExpFile');f.value='';f.click();}
+  else if(a==='view'&&window.BolasImg)BolasImg.view(exps[i].bid);
+});
+$('evExpFile').addEventListener('change',async e=>{
+  const f=e.target.files[0]; if(!f||expAt<0||!exps[expAt])return;
+  try{exps[expAt].bid=await BolasImg.add(f);renderExp();}catch(err){msg(err.message||'Could not use this photo.',false);}
+});
 
 // ── opening the tab ──
 const today=()=>typeof localDateKey==='function'?localDateKey(new Date()):new Date().toISOString().slice(0,10);
@@ -10053,9 +10217,370 @@ async function open(){
   if(!rows.length)rows=[blank()]; if(!$('evDate').value)$('evDate').value=today(); lockOutlet();
   if(typeof p3LoadOutletDatalist==='function')try{p3LoadOutletDatalist();}catch(e){}
   if(typeof p3LoadPersistedRates==='function')await p3LoadPersistedRates();
-  cands=null; rows.forEach(r=>{if(!r.price)autoPrice(r);}); fillList(); rateStatus(); render(); loadHist();
+  cands=null; rows.forEach(r=>{if(!r.price)autoPrice(r);}); fillList(); rateStatus(); render(); renderExp(); loadHist();
 }
 const prev=switchTab; switchTab=function(n){prev(n); if(n===17)open();};
+})();
+</script>
+
+<script>
+// ══ SHARED HELPERS — compressed photos (bills / visit photos) stored in Firestore “app_images”, and a photo sheet for Excel ══
+(function(){
+const cache=new Map(), pend=new Set();
+const rid=()=>'im'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+function compress(file){
+  return new Promise((res,rej)=>{
+    const fr=new FileReader(); fr.onerror=()=>rej(new Error('Could not read the photo.'));
+    fr.onload=()=>{const im=new Image(); im.onerror=()=>rej(new Error('This file is not a photo the browser can open (try a JPG or PNG).'));
+      im.onload=()=>{const sc=Math.min(1,1100/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*sc));c.height=Math.max(1,Math.round(im.naturalHeight*sc));
+        const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
+        let q=.6,u=c.toDataURL('image/jpeg',q); while(u.length>600000&&q>.3){q-=.1;u=c.toDataURL('image/jpeg',q);} res(u);};
+      im.src=fr.result;};
+    fr.readAsDataURL(file);
+  });
+}
+async function add(file){const u=await compress(file),id=rid();cache.set(id,u);pend.add(id);return id;}
+async function get(id){
+  if(!id)return ''; if(cache.has(id))return cache.get(id);
+  try{const d=await db.collection('app_images').doc(id).get(),u=d.exists?d.data().data:'';if(u)cache.set(id,u);return u||'';}catch(e){return '';}
+}
+async function flush(ids){   // saves the not-yet-saved photos; throws if Firestore refuses
+  for(const id of ids){if(!id||!pend.has(id))continue; await db.collection('app_images').doc(id).set({data:cache.get(id),uid:currentUser.uid,at:firebase.firestore.FieldValue.serverTimestamp()}); pend.delete(id);}
+}
+function view(id){get(id).then(u=>{if(!u)return;const b=document.createElement('div');b.style.cssText='position:fixed;inset:0;background:#000d;z-index:10000;display:flex;align-items:center;justify-content:center;padding:10px;cursor:zoom-out';b.innerHTML='<img src="'+u+'" style="max-width:100%;max-height:100%;border-radius:8px;background:#fff">';b.onclick=()=>b.remove();document.body.appendChild(b);});}
+const dims=u=>new Promise(r=>{const i=new Image();i.onload=()=>r([i.naturalWidth||4,i.naturalHeight||3]);i.onerror=()=>r([4,3]);i.src=u;});
+window.BolasImg={add,get,flush,view,dims};
+// Excel: a sheet with every photo under its caption
+async function imgSheet(wb,name,title,items){
+  const ws=wb.addWorksheet(name.slice(0,31)); ws.getColumn(1).width=82;
+  const t=ws.getCell(1,1); t.value=title; t.font={bold:true,size:14}; t.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFFF00'}}; t.alignment={horizontal:'center'};
+  let r=3;
+  for(const it of items){
+    const cap=ws.getCell(r,1); cap.value=it.cap; cap.font={bold:true}; cap.alignment={wrapText:true}; r++;
+    const u=await get(it.id); if(!u){ws.getCell(r,1).value='(photo not available)';r+=2;continue;}
+    const [w0,h0]=await dims(u),sc=Math.min(1,430/w0,520/h0),w=Math.round(w0*sc),h=Math.round(h0*sc);
+    ws.addImage(wb.addImage({base64:u,extension:'jpeg'}),{tl:{col:0,row:r-1},ext:{width:w,height:h}}); r+=Math.ceil(h/20)+2;
+  }
+  return ws;
+}
+window.BolasXl={imgSheet};
+})();
+
+// ══ NSO DAY BOOK (panel 19) — visits, findings with photos, WhatsApp / PDF / Excel + Daily Expenses tracker ══
+// Firestore: nso_daybook/{uid_date}, nso_expenses/{id}, app_images/{id}  (rules in nso_firestore_rules.txt)
+(function(){
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0;};
+const fmt=n=>(Math.round(n*100)/100).toLocaleString('en-IN');
+const today=()=>localDateKey(new Date());
+const dmy=s=>s?String(s).split('-').reverse().join('-'):'';
+const myName=()=>currentUser?(currentUser.displayName||currentUser.email):'';
+const rid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const canUse=()=>typeof canUseOutletTools==='function'&&canUseOutletTools();
+const CATS=['Travelling','Fuel','Food','Stay / Hotel','Porter / Transport of goods','Parking / Toll','Miscellaneous','Other'];
+let view='book', date=today(), book=null, others=[], pk=null, exps=[], edit=null, draft=null, month=today().slice(0,7), who='';
+const say=(t,ok,id)=>{const m=$(id||'nsoMsg');if(m){m.style.color=ok?'#3FB874':(ok===false?'#E15C5C':'var(--muted)');m.innerHTML=t||'';}};
+const loadJs=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Could not load the PDF tool — check your internet connection.'));document.head.appendChild(s);});
+async function pdfLib(){if(!window.jspdf)await loadJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');return window.jspdf.jsPDF;}
+const xlReady=()=>typeof ExcelJS!=='undefined';
+const dlBlob=(blob,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);};
+const XLS_T='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const BLK={style:'thin',color:{argb:'FF000000'}},bd={top:BLK,left:BLK,bottom:BLK,right:BLK},fill=a=>({type:'pattern',pattern:'solid',fgColor:{argb:a}});
+function xlHead(ws,title,heads,widths){
+  widths.forEach((w,j)=>ws.getColumn(j+1).width=w); ws.mergeCells(1,1,1,heads.length);
+  for(let j=1;j<=heads.length;j++){const c=ws.getCell(1,j);c.fill=fill('FFFFFF00');c.border=bd;}
+  const t=ws.getCell(1,1);t.value=title;t.font={bold:true,size:14};t.alignment={horizontal:'center',vertical:'middle'};
+  heads.forEach((h,j)=>{const c=ws.getCell(2,j+1);c.value=h;c.font={bold:true,size:11};c.fill=fill('FF00B0F0');c.border=bd;c.alignment={horizontal:'center',vertical:'middle',wrapText:true};});
+  ws.getRow(2).height=30; ws.views=[{state:'frozen',ySplit:2}];
+}
+const xlCell=(ws,r,j,v,o)=>{o=o||{};const c=ws.getCell(r,j);c.value=v===''?null:v;c.border=bd;c.alignment={horizontal:o.h||'left',vertical:'top',wrapText:true};if(o.b)c.font={bold:true,color:o.red?{argb:'FFC0392B'}:undefined};if(o.f)c.numFmt=o.f;if(o.fill)c.fill=fill(o.fill);return c;};
+
+// ── PDF writer (A4): header bar, section bars, wrapped text, tables, photo grids ──
+function makePdf(J,title,sub){
+  const d=new J({unit:'mm',format:'a4'}),W=210,M=12,CW=W-2*M; let y=M;
+  const cl=t=>String(t==null?'':t).replace(/[^\x09\x0A\x20-\x7E\u00A0-\u00FF\u2013\u2014\u2018\u2019\u201C\u201D\u2022]/g,'');
+  const P={d,CW,
+    need(h){if(y+h>287){d.addPage();y=M;}},
+    head(){d.setFillColor(255,230,0);d.rect(M,y,CW,10,'F');d.setFont('helvetica','bold');d.setFontSize(13);d.setTextColor(0);d.text(cl(title),W/2,y+6.8,{align:'center'});y+=12;
+      if(sub){d.setFont('helvetica','normal');d.setFontSize(9);d.setTextColor(70);d.splitTextToSize(cl(sub),CW).forEach(l=>{d.text(l,M,y+3);y+=4.6;});y+=2;}d.setTextColor(0);},
+    bar(t){P.need(12);d.setFillColor(0,176,240);d.rect(M,y,CW,7,'F');d.setFont('helvetica','bold');d.setFontSize(10);d.setTextColor(0);d.text(cl(t).slice(0,95),M+2,y+4.9);y+=9;},
+    text(t,o){o=o||{};d.setFont('helvetica',o.b?'bold':'normal');d.setFontSize(o.s||9.5);const c=o.c||[0,0,0];d.setTextColor(c[0],c[1],c[2]);
+      d.splitTextToSize(cl(t),CW-(o.ind||0)).forEach(l=>{P.need(5);d.text(l,M+(o.ind||0),y+3.5);y+=4.8;});d.setTextColor(0);},
+    row(cols,vals,o){o=o||{};d.setFont('helvetica',o.b?'bold':'normal');d.setFontSize(8.5);
+      const L=vals.map((v,i)=>d.splitTextToSize(cl(v),cols[i].w-2)),h=Math.max(...L.map(l=>l.length))*4+2.5;P.need(h);
+      if(o.fill){d.setFillColor(o.fill[0],o.fill[1],o.fill[2]);d.rect(M,y,CW,h,'F');}
+      let x=M;cols.forEach((c,i)=>{d.setDrawColor(150);d.rect(x,y,c.w,h);if(o.red&&i===o.red)d.setTextColor(192,57,43);
+        L[i].forEach((l,j)=>{d.text(l,c.a==='r'?x+c.w-1:(c.a==='c'?x+c.w/2:x+1),y+4+j*4,{align:c.a==='r'?'right':(c.a==='c'?'center':'left')});});d.setTextColor(0);x+=c.w;});y+=h;},
+    async imgs(items,per){per=per||4;const w=(CW-(per-1)*3)/per;
+      for(let i=0;i<items.length;i+=per){
+        const ch=await Promise.all(items.slice(i,i+per).map(async it=>{const u=await BolasImg.get(it.id);if(!u)return null;const [a,b]=await BolasImg.dims(u);return{u,it,h:Math.min(w*b/a,w*1.4)};}));
+        const row=ch.filter(Boolean); if(!row.length)continue; const rh=Math.max(...row.map(z=>z.h))+(row.some(z=>z.it.cap)?8:2); P.need(rh);
+        row.forEach((z,k)=>{const x=M+k*(w+3);try{d.addImage(z.u,'JPEG',x,y,w,z.h);}catch(e){} if(z.it.cap){d.setFont('helvetica','normal');d.setFontSize(7);d.setTextColor(60);d.splitTextToSize(cl(z.it.cap),w).slice(0,2).forEach((l,j)=>d.text(l,x,y+z.h+3+j*3));d.setTextColor(0);}});
+        y+=rh;}
+    }};
+  P.head(); return P;
+}
+
+// ── tab / panel wiring ──
+function showTab(){const t=document.querySelector('.tab[data-tab="19"]'),p=$('panel19');if(t)t.style.display=canUse()?'':'none';if(!canUse()&&p&&p.classList.contains('active'))switchTab(5);}
+const _aat=applyAccessTabs; applyAccessTabs=function(){_aat.apply(this,arguments);showTab();};
+firebase.auth().onAuthStateChanged(()=>{[800,2500,6000].forEach(ms=>setTimeout(showTab,ms));});
+PANEL_NAMES[19]='NSO Day Book';
+const _sw=switchTab; switchTab=function(n){_sw(n);if(n===19)open();};
+function open(){
+  if(!currentUser||!canUse())return; const dl=$('nsoOutlets');
+  if(dl&&!dl.children.length){const L=(typeof p3SavedOutlets!=='undefined'&&p3SavedOutlets)||[];dl.innerHTML=L.map(o=>'<option value="'+esc(o.name)+'">').join('');
+    if(!L.length&&typeof p3LoadOutletDatalist==='function')p3LoadOutletDatalist().then(()=>{const L2=(typeof p3SavedOutlets!=='undefined'&&p3SavedOutlets)||[];dl.innerHTML=L2.map(o=>'<option value="'+esc(o.name)+'">').join('');}).catch(()=>{});}
+  setView(view);
+}
+function setView(v){view=v;$('nsoBook').style.display=v==='book'?'':'none';$('nsoExp').style.display=v==='exp'?'':'none';
+  document.querySelectorAll('#nsoSub button').forEach(b=>b.classList.toggle('on',b.dataset.v===v)); say('');
+  if(v==='book')loadBook(currentUser.uid);else loadExp();}
+$('nsoSub').addEventListener('click',e=>{if(e.target.dataset.v)setView(e.target.dataset.v);});
+
+// ══════════ DAY BOOK ══════════
+const blankV=()=>({id:rid('v'),outlet:'',inT:'',outT:'',work:'',good:[],bad:[],rem:''});
+const names=b=>[...new Set((b.visits||[]).map(v=>String(v.outlet||'').trim().toLowerCase()).filter(Boolean))];
+const pts=(b,k)=>(b.visits||[]).reduce((a,v)=>a+(v[k]||[]).filter(f=>String(f.t||'').trim()||(f.p||[]).length).length,0);
+const nph=b=>(b.visits||[]).reduce((a,v)=>a+['good','bad'].reduce((s,k)=>s+(v[k]||[]).reduce((q,f)=>q+(f.p||[]).length,0),0),0);
+const normB=(x,uid)=>{const b=Object.assign({uid,name:uid===currentUser.uid?myName():'',date,visits:[],summary:''},x||{});b.visits=(b.visits||[]).map(v=>Object.assign(blankV(),v,{good:(v.good||[]).map(f=>({t:f.t||'',p:f.p||[]})),bad:(v.bad||[]).map(f=>({t:f.t||'',p:f.p||[]}))}));return b;};
+async function loadBook(uid){
+  $('nsoBook').innerHTML='<p style="color:var(--muted);font-size:12px">Loading…</p>';
+  try{
+    const d=await db.collection('nso_daybook').doc(uid+'_'+date).get(); book=normB(d.exists?d.data():null,uid); book.date=date;
+    if(isOwner){const q=await db.collection('nso_daybook').where('date','==',date).get(); others=q.docs.map(x=>x.data()).filter(x=>x.uid!==currentUser.uid).map(x=>({uid:x.uid,name:x.name||x.uid,n:(x.visits||[]).length}));}else others=[];
+    renderBook();
+  }catch(e){$('nsoBook').innerHTML='<p style="color:#E15C5C;font-size:12px">'+(e.code==='permission-denied'?'Firestore rules don’t allow “nso_daybook” yet — add the rules from nso_firestore_rules.txt, then reload.':esc(e.message))+'</p>';}
+}
+function statHtml(){const b=book;return '👤 <b>'+esc(b.name||'')+'</b> · 📍 Outlets visited: <b>'+names(b).length+'</b> · ✅ '+pts(b,'good')+' good · ⚠️ '+pts(b,'bad')+' bad · 📷 '+nph(b)+' photos';}
+function findsHtml(v,k,ro){
+  const g=k==='good',col=g?'#3FB874':'#E15C5C';
+  return '<div class="nso-fs"><div class="nso-fh" style="color:'+col+'">'+(g?'✅ What was good':'⚠️ What was bad / needs action')+'</div>'
+    +v[k].map((f,j)=>'<div class="nso-f" data-k="'+k+'" data-j="'+j+'"><input data-f="t" class="pc-input" value="'+esc(f.t)+'" placeholder="'+(g?'e.g. display neat, staff in uniform':'e.g. expired stock, dirty shelf')+'"'+(ro?' disabled':'')+'>'
+      +'<div class="nso-th">'+(f.p||[]).map(id=>'<span class="nso-ph"><img data-bid="'+esc(id)+'" data-act="view" alt="photo">'+(ro?'':'<i data-act="delph" data-id="'+esc(id)+'">✕</i>')+'</span>').join('')+'</div>'
+      +(ro?'':'<div><button class="mini-btn" data-act="photo" style="border:1px solid #5B7FE0;color:#5B7FE0">📷 Add photo</button><button class="mini-btn" data-act="delf" style="border:1px solid var(--border);color:var(--muted)">Remove point</button></div>')+'</div>').join('')
+    +(ro?'':'<button class="mini-btn" data-act="addf" data-k="'+k+'" style="border:1px solid '+col+';color:'+col+'">+ Add '+(g?'good':'bad')+' point</button>')+'</div>';
+}
+function renderBook(){
+  const b=book,ro=b.uid!==currentUser.uid,dis=ro?' disabled':'';
+  let h='<div class="nso-bar"><label>Date<input type="date" id="nsoDate" class="pc-input" value="'+esc(date)+'"></label>'
+    +(isOwner&&others.length?'<label>View a manager’s day book<select id="nsoWho" class="pc-input"><option value="">My day book</option>'+others.map(o=>'<option value="'+esc(o.uid)+'"'+(o.uid===b.uid?' selected':'')+'>'+esc(o.name)+' · '+o.n+' visits</option>').join('')+'</select></label>':'')+'</div>'
+    +(ro?'<div class="nso-note">Viewing '+esc(b.name)+'’s day book (read only). You can still share or export it.</div>':'')
+    +'<div class="nso-stat" id="nsoStat">'+statHtml()+'</div>';
+  b.visits.forEach((v,i)=>{h+='<div class="nso-v" data-vi="'+i+'"><div class="nso-vh"><b>Visit '+(i+1)+'</b>'+(ro?'':'<button class="mini-btn" data-act="delv" style="border:1px solid #E15C5C;color:#E15C5C">✕ Remove visit</button>')+'</div>'
+    +'<div class="nso-g"><label style="grid-column:1/-1">Outlet visited<input data-f="outlet" list="nsoOutlets" class="pc-input" value="'+esc(v.outlet)+'" placeholder="Outlet name"'+dis+'></label>'
+    +'<label>In time<input data-f="inT" type="time" class="pc-input" value="'+esc(v.inT)+'"'+dis+'></label><label>Out time<input data-f="outT" type="time" class="pc-input" value="'+esc(v.outT)+'"'+dis+'></label>'
+    +'<label style="grid-column:1/-1">Work done at this outlet<textarea data-f="work" rows="2" class="pc-input"'+dis+'>'+esc(v.work)+'</textarea></label></div>'
+    +findsHtml(v,'good',ro)+findsHtml(v,'bad',ro)
+    +'<label class="nso-l">Remarks / action needed<textarea data-f="rem" rows="2" class="pc-input"'+dis+'>'+esc(v.rem)+'</textarea></label></div>';});
+  h+=(ro?'':'<button class="download-btn ev-btn" data-act="addv" style="border:2px solid #8B5CF6;color:#8B5CF6">+ Add outlet visit</button>')
+    +'<label class="nso-l" style="margin-top:10px">Day summary (optional)<textarea data-f="summary" rows="2" class="pc-input"'+dis+'>'+esc(b.summary)+'</textarea></label>'
+    +'<div style="margin-top:10px">'+(ro?'':'<button class="download-btn ev-btn" data-act="save" style="border:2px solid #5B7FE0;color:#5B7FE0">💾 Save day book</button>')
+    +'<button class="download-btn ev-btn" data-act="wa" style="border:2px solid #25D366;color:#25D366">WhatsApp (text)</button>'
+    +'<button class="download-btn ev-btn" data-act="waph" style="border:2px solid #25D366;color:#25D366">WhatsApp + photos</button>'
+    +'<button class="download-btn ev-btn" data-act="pdf" style="border:2px solid #E15C5C;color:#E15C5C">⬇ PDF</button>'
+    +'<button class="download-btn ev-btn" data-act="sharepdf" style="border:2px solid #E15C5C;color:#E15C5C">📤 Share PDF</button>'
+    +'<button class="download-btn ev-btn" data-act="xlsx" style="border:2px solid #3FB874;color:#3FB874">⬇ Excel</button></div>'
+    +'<div id="nsoMsg" class="nso-msg"></div>';
+  $('nsoBook').innerHTML=h;
+  $('nsoBook').querySelectorAll('img[data-bid]').forEach(im=>BolasImg.get(im.dataset.bid).then(u=>{if(u)im.src=u;}));
+}
+const visOf=el=>book.visits[+el.closest('[data-vi]').dataset.vi];
+$('nsoBook').addEventListener('input',e=>{
+  const f=e.target.dataset.f; if(!f||!book||e.target.id==='nsoDate')return;
+  if(f==='summary'){book.summary=e.target.value;return;} const fe=e.target.closest('.nso-f'),vc=e.target.closest('[data-vi]'); if(!vc)return;
+  if(fe)visOf(e.target)[fe.dataset.k][+fe.dataset.j].t=e.target.value; else visOf(e.target)[f]=e.target.value;
+  const s=$('nsoStat'); if(s)s.innerHTML=statHtml();
+});
+$('nsoBook').addEventListener('change',e=>{
+  if(e.target.id==='nsoDate'){date=e.target.value||today();loadBook(currentUser.uid);}
+  else if(e.target.id==='nsoWho'){loadBook(e.target.value||currentUser.uid);}
+});
+$('nsoBook').addEventListener('click',async e=>{
+  const a=e.target.dataset.act; if(!a||!book)return; const vc=e.target.closest('[data-vi]'),fe=e.target.closest('.nso-f');
+  if(a==='addv'){book.visits.push(blankV());renderBook();}
+  else if(a==='delv'){if(confirm('Remove this visit?')){book.visits.splice(+vc.dataset.vi,1);renderBook();}}
+  else if(a==='addf'){visOf(e.target)[e.target.dataset.k].push({t:'',p:[]});renderBook();}
+  else if(a==='delf'){visOf(e.target)[fe.dataset.k].splice(+fe.dataset.j,1);renderBook();}
+  else if(a==='photo'){pk={v:+vc.dataset.vi,k:fe.dataset.k,j:+fe.dataset.j};const f=$('nsoFile');f.value='';f.click();}
+  else if(a==='delph'){const p=visOf(e.target)[fe.dataset.k][+fe.dataset.j].p;p.splice(p.indexOf(e.target.dataset.id),1);renderBook();}
+  else if(a==='view')BolasImg.view(e.target.dataset.bid);
+  else if(a==='save')saveBook();
+  else if(a==='wa')window.open('https://wa.me/?text='+encodeURIComponent(bookText(book)),'_blank');
+  else if(a==='waph')waPhotos();
+  else if(a==='pdf')runBusy(()=>bookPdf(book,false));
+  else if(a==='sharepdf')runBusy(()=>bookPdf(book,true));
+  else if(a==='xlsx')runBusy(()=>bookXlsx(book));
+});
+$('nsoFile').addEventListener('change',async e=>{
+  const fs=[...e.target.files]; if(!fs.length||!pk||!book.visits[pk.v])return; const t=book.visits[pk.v][pk.k][pk.j]; if(!t)return;
+  say('Adding photo…'); try{for(const f of fs)t.p.push(await BolasImg.add(f));renderBook();}catch(err){say(esc(err.message),false);}
+});
+async function runBusy(fn){say('Preparing…');try{await fn();}catch(e){say(esc(e.message||e),false);console.error(e);}}
+async function saveBook(){
+  const v=book.visits.filter(x=>x.outlet.trim()||x.work.trim()||x.rem.trim()||x.good.some(f=>f.t.trim()||f.p.length)||x.bad.some(f=>f.t.trim()||f.p.length));
+  if(!v.length)return say('Add at least one outlet visit first.',false);
+  if(v.some(x=>!x.outlet.trim()))return say('Write the outlet name for every visit.',false);
+  v.forEach(x=>{x.good=x.good.filter(f=>f.t.trim()||f.p.length);x.bad=x.bad.filter(f=>f.t.trim()||f.p.length);}); book.visits=v;
+  try{
+    await BolasImg.flush(v.flatMap(x=>['good','bad'].flatMap(k=>x[k].flatMap(f=>f.p))));
+    await db.collection('nso_daybook').doc(currentUser.uid+'_'+date).set({uid:currentUser.uid,name:myName(),date,visits:v,summary:book.summary||'',updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+    logActivity('save_daybook',19,'NSO Day Book · '+dmy(date)+' · '+names(book).length+' outlets');
+    const np=v.reduce((a,x)=>a+['good','bad'].reduce((s,k)=>s+x[k].filter(f=>!f.p.length).length,0),0);
+    renderBook(); say('✓ Day book saved.'+(np?' <span style="color:#D6923B">'+np+' point'+(np===1?'':'s')+' without a photo.</span>':''),true);
+  }catch(e){say(e.code==='permission-denied'?'Firestore rules don’t allow “nso_daybook” / “app_images” yet — add nso_firestore_rules.txt.':esc(e.message),false);}
+}
+function bookText(b){
+  let t='*NSO DAY BOOK — '+dmy(b.date)+'*\n👤 '+(b.name||'')+'\n📍 Outlets visited: '+names(b).length+'\n';
+  b.visits.forEach((v,i)=>{t+='\n*'+(i+1)+'. '+(v.outlet||'Outlet')+'*'+(v.inT||v.outT?' ('+(v.inT||'?')+' – '+(v.outT||'?')+')':'')+'\n';
+    if(v.work)t+='Work done: '+v.work+'\n';
+    [['good','✅ Good'],['bad','⚠️ Bad / issues']].forEach(([k,l])=>{const a=v[k].filter(f=>f.t.trim()||f.p.length);if(a.length){t+=l+':\n'+a.map(f=>' • '+(f.t.trim()||'(photo)')+(f.p.length?' 📷'+f.p.length:'')).join('\n')+'\n';}});
+    if(v.rem)t+='Remarks: '+v.rem+'\n';});
+  if(b.summary)t+='\n*Summary:* '+b.summary+'\n'; return t;
+}
+async function waPhotos(){
+  say('Preparing photos…'); const files=[];
+  for(const v of book.visits)for(const k of ['good','bad'])for(const f of v[k])for(const id of f.p){const u=await BolasImg.get(id);if(u){const bl=await (await fetch(u)).blob();files.push(new File([bl],(v.outlet||'visit').replace(/\W+/g,'_')+'_'+k+'_'+(files.length+1)+'.jpg',{type:'image/jpeg'}));}}
+  const text=bookText(book);
+  if(files.length&&navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files,text});say('');return;}catch(e){if(e&&e.name==='AbortError'){say('');return;}}}
+  window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');
+  say('This browser cannot send photos straight to WhatsApp — the text was opened in WhatsApp. Use <b>Share PDF</b> or <b>⬇ PDF</b> to send the photos.',false);
+}
+async function bookPdf(b,share){
+  const J=await pdfLib(),P=makePdf(J,'NSO DAY BOOK','Manager: '+(b.name||'')+'   |   Date: '+dmy(b.date)+'   |   Outlets visited: '+names(b).length+'   |   Good points: '+pts(b,'good')+'   |   Bad points: '+pts(b,'bad'));
+  if(b.summary){P.bar('Day summary');P.text(b.summary);}
+  for(const [i,v] of b.visits.entries()){
+    P.bar((i+1)+'. '+(v.outlet||'Outlet')+(v.inT||v.outT?'   ('+(v.inT||'?')+' - '+(v.outT||'?')+')':''));
+    if(v.work){P.text('Work done',{b:1});P.text(v.work,{ind:3});}
+    for(const [k,lab,c] of [['good','GOOD POINTS',[10,130,70]],['bad','BAD POINTS / ISSUES',[190,40,40]]]){
+      const a=v[k].filter(f=>f.t.trim()||f.p.length); if(!a.length)continue; P.text(lab,{b:1,c});
+      for(const f of a){P.text('- '+(f.t.trim()||'(photo only)'),{ind:3}); if(f.p.length)await P.imgs(f.p.map(id=>({id,cap:''})),5);}
+    }
+    if(v.rem){P.text('Remarks / action needed',{b:1});P.text(v.rem,{ind:3});} P.text(' ');
+  }
+  const name='NSO_DayBook_'+(b.name||'').replace(/\W+/g,'_')+'_'+b.date+'.pdf';
+  if(share&&navigator.canShare){const f=new File([P.d.output('blob')],name,{type:'application/pdf'});if(navigator.canShare({files:[f]})){try{await navigator.share({files:[f],text:'NSO Day Book '+dmy(b.date)});say('');return;}catch(e){if(e&&e.name==='AbortError'){say('');return;}}}}
+  P.d.save(name); say(share?'Sharing a file is not supported here — the PDF was downloaded; send it from your files.':'✓ PDF downloaded.',true);
+  logActivity('download_file',19,'NSO Day Book PDF · '+dmy(b.date));
+}
+async function bookXlsx(b){
+  if(!xlReady())throw new Error('The Excel library has not loaded — check your internet connection and try again.');
+  const wb=new ExcelJS.Workbook(); wb.creator='Bolas Stock Suite'; const w=wb.addWorksheet('Day Book');
+  xlHead(w,'NSO DAY BOOK — '+(b.name||'')+' — '+dmy(b.date),['S.No','Outlet visited','In','Out','Work done','Good points','Bad points / issues','Remarks / action','Photos'],[7,34,9,9,44,44,44,36,9]);
+  const li=(v,k)=>v[k].filter(f=>f.t.trim()||f.p.length).map((f,j)=>(j+1)+'. '+(f.t.trim()||'(photo)')+(f.p.length?'  ['+f.p.length+' photo'+(f.p.length>1?'s':'')+']':'')).join('\n');
+  b.visits.forEach((v,i)=>{const r=3+i;xlCell(w,r,1,i+1,{h:'center'});xlCell(w,r,2,v.outlet,{b:1});xlCell(w,r,3,v.inT,{h:'center'});xlCell(w,r,4,v.outT,{h:'center'});xlCell(w,r,5,v.work);xlCell(w,r,6,li(v,'good'));xlCell(w,r,7,li(v,'bad'));xlCell(w,r,8,v.rem);xlCell(w,r,9,['good','bad'].reduce((s,k)=>s+v[k].reduce((q,f)=>q+f.p.length,0),0),{h:'center'});});
+  const t=3+b.visits.length+1; w.getCell(t,2).value='Outlets visited: '+names(b).length; w.getCell(t,2).font={bold:true}; if(b.summary){w.getCell(t+1,2).value='Summary: '+b.summary;w.getCell(t+1,2).font={italic:true};}
+  const items=[]; b.visits.forEach((v,i)=>['good','bad'].forEach(k=>v[k].forEach(f=>f.p.forEach(id=>items.push({id,cap:'Visit '+(i+1)+' · '+(v.outlet||'Outlet')+' · '+(k==='good'?'GOOD':'BAD')+(f.t.trim()?' · '+f.t.trim():'')})))));
+  if(items.length)await BolasXl.imgSheet(wb,'Photos','NSO DAY BOOK PHOTOS — '+dmy(b.date),items);
+  dlBlob(new Blob([await wb.xlsx.writeBuffer()],{type:XLS_T}),'NSO_DayBook_'+(b.name||'').replace(/\W+/g,'_')+'_'+b.date+'.xlsx'); say('✓ Excel downloaded.',true);
+  logActivity('download_file',19,'NSO Day Book Excel · '+dmy(b.date));
+}
+
+// ══════════ DAILY EXPENSES ══════════
+const newDraft=()=>({id:'',date:today(),cat:'',amt:'',to:'',det:'',place:'',mode:'',bid:'',nb:''});
+function issuesOf(x){
+  const o=[]; if(!x.cat)o.push('choose the category'); if(!(num(x.amt)>0))o.push('enter the amount');
+  if(x.cat==='Travelling'&&!String(x.to).trim())o.push('write whom the travelling amount was given to');
+  if(x.cat==='Other'&&!String(x.det).trim())o.push('write the details');
+  if(!x.mode)o.push('attach the bill or choose “No bill”'); else if(x.mode==='bill'&&!x.bid)o.push('attach the bill photo (or choose “No bill”)');
+  return o;
+}
+async function loadExp(){
+  if(!draft)draft=newDraft(); $('nsoExp').innerHTML='<p style="color:var(--muted);font-size:12px">Loading…</p>';
+  try{
+    const q=isOwner?db.collection('nso_expenses').orderBy('date','desc').limit(800):db.collection('nso_expenses').where('uid','==',currentUser.uid);
+    exps=(await q.get()).docs.map(d=>Object.assign({id:d.id},d.data())); renderExp();
+  }catch(e){$('nsoExp').innerHTML='<p style="color:#E15C5C;font-size:12px">'+(e.code==='permission-denied'?'Firestore rules don’t allow “nso_expenses” yet — add the rules from nso_firestore_rules.txt, then reload.':esc(e.message))+'</p>';}
+}
+const listNow=()=>exps.filter(x=>String(x.date||'').startsWith(month)&&(!who||x.uid===who)).sort((a,b)=>String(a.date).localeCompare(b.date));
+function renderExp(){
+  const d=draft,L=listNow(),tot=L.reduce((a,x)=>a+num(x.amt),0),nb=L.filter(x=>x.mode==='none'),byC={};L.forEach(x=>byC[x.cat]=(byC[x.cat]||0)+num(x.amt));
+  const mgrs=[...new Map(exps.map(x=>[x.uid,x.name||x.uid])).entries()];
+  let h='<div class="nso-v"><div class="nso-vh"><b>'+(edit?'Edit expense':'Add expense')+'</b></div><div class="nso-g">'
+    +'<label>Date<input data-f="date" type="date" class="pc-input" value="'+esc(d.date)+'"></label>'
+    +'<label>Category<select data-f="cat" class="pc-input"><option value="">— choose —</option>'+CATS.map(c=>'<option'+(d.cat===c?' selected':'')+'>'+esc(c)+'</option>').join('')+'</select></label>'
+    +'<label>Amount (₹)<input data-f="amt" type="number" min="0" step="0.01" class="pc-input" value="'+esc(d.amt)+'"></label>'
+    +'<label>'+(d.cat==='Travelling'?'Given to (required)':'Given to / paid to')+'<input data-f="to" class="pc-input" value="'+esc(d.to)+'" placeholder="Name of the person"></label>'
+    +'<label>Outlet / place (optional)<input data-f="place" list="nsoOutlets" class="pc-input" value="'+esc(d.place)+'"></label>'
+    +'<label style="grid-column:1/-1">Details'+(d.cat==='Other'?' (required)':'')+'<input data-f="det" class="pc-input" value="'+esc(d.det)+'" placeholder="e.g. auto from HSR to Indiranagar"></label>'
+    +'<label>Bill (required)<select data-f="mode" class="pc-input"><option value="">— choose —</option><option value="bill"'+(d.mode==='bill'?' selected':'')+'>📎 Bill attached</option><option value="none"'+(d.mode==='none'?' selected':'')+'>No bill</option></select></label>'
+    +(d.mode==='bill'?'<div class="nso-bill">'+(d.bid?'<img data-bid="'+esc(d.bid)+'" data-act="view" alt="bill">':'')+'<button class="mini-btn" data-act="attach" style="border:1px solid #5B7FE0;color:#5B7FE0">'+(d.bid?'Change bill photo':'📎 Attach bill photo')+'</button></div>':'')
+    +(d.mode==='none'?'<label>Why no bill? (optional)<input data-f="nb" class="pc-input" value="'+esc(d.nb)+'"></label>':'')
+    +'</div><div style="margin-top:8px"><button class="download-btn ev-btn" data-act="saveexp" style="border:2px solid #5B7FE0;color:#5B7FE0">'+(edit?'💾 Update expense':'+ Add expense')+'</button>'+(edit?'<button class="download-btn ev-btn" data-act="canceledit" style="border:2px solid var(--border);color:var(--muted)">Cancel edit</button>':'')+'</div><div id="nsoMsg2" class="nso-msg"></div></div>'
+    +'<div class="nso-bar"><label>Month<input type="month" id="nsoMonth" class="pc-input" value="'+esc(month)+'"></label>'
+    +(isOwner&&mgrs.length>1?'<label>Manager<select id="nsoMgr" class="pc-input"><option value="">All managers</option>'+mgrs.map(m=>'<option value="'+esc(m[0])+'"'+(who===m[0]?' selected':'')+'>'+esc(m[1])+'</option>').join('')+'</select></label>':'')+'</div>'
+    +'<div class="nso-stat"><b>Total ₹'+fmt(tot)+'</b> · '+L.length+' expense'+(L.length===1?'':'s')+' · with bill: '+(L.length-nb.length)+' · <span style="color:#D6923B">no bill: '+nb.length+' (₹'+fmt(nb.reduce((a,x)=>a+num(x.amt),0))+')</span>'
+    +Object.entries(byC).map(([c,v])=>'<br>· '+esc(c)+': ₹'+fmt(v)).join('')+'</div>';
+  h+=L.length?'<div class="table-wrap"><div class="table-scroll"><table><thead><tr><th>Date</th>'+(isOwner?'<th>Manager</th>':'')+'<th>Category</th><th>Given to</th><th>Details</th><th>Amount ₹</th><th>Bill</th><th></th></tr></thead><tbody>'
+    +L.slice().reverse().map(x=>'<tr data-id="'+esc(x.id)+'"><td>'+esc(dmy(x.date))+'</td>'+(isOwner?'<td style="text-align:left">'+esc(x.name||'')+'</td>':'')+'<td style="text-align:left">'+esc(x.cat)+'</td><td style="text-align:left">'+esc(x.to||'')+'</td><td style="text-align:left">'+esc((x.det||'')+(x.place?' · '+x.place:''))+'</td><td>'+fmt(num(x.amt))+'</td>'
+      +'<td>'+(x.mode==='bill'?'<button class="mini-btn" data-act="viewbill" data-bid="'+esc(x.bid)+'" style="border:1px solid #3FB874;color:#3FB874">📎 View</button>':'<span style="color:#D6923B">No bill'+(x.nb?' — '+esc(x.nb):'')+'</span>')+'</td>'
+      +'<td>'+((isOwner||x.uid===currentUser.uid)?'<button class="mini-btn" data-act="editexp" style="border:1px solid var(--border);color:var(--text)">Edit</button><button class="mini-btn" data-act="delexp" style="border:1px solid #E15C5C;color:#E15C5C">✕</button>':'')+'</td></tr>').join('')+'</tbody></table></div></div>'
+    :'<p style="color:var(--muted);font-size:12px">No expenses in this month yet.</p>';
+  h+='<div style="margin-top:10px"><button class="download-btn ev-btn" data-act="waexp" style="border:2px solid #25D366;color:#25D366">WhatsApp (text)</button><button class="download-btn ev-btn" data-act="pdfexp" style="border:2px solid #E15C5C;color:#E15C5C">⬇ PDF</button><button class="download-btn ev-btn" data-act="xlsxexp" style="border:2px solid #3FB874;color:#3FB874">⬇ Excel</button></div><div id="nsoMsg3" class="nso-msg"></div>';
+  $('nsoExp').innerHTML=h; $('nsoExp').querySelectorAll('img[data-bid]').forEach(im=>BolasImg.get(im.dataset.bid).then(u=>{if(u)im.src=u;}));
+}
+$('nsoExp').addEventListener('input',e=>{const f=e.target.dataset.f;if(f&&e.target.tagName!=='SELECT')draft[f]=e.target.value;});
+$('nsoExp').addEventListener('change',e=>{const f=e.target.dataset.f,t=e.target;
+  if(f){draft[f]=t.value;if(t.tagName==='SELECT')renderExp();}
+  else if(t.id==='nsoMonth'){month=t.value||today().slice(0,7);renderExp();}
+  else if(t.id==='nsoMgr'){who=t.value;renderExp();}});
+$('nsoExp').addEventListener('click',async e=>{
+  const a=e.target.dataset.act; if(!a)return; const id=e.target.closest('tr')&&e.target.closest('tr').dataset.id;
+  if(a==='attach'){const f=$('nsoBillFile');f.value='';f.click();}
+  else if(a==='view')BolasImg.view(e.target.dataset.bid);
+  else if(a==='viewbill')BolasImg.view(e.target.dataset.bid);
+  else if(a==='saveexp')saveExp();
+  else if(a==='canceledit'){edit=null;draft=newDraft();renderExp();}
+  else if(a==='editexp'){const x=exps.find(z=>z.id===id);if(x){edit=id;draft={id,date:x.date,cat:x.cat,amt:x.amt,to:x.to||'',det:x.det||'',place:x.place||'',mode:x.mode,bid:x.bid||'',nb:x.nb||''};renderExp();window.scrollTo({top:0,behavior:'smooth'});}}
+  else if(a==='delexp'){if(confirm('Delete this expense?')){try{await db.collection('nso_expenses').doc(id).delete();exps=exps.filter(z=>z.id!==id);renderExp();}catch(err){say(esc(err.message),false,'nsoMsg3');}}}
+  else if(a==='waexp')window.open('https://wa.me/?text='+encodeURIComponent(expText()),'_blank');
+  else if(a==='pdfexp')runBusy2(expPdf);
+  else if(a==='xlsxexp')runBusy2(expXlsx);
+});
+$('nsoBillFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{draft.bid=await BolasImg.add(f);renderExp();}catch(err){say(esc(err.message),false,'nsoMsg2');}});
+async function runBusy2(fn){say('Preparing…',null,'nsoMsg3');try{await fn();}catch(e){say(esc(e.message||e),false,'nsoMsg3');console.error(e);}}
+async function saveExp(){
+  const is=issuesOf(draft); if(is.length)return say('Please '+is.join(' · ')+'.',false,'nsoMsg2');
+  const d=draft,rec={uid:edit?(exps.find(z=>z.id===edit)||{}).uid||currentUser.uid:currentUser.uid,name:edit?(exps.find(z=>z.id===edit)||{}).name||myName():myName(),date:d.date||today(),cat:d.cat,amt:num(d.amt),to:String(d.to).trim(),det:String(d.det).trim(),place:String(d.place).trim(),mode:d.mode,bid:d.mode==='bill'?d.bid:'',nb:d.mode==='none'?String(d.nb).trim():'',updatedAt:firebase.firestore.FieldValue.serverTimestamp()};
+  try{
+    if(rec.bid)await BolasImg.flush([rec.bid]);
+    const ref=edit?db.collection('nso_expenses').doc(edit):db.collection('nso_expenses').doc(); await ref.set(rec,{merge:false});
+    logActivity('save_expense',19,'Expense · '+rec.cat+' · ₹'+rec.amt); const keep=rec.date;
+    edit=null; draft=newDraft(); draft.date=keep; if(!String(rec.date).startsWith(month))month=String(rec.date).slice(0,7); await loadExp(); say('✓ Expense saved.',true,'nsoMsg2');
+  }catch(e){say(e.code==='permission-denied'?'Firestore rules don’t allow “nso_expenses” / “app_images” yet — add nso_firestore_rules.txt.':esc(e.message),false,'nsoMsg2');}
+}
+const periodName=()=>{const [y,m]=month.split('-');return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m-1]+' '+y;};
+const whoName=()=>isOwner?(who?(exps.find(x=>x.uid===who)||{}).name||'':'All managers'):myName();
+function expText(){
+  const L=listNow(),tot=L.reduce((a,x)=>a+num(x.amt),0),nb=L.filter(x=>x.mode==='none');
+  let t='*DAILY EXPENSES — '+periodName()+'*\n👤 '+whoName()+'\nTotal: ₹'+fmt(tot)+' · With bill: '+(L.length-nb.length)+' · No bill: '+nb.length+' (₹'+fmt(nb.reduce((a,x)=>a+num(x.amt),0))+')\n\n';
+  t+=L.slice(0,60).map(x=>'• '+dmy(x.date).slice(0,5)+' · '+x.cat+' · ₹'+fmt(num(x.amt))+(x.to?' · to '+x.to:'')+(x.mode==='bill'?' · bill ✓':' · NO BILL')).join('\n'); if(L.length>60)t+='\n… and '+(L.length-60)+' more'; return t;
+}
+async function expPdf(){
+  const L=listNow(),J=await pdfLib(),P=makePdf(J,'DAILY EXPENSES','Period: '+periodName()+'   |   '+whoName()+'   |   Expenses: '+L.length);
+  const cols=[{w:20,a:'c'},{w:34},{w:30},{w:48},{w:26,a:'r'},{w:28}]; const tot=L.reduce((a,x)=>a+num(x.amt),0);
+  P.row(cols,['Date','Category','Given to','Details','Amount (Rs.)','Bill'],{b:1,fill:[0,176,240]});
+  L.forEach(x=>P.row(cols,[dmy(x.date),x.cat+(isOwner&&!who?' ('+(x.name||'')+')':''),x.to||'',(x.det||'')+(x.place?' - '+x.place:''),fmt(num(x.amt)),x.mode==='bill'?'Bill attached':'NO BILL'+(x.nb?' - '+x.nb:'')],{red:x.mode==='bill'?0:5}));
+  P.row(cols,['TOTAL','','','',fmt(tot),''],{b:1,fill:[255,242,204]}); P.text(' ');
+  const byC={};L.forEach(x=>byC[x.cat]=(byC[x.cat]||0)+num(x.amt)); P.bar('Summary by category'); Object.entries(byC).forEach(([c,v])=>P.text(c+':  Rs. '+fmt(v),{ind:3}));
+  const nb=L.filter(x=>x.mode==='none'); P.text(' '); P.text('With bill: '+(L.length-nb.length)+'    |    Without bill: '+nb.length+'  (Rs. '+fmt(nb.reduce((a,x)=>a+num(x.amt),0))+')',{b:1});
+  const bills=L.filter(x=>x.mode==='bill'&&x.bid); if(bills.length){P.text(' ');P.bar('Bills');await P.imgs(bills.map(x=>({id:x.bid,cap:dmy(x.date)+' · '+x.cat+' · Rs.'+fmt(num(x.amt))+(x.to?' · '+x.to:'')})),4);}
+  P.d.save('Daily_Expenses_'+month+'.pdf'); say('✓ PDF downloaded.',true,'nsoMsg3'); logActivity('download_file',19,'Daily Expenses PDF · '+month);
+}
+async function expXlsx(){
+  if(!xlReady())throw new Error('The Excel library has not loaded — check your internet connection and try again.');
+  const L=listNow(),wb=new ExcelJS.Workbook(),w=wb.addWorksheet('Daily Expenses'); wb.creator='Bolas Stock Suite'; const n0=3,nL=n0+L.length-1,sum=a=>a.reduce((t,x)=>t+num(x.amt),0);
+  xlHead(w,'DAILY EXPENSES — '+periodName()+' — '+whoName(),['S.No','Date','Manager','Category','Given To','Details','Outlet / Place','Amount (₹)','Bill'],[7,12,22,26,22,36,24,15,26]);
+  L.forEach((x,i)=>{const r=n0+i;xlCell(w,r,1,i+1,{h:'center'});xlCell(w,r,2,dmy(x.date),{h:'center'});xlCell(w,r,3,x.name||'');xlCell(w,r,4,x.cat);xlCell(w,r,5,x.to||'');xlCell(w,r,6,x.det||'');xlCell(w,r,7,x.place||'');xlCell(w,r,8,num(x.amt),{h:'right',f:'#,##0.00'});xlCell(w,r,9,x.mode==='bill'?'Bill attached':'NO BILL'+(x.nb?' — '+x.nb:''),{b:x.mode!=='bill',red:true});});
+  const tr=nL+2; for(let j=1;j<=9;j++){xlCell(w,tr,j,'',{fill:'FFFFF2CC'});} w.getCell(tr,1).value='TOTAL'; w.getCell(tr,8).value={formula:'SUM(H'+n0+':H'+nL+')',result:sum(L)}; w.getCell(tr,8).numFmt='#,##0.00'; w.getCell(tr,1).font=w.getCell(tr,8).font={bold:true,size:12};
+  let r=tr+2; w.getCell(r,1).value='Summary by category'; w.getCell(r,1).font={bold:true};
+  CATS.forEach(c=>{const a=L.filter(x=>x.cat===c);if(!a.length)return;r++;w.getCell(r,4).value=c;w.getCell(r,8).value={formula:'SUMIF($D$'+n0+':$D$'+nL+',D'+r+',$H$'+n0+':$H$'+nL+')',result:sum(a)};w.getCell(r,8).numFmt='#,##0.00';w.getCell(r,4).border=bd;w.getCell(r,8).border=bd;});
+  const nb=L.filter(x=>x.mode==='none'); r+=2; w.getCell(r,4).value='With bill ('+(L.length-nb.length)+')'; w.getCell(r,8).value=sum(L)-sum(nb); w.getCell(r+1,4).value='Without bill ('+nb.length+')'; w.getCell(r+1,8).value=sum(nb); [r,r+1].forEach(q=>{w.getCell(q,8).numFmt='#,##0.00';w.getCell(q,4).border=bd;w.getCell(q,8).border=bd;});
+  const items=L.filter(x=>x.mode==='bill'&&x.bid).map(x=>({id:x.bid,cap:dmy(x.date)+' · '+x.cat+' · ₹'+fmt(num(x.amt))+(x.to?' · Given to '+x.to:'')+(isOwner?' · '+(x.name||''):'')}));
+  if(items.length)await BolasXl.imgSheet(wb,'Bills','BILLS — '+periodName(),items);
+  dlBlob(new Blob([await wb.xlsx.writeBuffer()],{type:XLS_T}),'Daily_Expenses_'+month+'.xlsx'); say('✓ Excel downloaded.',true,'nsoMsg3'); logActivity('download_file',19,'Daily Expenses Excel · '+month);
+}
 })();
 </script>
 
