@@ -1394,6 +1394,89 @@ textarea.ml-in{min-height:170px;resize:vertical;font-family:'DM Mono',monospace;
 .ev-exp label{font-size:11px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
 .ev-bill{display:flex;gap:8px;align-items:center}
 .ev-bill img{height:44px;border-radius:6px;border:1px solid var(--border);cursor:pointer}
+.ev-dl-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px dashed var(--border)}
+.ev-dl-t{flex:1;min-width:200px;font-size:13px}.ev-dl-t span{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.ev-dl-row .ev-btn{margin:0}
+
+/* ══ Professional look — Event Details (#panel17) and NSO Day Book (#panel19) only. Nothing outside these two screens is affected. ══ */
+#panel17 .ic,#panel19 .ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;pointer-events:none}
+#panel17 button>*,#panel19 button>*{pointer-events:none}
+#panel17 .section-head,#panel19 .section-head{gap:14px;align-items:center;padding-bottom:18px;margin-bottom:22px;border-bottom:1px solid var(--border)}
+#panel17 .section-head .dot,#panel19 .section-head .dot{display:none}
+.pro-hico{width:42px;height:42px;border-radius:11px;display:flex;align-items:center;justify-content:center;flex:none;background:rgba(110,142,243,.14);border:1px solid rgba(110,142,243,.3);color:#9DB2F7}
+.pro-hico svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#panel17 .section-head h2,#panel19 .section-head h2{background:none;-webkit-background-clip:border-box;background-clip:border-box;-webkit-text-fill-color:currentColor;color:var(--text);font-size:21px;font-weight:700;letter-spacing:-.01em}
+#panel17 .section-head p,#panel19 .section-head p{font-size:13.5px;line-height:1.55;color:var(--muted);margin-top:3px;max-width:780px}
+
+/* form fields */
+#panel17 .pc-label{font-size:12px;letter-spacing:.01em;text-transform:none;font-weight:600;color:#C6CEDC;margin-bottom:6px}
+#panel17 .pc-input,#panel19 .pc-input{background:var(--surface2);border:1px solid #394154;border-radius:9px;padding:9px 12px;min-height:40px;font-size:14px;color:var(--text);transition:border-color .15s,box-shadow .15s}
+#panel17 .pc-input:focus,#panel19 .pc-input:focus,#panel17 .ev-in:focus{border-color:var(--t1);box-shadow:0 0 0 3px rgba(110,142,243,.18)}
+#panel17 textarea.pc-input,#panel19 textarea.pc-input{min-height:68px;line-height:1.5;resize:vertical}
+#panel17 .pc-input::placeholder,#panel19 .pc-input::placeholder{color:#7D8799}
+
+/* buttons */
+#panel17 .ev-btn,#panel19 .pro-btn{display:inline-flex!important;align-items:center;justify-content:center;gap:8px;width:auto!important;min-height:40px;padding:9px 16px!important;margin:0 8px 8px 0;border-radius:10px!important;border:1px solid #3A4355!important;background:var(--surface2)!important;color:var(--text)!important;font-size:13.5px!important;font-weight:600!important;letter-spacing:0!important;line-height:1.2;cursor:pointer;box-shadow:none;transform:none;filter:none;transition:border-color .15s,background .15s}
+#panel17 .ev-btn:hover,#panel19 .pro-btn:hover{border-color:var(--t1)!important;background:#232B3A!important;box-shadow:none;transform:none;filter:none}
+#panel17 .ev-btn.pro-primary,#panel19 .pro-btn.primary{background:var(--t1)!important;border-color:var(--t1)!important;color:#fff!important}
+#panel17 .ev-btn.pro-primary:hover,#panel19 .pro-btn.primary:hover{background:#7F9BF5!important;border-color:#7F9BF5!important}
+#panel19 .pro-btn.sm{min-height:32px;padding:5px 11px!important;font-size:12.5px!important;border-radius:8px!important;margin:0}
+#panel19 .pro-btn.ghost{background:transparent!important;color:var(--muted)!important}
+#panel19 .pro-btn.danger{color:#F27676!important;border-color:rgba(242,118,118,.45)!important;background:transparent!important}
+#panel19 .pro-btn.danger:hover{background:rgba(242,118,118,.1)!important;border-color:#F27676!important}
+#panel17 .ev-btn.xls .ic,#panel19 .pro-btn.xls .ic{color:#4CC983}
+#panel17 .ev-btn.pdf .ic,#panel19 .pro-btn.pdf .ic{color:#F27676}
+#panel19 .pro-btn.wa .ic{color:#25D366}
+#panel17 .ev-actions{display:flex;flex-wrap:wrap;gap:0;margin:4px 0 6px}
+
+/* cards */
+#panel17 .setup-cards{gap:16px}
+#panel17 .setup-card{background:var(--surface);background-image:none;border:1px solid var(--border);border-radius:14px;padding:18px;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+#panel17 .setup-card-hdr{gap:12px;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+#panel17 .setup-card-hdr h3{font-size:14.5px;font-weight:700;letter-spacing:0}
+#panel17 .setup-num{background:rgba(110,142,243,.16)!important;color:#9DB2F7;border:1px solid rgba(110,142,243,.32);border-radius:8px;width:26px;height:26px;font-size:12px}
+#panel17 .pro-lead{font-size:13.5px;line-height:1.6;color:#C6CEDC;margin:0 0 12px}
+#panel17 .pro-help{margin:0 0 14px;border:1px solid var(--border);border-radius:10px;background:var(--surface2)}
+#panel17 .pro-help summary{display:flex;align-items:center;gap:9px;cursor:pointer;padding:9px 12px;font-size:13px;font-weight:600;color:#C6CEDC;list-style:none}
+#panel17 .pro-help summary::-webkit-details-marker{display:none}
+#panel17 .pro-help summary::before{content:'';width:6px;height:6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
+#panel17 .pro-help[open] summary::before{transform:rotate(45deg)}
+#panel17 .pro-help p{padding:0 12px 12px;margin:0;font-size:13px;line-height:1.65;color:var(--muted)}
+
+/* day tabs and summary tiles */
+#panel17 .ev-day{border:1px solid var(--border);background:var(--surface2);border-radius:10px;padding:8px 16px;font-size:13px;font-weight:600;color:#C6CEDC;margin:0 6px 8px 0}
+#panel17 .ev-day.on{background:var(--t1);border-color:var(--t1);color:#fff}
+#panel17 .ev-day span{color:inherit;opacity:.8;font-size:11.5px;font-weight:500}
+#panel17 #evCards{grid-template-columns:repeat(auto-fill,minmax(165px,1fr))!important;gap:12px!important}
+#panel17 #evCards .sc{text-align:left;padding:12px 14px;background:var(--surface);background-image:none;border:1px solid var(--border);border-left:3px solid var(--t1);border-radius:12px}
+#panel17 #evCards .sv{font-size:20px!important;font-weight:700;line-height:1.25}
+#panel17 #evCards .sl,#panel17 #evHistory .sl{font-size:11.5px;letter-spacing:.02em;text-transform:none;color:var(--muted);font-weight:600;margin-top:4px}
+
+/* item table */
+#panel17 .table-wrap{background:var(--surface);background-image:none;border:1px solid var(--border);border-radius:12px}
+#evTable{border-collapse:separate;border-spacing:0}
+#panel17 #evTable thead th{background:#1B212C;background-image:none;color:#C6CEDC;font-size:11.5px;font-weight:600;letter-spacing:.02em;text-transform:none;padding:11px 10px;border-bottom:1px solid var(--border)}
+#panel17 #evTable td{padding:6px 8px;font-size:13.5px;font-weight:500;border-bottom:1px solid rgba(46,54,69,.7)}
+#panel17 #evTable tbody tr:nth-child(even) td{background:rgba(255,255,255,.02)}
+#panel17 #evTable tfoot td{background:#1B212C!important;border-top:1px solid var(--border);border-bottom:0}
+#panel17 .ev-in{height:34px;background:var(--surface2);border:1px solid #394154;border-radius:8px;font-size:13.5px;transition:border-color .15s,box-shadow .15s}
+
+/* expenses, reports, notes, saved events */
+#panel17 .ev-exp{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px}
+#panel17 .ev-exp.bad{border-color:#F27676;box-shadow:0 0 0 1px #F27676}
+#panel17 .ev-exp label{font-size:12px;font-weight:600;letter-spacing:.01em;color:#C6CEDC}
+#panel17 .ev-dl-row{padding:12px 0;border-bottom:1px solid var(--border)}
+#panel17 .ev-dl-row:last-of-type{border-bottom:0}
+#panel17 .ev-dl-t b{font-size:14px;font-weight:700}
+#panel17 .ev-dl-t span{font-size:12.5px;line-height:1.5}
+#panel17 .results-title{font-size:16px;font-weight:700;margin:30px 0 12px}
+#panel17 #evHistory .sc{background:var(--surface);background-image:none;border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+#panel17 .note-strip{background:rgba(110,142,243,.07)!important;border:1px solid rgba(110,142,243,.25)!important;border-left:3px solid var(--t1)!important;border-radius:10px;font-size:13px;line-height:1.7;color:#C6CEDC}
+@media(max-width:700px){
+  #panel17 .ev-btn{width:100%!important}
+  #panel17 .ev-actions .ev-btn{width:auto!important;flex:1 1 140px}
+  #panel17 .ev-dl-row .ev-btn{width:auto!important;flex:1 1 120px}
+}
 </style>
 <div class="panel" id="panel18">
   <div class="section-head"><span class="dot" style="background:#3FB874"></span><div><h2>Staff Attendance</h2><p>Face + location check-in · hours worked</p></div></div>
@@ -1402,8 +1485,8 @@ textarea.ml-in{min-height:170px;resize:vertical;font-family:'DM Mono',monospace;
 </div>
 <div class="panel" id="panel17">
   <div class="section-head">
-    <span class="dot" style="background:#E8710A"></span>
-    <div><h2>Event Details</h2><p>Stock taken to an event → sample &amp; invoice day by day → closing balance carries to the next day → taken back to store on the last day, with Loss (negative) and Excess (positive) worked out for you</p></div>
+    <span class="pro-hico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></span>
+    <div><h2>Event Details</h2><p>Track the stock taken to an event, day-wise sampling and invoicing, and the final stock reconciliation — with loss and excess worked out automatically.</p></div>
   </div>
 
   <div class="setup-cards" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
@@ -1426,18 +1509,19 @@ textarea.ml-in{min-height:170px;resize:vertical;font-family:'DM Mono',monospace;
       <div class="setup-card-hdr"><div class="setup-num" style="background:#3FB874">2</div><h3>Selling prices</h3></div>
       <p style="font-size:12px;color:var(--muted);margin:0 0 10px;line-height:1.6">Upload your rate <strong>PDF or Excel</strong> — the selling price of every item is picked automatically by item name. Without a file, the saved Rate Manager prices are used.</p>
       <input type="file" id="evRateFile" accept=".pdf,.xlsx,.xls,.csv" style="display:none">
-      <button class="download-btn ev-btn" onclick="document.getElementById('evRateFile').click()" style="border:2px solid #3FB874;color:#3FB874">⬆ Upload price PDF / Excel</button>
+      <button class="download-btn ev-btn" onclick="document.getElementById('evRateFile').click()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>Upload price PDF / Excel</button>
       <div id="evRateStatus" style="font-family:'DM Mono',monospace;font-size:11.5px;line-height:1.6"></div>
     </div>
   </div>
 
   <div class="setup-card" style="margin:18px 0 6px;max-width:780px">
     <div class="setup-card-hdr"><div class="setup-num" style="background:#E8710A">3</div><h3>Upload the lists — image, PDF or Excel</h3></div>
-    <p style="font-size:12px;color:var(--muted);margin:0 0 10px;line-height:1.6">Upload <strong>Items taken</strong>, <strong>Items returned</strong> and <strong>Items invoiced</strong> (a photo, a PDF or an Excel file each). The balance is worked out for you. For the <strong>Invoice Analysis</strong> Excel you first tick the customers who were invoiced at the event (type “vija” to filter; each customer + invoice shows once), then the <strong>No.Of Packs</strong> of every <strong>Pack Unit</strong> is totalled into the <strong>Invoice</strong> column. Invoice and returned uploads only fill the rows you already have — they never add, move or rename a row. If one item is sold on 5 invoice lines, all 5 are added together into its one row. An item that is missing? Add it with <strong>+ Add item</strong> below.</p>
+    <p class="pro-lead">Upload the <strong>Items taken</strong>, <strong>Items returned</strong> and <strong>Items invoiced</strong> lists — a photo, a PDF or an Excel file for each. Balances are worked out automatically.</p>
+    <details class="pro-help"><summary>How the uploads are processed</summary><p>Upload <strong>Items taken</strong>, <strong>Items returned</strong> and <strong>Items invoiced</strong> (a photo, a PDF or an Excel file each). The balance is worked out for you. For the <strong>Invoice Analysis</strong> Excel you first tick the customers who were invoiced at the event (type “vija” to filter; each customer + invoice shows once), then the <strong>No.Of Packs</strong> of every <strong>Pack Unit</strong> is totalled into the <strong>Invoice</strong> column. Invoice and returned uploads only fill the rows you already have — they never add, move or rename a row. If one item is sold on 5 invoice lines, all 5 are added together into its one row. An item that is missing? Add it with <strong>+ Add item</strong> below.</p></details>
     <input type="file" id="evImpFile" accept=".xlsx,.xls,.csv,.pdf,image/*" style="display:none">
-    <button class="download-btn ev-btn" onclick="evImportPick('taken')" style="border:2px solid #5B7FE0;color:#5B7FE0">⬆ Upload items taken</button>
-    <button class="download-btn ev-btn" onclick="evImportPick('ret')" style="border:2px solid #74b9ff;color:#74b9ff">⬆ Upload items returned</button>
-    <button class="download-btn ev-btn" onclick="evImportPick('inv')" style="border:2px solid #3FB874;color:#3FB874">⬆ Upload items invoiced</button>
+    <button class="download-btn ev-btn" onclick="evImportPick('taken')"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>Upload items taken</button>
+    <button class="download-btn ev-btn" onclick="evImportPick('ret')"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>Upload items returned</button>
+    <button class="download-btn ev-btn" onclick="evImportPick('inv')"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>Upload items invoiced</button>
     <div style="margin:2px 0 8px;font-size:12px;color:var(--muted)">If a quantity is already filled in: <select id="evImpMode" class="pc-input" style="width:auto;display:inline-block;padding:4px 8px;font-size:12px"><option value="replace">Replace it</option><option value="add">Add on top of it</option></select></div>
     <div id="evImpMsg" style="font-family:'DM Mono',monospace;font-size:11.5px;line-height:1.6;min-height:16px"></div>
   </div>
@@ -1451,17 +1535,18 @@ textarea.ml-in{min-height:170px;resize:vertical;font-family:'DM Mono',monospace;
     <tfoot id="evFoot"></tfoot>
   </table></div></div>
   <div style="margin:10px 0 6px">
-    <button class="download-btn ev-btn" onclick="evAddRow()" style="border:2px solid #5B7FE0;color:#5B7FE0">+ Add item</button>
+    <button class="download-btn ev-btn" onclick="evAddRow()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add item</button>
     <span style="font-size:11.5px;color:var(--muted)">Use the <strong>＋</strong> at the end of a row to add an item right below that row.</span>
   </div>
   <datalist id="evItemList"></datalist>
 
   <div class="setup-card" id="evExpCard" style="margin:16px 0;max-width:980px">
-    <div class="setup-card-hdr"><div class="setup-num" style="background:#E15C5C">₹</div><h3>Expenses</h3></div>
-    <p style="font-size:12px;color:var(--muted);margin:0 0 10px;line-height:1.6">Porter charges for items <strong>taken from the outlet to the event location</strong> and <strong>returned to the outlet</strong>, travelling, miscellaneous and other expenses. For <strong>every</strong> expense attach the bill photo <em>or</em> choose <strong>No bill</strong> — one of the two is required. For <strong>Travelling</strong> write whom the amount was given to. These expenses go into the Excel (Expenses + Bills sheets) and are saved with the event.</p>
+    <div class="setup-card-hdr"><div class="setup-num">4</div><h3>Expenses</h3></div>
+    <p class="pro-lead">Record porter, travelling, miscellaneous and other expenses. Every expense needs a bill (photo or PDF) or the <strong>No bill</strong> option.</p>
+    <details class="pro-help"><summary>Expense rules and where they are reported</summary><p>Porter charges for items <strong>taken from the outlet to the event location</strong> and <strong>returned to the outlet</strong>, travelling, miscellaneous and other expenses. For <strong>every</strong> expense attach the bill (a <strong>photo or a PDF</strong>) <em>or</em> choose <strong>No bill</strong> — one of the two is required. For <strong>Travelling</strong> write whom the amount was given to. These expenses go into the <strong>Expense report</strong> (Excel or PDF, with the bill photos) and are saved with the event.</p></details>
     <div id="evExpList"></div>
-    <input type="file" id="evExpFile" accept="image/*" style="display:none">
-    <button class="download-btn ev-btn" onclick="evExpAdd()" style="border:2px solid #E15C5C;color:#E15C5C">+ Add expense</button>
+    <input type="file" id="evExpFile" accept="image/*,application/pdf" style="display:none">
+    <button class="download-btn ev-btn" onclick="evExpAdd()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add expense</button>
     <div id="evExpTotal" style="margin-top:10px;font-family:'DM Mono',monospace;font-size:12px;line-height:1.7"></div>
   </div>
 
@@ -1469,10 +1554,18 @@ textarea.ml-in{min-height:170px;resize:vertical;font-family:'DM Mono',monospace;
     <label class="pc-label">Remarks</label>
     <textarea id="evRemarks" rows="2" class="pc-input" style="resize:vertical"></textarea>
   </div>
-  <button class="download-btn ev-btn" onclick="evSave()" style="border:2px solid #5B7FE0;color:#5B7FE0">💾 Save event</button>
-  <button class="download-btn ev-btn" onclick="evDownload(false)" style="border:2px solid #3FB874;color:#3FB874">⬇ Excel</button>
-  <button class="download-btn ev-btn" onclick="evDownload(true)" style="border:2px solid #3FB874;color:#3FB874">⬇ Excel — with Other Outlet</button>
-  <button class="download-btn ev-btn" onclick="evNew()" style="border:2px solid var(--border);color:var(--muted)">New event</button>
+  <div class="ev-actions"><button class="download-btn ev-btn pro-primary" onclick="evSave()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg>Save event</button><button class="download-btn ev-btn" onclick="evNew()">New event</button></div>
+  <div class="setup-card" style="margin:14px 0 8px;max-width:780px">
+    <div class="setup-card-hdr"><div class="setup-num">5</div><h3>Download reports</h3></div>
+    <p style="font-size:12px;color:var(--muted);margin:0 0 6px;line-height:1.6">Three separate reports, laid out like your Schneider Electric sheets. Each one downloads as <strong>Excel</strong> or as <strong>PDF</strong>.</p>
+    <div class="ev-dl-row"><div class="ev-dl-t"><b>Sale report</b><span>Day-wise Sample &amp; Invoice with S.P and totals (plus a Total sheet for multi-day events)</span></div>
+      <button class="download-btn ev-btn xls" onclick="evSaleXlsx()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg>Excel</button><button class="download-btn ev-btn pdf" onclick="evSalePdf()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg>PDF</button></div>
+    <div class="ev-dl-row"><div class="ev-dl-t"><b>Inventory report</b><span>Total · Invoiced · Sampling · Closing Stock · Returned · Difference</span></div>
+      <button class="download-btn ev-btn xls" onclick="evInvXlsx()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg>Excel</button><button class="download-btn ev-btn pdf" onclick="evInvPdf()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg>PDF</button></div>
+    <div class="ev-dl-row"><div class="ev-dl-t"><b>Expense report</b><span>Every expense with its bill photo (PDF bills are shown as a photo too)</span></div>
+      <button class="download-btn ev-btn xls" onclick="evExpXlsx()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg>Excel</button><button class="download-btn ev-btn pdf" onclick="evExpPdf()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg>PDF</button></div>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:12px;color:var(--muted);cursor:pointer"><input type="checkbox" id="evOtherCols"> Sale report: also show the “From Other Outlet” columns</label>
+  </div>
   <div id="evMsg" style="margin-top:6px;font-family:'DM Mono',monospace;font-size:11.5px;min-height:16px"></div>
 
   <div class="results-title" style="margin-top:26px">Saved Events</div>
@@ -1482,38 +1575,127 @@ textarea.ml-in{min-height:170px;resize:vertical;font-family:'DM Mono',monospace;
 <!-- ══ PANEL 19 — NSO DAY BOOK + DAILY EXPENSES (Owner + Cluster Managers) ══ -->
 <div class="panel" id="panel19">
   <style>
-  .nso-sub{display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap}
-  .nso-sub button{background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:8px 14px;font-family:'DM Mono',monospace;font-size:12px;cursor:pointer;font-weight:700}
-  .nso-sub button.on{border-color:#8B5CF6;color:#8B5CF6;background:rgba(139,92,246,.12)}
-  .nso-v{border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:12px;background:var(--surface)}
-  .nso-vh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
-  .nso-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;align-items:end}
-  .nso-v label,.nso-bar label,.nso-l{font-size:11px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
-  .nso-l{margin-top:8px}
-  .nso-bar{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 10px}.nso-bar label{min-width:170px}
-  .nso-stat{font-family:'DM Mono',monospace;font-size:12px;line-height:1.7;margin:0 0 12px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface)}
-  .nso-fs{margin-top:10px}.nso-fh{font-weight:700;font-size:12px;margin-bottom:6px}
-  .nso-f{border:1px dashed var(--border);border-radius:8px;padding:8px;margin-bottom:6px}
-  .nso-sop{margin:12px 0;border:1px solid var(--border);border-radius:10px;padding:8px 12px;background:var(--surface2)}
-  .nso-sop>summary{cursor:pointer;font-weight:700;font-size:13px}
-  .nso-sh{font-family:'DM Mono',monospace;font-size:10.5px;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin:12px 0 2px}
-  .nso-sr{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px dashed var(--border);font-size:12.5px}
-  .nso-sr>span:first-child{flex:1;min-width:0}
-  .nso-tk{width:34px;height:30px;border-radius:7px;border:1.5px solid var(--border);background:var(--surface);color:var(--muted);font-weight:800;cursor:pointer;margin-left:4px;padding:0}
-  .nso-tk.on{background:var(--c);border-color:var(--c);color:#fff}
-  .nso-q{width:auto;max-width:100%;margin-left:6px;font-size:11.5px;padding:5px 8px}
-  .nso-th{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
-  .nso-ph{position:relative}.nso-ph img{height:64px;border-radius:6px;border:1px solid var(--border);cursor:pointer}
-  .nso-ph i{position:absolute;top:-6px;right:-6px;background:#E15C5C;color:#fff;border-radius:50%;width:18px;height:18px;font-style:normal;font-size:11px;text-align:center;line-height:18px;cursor:pointer}
-  .nso-bill{display:flex;gap:8px;align-items:center}.nso-bill img{height:44px;border-radius:6px;border:1px solid var(--border);cursor:pointer}
-  .nso-msg{margin-top:6px;font-family:'DM Mono',monospace;font-size:11.5px;min-height:16px;line-height:1.6}
-  .nso-note{font-size:12px;color:#D6923B;margin-bottom:8px}
+  /* ── NSO Day Book — professional layout (applies to this screen only) ── */
+  #panel19 label{display:flex;flex-direction:column;gap:6px;font-size:12.5px;font-weight:600;letter-spacing:.01em;text-transform:none;color:#C6CEDC}
+  #panel19 label small{font-weight:400;color:var(--muted);font-size:12px}
+  #panel19 .nso-tabs{display:inline-flex;gap:4px;padding:4px;margin:0 0 18px;max-width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:12px}
+  #panel19 .nso-tabs button{display:inline-flex;align-items:center;gap:8px;padding:9px 18px;border:0;border-radius:9px;background:transparent;color:var(--muted);font-size:13.5px;font-weight:600;cursor:pointer;transition:background .15s,color .15s}
+  #panel19 .nso-tabs button:hover{color:var(--text)}
+  #panel19 .nso-tabs button.on{background:var(--t1);color:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+  #panel19 .nso-toolbar{display:flex;gap:14px;flex-wrap:wrap;padding:14px 16px;margin:0 0 14px;background:var(--surface);border:1px solid var(--border);border-radius:12px}
+  #panel19 .nso-toolbar label{flex:1;min-width:190px;max-width:320px}
+  #panel19 .nso-note{margin:0 0 14px;padding:10px 14px;font-size:13px;line-height:1.5;color:#F0C27A;background:rgba(232,169,79,.09);border:1px solid rgba(232,169,79,.3);border-radius:10px}
+
+  /* summary tiles */
+  #panel19 .nso-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:0 0 16px}
+  #panel19 .nso-kpi{padding:12px 14px;background:var(--surface);border:1px solid var(--border);border-top:3px solid #3A4355;border-radius:12px;min-width:0}
+  #panel19 .nso-kpi span{display:block;font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--muted)}
+  #panel19 .nso-kpi b{display:block;margin-top:4px;font-size:22px;font-weight:700;line-height:1.2;word-break:break-word}
+  #panel19 .nso-kpi b small{font-size:14px;font-weight:600}
+  #panel19 .nso-kpi.who{border-top-color:var(--t1)}
+  #panel19 .nso-kpi.good{border-top-color:var(--success)} #panel19 .nso-kpi.good b{color:var(--success)}
+  #panel19 .nso-kpi.bad{border-top-color:var(--danger)} #panel19 .nso-kpi.bad b{color:var(--danger)}
+  #panel19 .nso-kpi.imp{border-top-color:var(--warning)} #panel19 .nso-kpi.imp b{color:var(--warning)}
+
+  /* visit / form cards */
+  #panel19 .nso-v{background:var(--surface);border:1px solid var(--border);border-radius:14px;margin:0 0 16px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+  #panel19 .nso-vh{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;background:var(--surface2);border-bottom:1px solid var(--border)}
+  #panel19 .nso-vt{display:flex;align-items:center;gap:12px;min-width:0}
+  #panel19 .nso-vtx{min-width:0}
+  #panel19 .nso-vn{display:flex;align-items:center;justify-content:center;flex:none;width:32px;height:32px;border-radius:9px;background:var(--t1);color:#fff;font-size:14px;font-weight:700}
+  #panel19 .nso-vtitle{font-size:15px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #panel19 .nso-vsub{font-size:12.5px;color:var(--muted);margin-top:1px}
+  #panel19 .nso-sec{padding:16px 18px;border-bottom:1px solid var(--border)}
+  #panel19 .nso-sec:last-child{border-bottom:0}
+  #panel19 .nso-sech{margin:0 0 12px;font-size:11.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+  #panel19 .nso-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:start}
+  #panel19 .nso-card{margin-top:14px;padding:16px 18px;background:var(--surface);border:1px solid var(--border);border-radius:14px}
+
+  /* observations: good things / bad things / improvement needed */
+  #panel19 .nso-obs{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;align-items:start}
+  #panel19 .nso-fs{padding:12px;background:rgba(255,255,255,.02);border:1px solid var(--border);border-top:3px solid var(--c);border-radius:12px}
+  #panel19 .nso-fs.good{--c:#4CC983;--cb:rgba(76,201,131,.15)}
+  #panel19 .nso-fs.bad{--c:#F27676;--cb:rgba(242,118,118,.15)}
+  #panel19 .nso-fs.imp{--c:#E8A94F;--cb:rgba(232,169,79,.15)}
+  #panel19 .nso-fh{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:14px;font-weight:700;color:var(--c)}
+  #panel19 .nso-fh em{margin-left:auto;min-width:24px;padding:2px 9px;border-radius:999px;background:var(--cb);color:var(--c);font-style:normal;font-size:12px;font-weight:700;text-align:center}
+  #panel19 .nso-empty-s{padding:2px 0 10px;font-size:13px;color:var(--muted)}
+  #panel19 .nso-f{padding:10px;margin-bottom:8px;background:var(--surface);border:1px solid var(--border);border-radius:10px}
+  #panel19 .nso-th{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
+  #panel19 .nso-ph{position:relative}
+  #panel19 .nso-ph img{display:block;height:60px;border-radius:7px;border:1px solid var(--border);cursor:pointer}
+  #panel19 .nso-ph i{position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;background:#F27676;color:#fff;font-style:normal;font-size:11px;line-height:18px;text-align:center;cursor:pointer}
+  #panel19 .nso-fa{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  #panel19 .nso-fa-lg{margin-top:16px}
+  #panel19 .nso-add{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px}
+  #panel19 .nso-q{flex:1;min-width:150px;max-width:100%;min-height:32px;padding:5px 10px;font-size:13px}
+
+  /* SOP checklist */
+  #panel19 .nso-sop{margin:0 0 14px;background:var(--surface2);border:1px solid var(--border);border-radius:12px}
+  #panel19 .nso-sop>summary{display:flex;align-items:center;gap:10px;padding:11px 14px;font-size:14px;font-weight:600;cursor:pointer;list-style:none}
+  #panel19 .nso-sop>summary::-webkit-details-marker{display:none}
+  #panel19 .nso-sop>summary::before{content:'';width:6px;height:6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .15s;color:var(--muted)}
+  #panel19 .nso-sop[open]>summary::before{transform:rotate(45deg)}
+  #panel19 .nso-sc{margin-left:auto;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--border);font-size:12px;font-weight:600;color:var(--muted)}
+  #panel19 .nso-sop-b{padding:0 14px 14px}
+  #panel19 .nso-sh{margin:16px 0 4px;font-size:11.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#9DB2F7}
+  #panel19 .nso-sr{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid rgba(46,54,69,.7);font-size:13.5px}
+  #panel19 .nso-sl{flex:1;min-width:0;line-height:1.45}
+  #panel19 .nso-ci{flex:1;min-width:0}
+  #panel19 .nso-seg{display:inline-flex;flex:none;border:1px solid #394154;border-radius:9px;overflow:hidden}
+  #panel19 .nso-tk{min-width:52px;height:32px;padding:0 10px;border:0;border-right:1px solid #394154;background:var(--surface);color:var(--muted);font-size:12px;font-weight:700;cursor:pointer}
+  #panel19 .nso-seg .nso-tk:last-child{border-right:0}
+  #panel19 .nso-tk.on{background:var(--c);color:#fff}
+  #panel19 .nso-tk:disabled{cursor:default;opacity:.85}
+  #panel19 .nso-x{min-width:32px;padding:0;border:1px solid #394154;border-radius:9px;color:#F27676}
+  #panel19 .nso-sop-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+
+  /* actions, messages, empty states */
+  #panel19 .pro-btn.nso-addv{width:100%!important;margin:0 0 14px;border-style:dashed!important;color:#9DB2F7!important}
+  #panel19 .nso-actions{display:flex;gap:14px 20px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-top:16px;padding:14px 16px;background:var(--surface);border:1px solid var(--border);border-radius:12px}
+  #panel19 .nso-ag{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  #panel19 .nso-ag .pro-btn{margin:0}
+  #panel19 .nso-agl{margin-right:4px;font-size:11.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+  #panel19 .nso-msg{min-height:18px;margin-top:12px;font-size:13px;line-height:1.5}
+  #panel19 .nso-msg:empty{display:none}
+  #panel19 .nso-empty{display:flex;flex-direction:column;align-items:center;gap:4px;padding:34px 18px;margin:0 0 14px;text-align:center;background:var(--surface);border:1px dashed #3A4355;border-radius:14px;color:var(--muted);font-size:13.5px}
+  #panel19 .nso-empty b{font-size:15px;color:var(--text)}
+  #panel19 .nso-empty-i{display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin-bottom:6px;border-radius:12px;background:rgba(110,142,243,.14);color:#9DB2F7}
+  #panel19 .nso-empty-i .ic{width:22px;height:22px}
+  #panel19 .nso-warn{color:var(--warning);font-weight:600}
+  #panel19 .nso-bill{display:flex;gap:10px;align-items:center}
+  #panel19 .nso-bill img{height:44px;border-radius:7px;border:1px solid var(--border);cursor:pointer}
+  #panel19 .nso-cats{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 16px}
+  #panel19 .nso-chip{display:inline-flex;gap:8px;align-items:center;padding:5px 12px;border-radius:999px;background:var(--surface);border:1px solid var(--border);font-size:12.5px;color:#C6CEDC}
+  #panel19 .nso-chip b{color:var(--text);font-weight:700}
+
+  /* expense table */
+  #panel19 .table-wrap{margin:0 0 14px;background:var(--surface);background-image:none;border:1px solid var(--border);border-radius:12px}
+  #panel19 .table-wrap thead th{background:#1B212C;background-image:none;color:#C6CEDC;font-size:11.5px;font-weight:600;letter-spacing:.02em;text-transform:none;padding:11px 12px;border-bottom:1px solid var(--border)}
+  #panel19 .table-wrap td{padding:10px 12px;font-size:13.5px;font-weight:500;border-bottom:1px solid rgba(46,54,69,.7)}
+  #panel19 .table-wrap tbody tr:last-child td{border-bottom:0}
+
+  @media(max-width:700px){
+    #panel19 .nso-sec,#panel19 .nso-vh{padding-left:14px;padding-right:14px}
+    #panel19 .nso-sr{flex-wrap:wrap}
+    #panel19 .nso-sl{flex-basis:100%}
+    #panel19 .nso-obs{grid-template-columns:1fr}
+    #panel19 .nso-tabs{display:flex}
+    #panel19 .nso-tabs button{flex:1;justify-content:center;padding:9px 10px}
+    #panel19 .nso-toolbar label{max-width:none}
+    #panel19 .nso-actions,#panel19 .nso-ag{width:100%}
+    #panel19 .nso-ag .pro-btn{flex:1 1 130px}
+    #panel19 .nso-agl{flex:0 0 100%;margin:0 0 2px}
+  }
   </style>
   <div class="section-head">
-    <span class="dot" style="background:#8B5CF6"></span>
-    <div><h2>NSO Day Book</h2><p>Outlet visits, what was good and bad (with photos) and daily expenses — share on WhatsApp, export PDF / Excel</p></div>
+    <span class="pro-hico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3V4z"/><path d="M9 8h6M9 12h6"/></svg></span>
+    <div><h2>NSO Day Book</h2><p>Record outlet visits, observations (good things, bad things, improvements needed) and daily expenses. Share on WhatsApp or export as PDF / Excel.</p></div>
   </div>
-  <div class="nso-sub" id="nsoSub"><button data-v="book" class="on">📒 Day Book</button><button data-v="exp">💰 Daily Expenses</button></div>
+  <div class="nso-tabs" id="nsoSub" role="tablist">
+    <button type="button" data-v="book" class="on"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3V4z"/><path d="M9 8h6M9 12h6"/></svg>Day Book</button>
+    <button type="button" data-v="exp"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/></svg>Daily Expenses</button>
+  </div>
   <input type="file" id="nsoFile" accept="image/*" multiple style="display:none">
   <input type="file" id="nsoBillFile" accept="image/*" style="display:none">
   <div id="nsoBook"></div>
@@ -9995,116 +10177,134 @@ function askPrev(){
     b.querySelector('#evPrevGo').onclick=()=>{const r=checked().map(c=>c.dataset.id);b.remove();res(r);};
   });
 }
-window.evDownload=async(withOther)=>{   // withOther=true → adds “From Other Outlet” + “Other Outlet Name” columns; otherwise the plain format
-  const s=snapshot(); if(!s.rows.length)return msg('Add at least one item first.',false);
-  if(typeof ExcelJS==='undefined')return msg('The Excel library has not loaded — check your internet connection and try again.',false);
-  {const ei=expIssues();if(ei.length){renderExp(true);return msg('Expenses need attention — '+ei.slice(0,3).join(' · ')+(ei.length>3?' …':''),false);}}
-  const prevIds=await askPrev(); if(prevIds===null)return;   // ask which previous events to add into the Total sheet
-  const nd=nDays(), runs=s.rows.map(r=>run(r));
-  // other-outlet columns only when some row has an other-outlet quantity or name; Returned/Diff only when something was returned
-  const useOther=withOther===true, useRet=s.rows.some(r=>r.ret>0);   // the Taken back / Loss / Excess columns appear when something was taken back
-  const wb=new ExcelJS.Workbook(); wb.creator='Bolas Stock Suite';
-  const BLK={style:'thin',color:{argb:'FF000000'}}, bd={top:BLK,left:BLK,bottom:BLK,right:BLK};
-  const fill=argb=>({type:'pattern',pattern:'solid',fgColor:{argb}});
-  const YEL='FFFFFF00', SKY='FF00B0F0', CREAM='FFFFF2CC';
-  const BAL_FMT='[Blue]+General;[Red]-General;0', BAL_VFMT='[Blue]+#,##0.##;[Red]-#,##0.##;0';   // Excel: plain signed numbers only (no tick mark)
-  const letter=n=>{let t='';while(n>0){const m=(n-1)%26;t=String.fromCharCode(65+m)+t;n=Math.floor((n-1)/26);}return t;};
-  const sheetName=k=>nd===1?'Event Details':'Day '+(k+1)+(dayDate(k)?' - '+dmy(dayDate(k)):'');
-  const layout=k=>{
-    const L=[{id:'name',h:'Products / SKUs',w:56,g:'t'}];
+// ══ DOWNLOADS — three separate reports (Sale · Inventory · Expense), each as Excel or PDF, laid out like the team's Schneider Electric sheets ══
+//   Sale report      : one sheet / page per day  [Products · Total (Day 2+: Opening Balance) · Sampling: Sample, S.P, Total · Invoice: Invoice, S.P, Total] + a “Total” sheet
+//   Inventory report : Products · Total · Invoiced · Sampling · Closing Stock · Returned · Difference  (+ list of the difference products, + “To Given To <outlet>” sheet)
+//   Expense report   : every expense with its bill photo
+(function(){
+const XL_MIME='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const BLK={style:'thin',color:{argb:'FF000000'}}, bd={top:BLK,left:BLK,bottom:BLK,right:BLK};
+const fill=argb=>({type:'pattern',pattern:'solid',fgColor:{argb}});
+const YEL='FFFFFF00', SKY='FF00B0F0', CREAM='FFFFF2CC';
+const letter=n=>{let t='';while(n>0){const m=(n-1)%26;t=String.fromCharCode(65+m)+t;n=Math.floor((n-1)/26);}return t;};
+const tag=()=>{const d=dateText($('evDate').value,$('evDateTo').value);return ($('evName').value||'Event').trim().replace(/[^\w\-]+/g,'_')+(d?'_'+d.replace(' to ','_to_'):'');};
+function saveBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);}
+const xlMissing=()=>{if(typeof ExcelJS!=='undefined')return false;msg('The Excel library has not loaded — check your internet connection and try again.',false);return true;};
+const guard=fn=>async()=>{try{await fn();}catch(e){msg((e&&e.message)||String(e),false);console.error(e);}};
+const money=n=>(Math.round(n*100)/100).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+// ── what every report needs ──
+function base(){
+  const nd=nDays(), evName=($('evName').value||'Event').trim().toUpperCase(), ob=($('evOutlet').value||'Outlet').trim();
+  const notes=[['Taken from outlet',$('evOutlet').value],['Event dates',nd>1||$('evDateTo').value?dmy($('evDate').value)+' to '+dmy($('evDateTo').value||$('evDate').value):dmy($('evDate').value)],
+    ['Location',$('evLoc').value],['Staff at event',$('evStaff').value],['Remarks',$('evRemarks').value]].filter(x=>String(x[1]||'').replace(/[\s-]|to/g,'').length);
+  return {nd,evName,ob,notes};
+}
+function ctx(){
+  const s=snapshot(); if(!s.rows.length){msg('Add at least one item first.',false);return null;}
+  return Object.assign(base(),{s,runs:s.rows.map(r=>run(r))});
+}
+const info=c=>c.notes.map(x=>x[0]+': '+x[1]).join('   |   ');
+const sheetNm=k=>'Day '+(k+1)+(dayDate(k)?' - '+dmy(dayDate(k)):'');
+
+// ══ SALE REPORT ══
+// columns of day k: Day 1 = Total (taken)  ·  Day 2+ = Opening Balance (+ Additional Stock and Total only when stock was added that day)
+function saleLays(c,useOther){
+  const {nd,runs}=c;
+  return Array.from({length:nd},(_,k)=>{
+    const hasAdd=k>0&&runs.some(rr=>rr[k].add>0), L=[{id:'name',h:'Products / SKUs',w:56,g:'t'}];
     if(k===0){
       if(useOther)L.push({id:'own',h:'Taken from Outlet',w:12,g:'t'},{id:'other',h:'From Other Outlet',w:12,g:'t'},{id:'from',h:'Other Outlet Name',w:32,g:'t'});
       L.push({id:'tot',h:'Total',w:11,g:'t'});
-    }else L.push({id:'open',h:'Opening Balance',w:12,g:'t'},{id:'add',h:'Additional Stock',w:12,g:'t'},{id:'tot',h:'Total',w:11,g:'t'});
+    }else{
+      L.push({id:'open',h:'Opening Balance',w:12,g:'t'});
+      if(hasAdd)L.push({id:'add',h:'Additional Stock',w:12,g:'t'},{id:'tot',h:'Total',w:11,g:'t'});
+    }
     L.push({id:'smp',h:'Sample',w:10,g:'s'},{id:'sp1',h:'S.P',w:10,g:'s'},{id:'sa',h:'Total',w:11,g:'s'},{id:'gap1',w:4,gap:1},
-           {id:'inv',h:'Invoice',w:10,g:'i'},{id:'sp2',h:'S.P',w:10,g:'i'},{id:'ia',h:'Total',w:11,g:'i'},{id:'gap2',w:4,gap:1},
-           {id:'close',h:'Closing Balance',w:13,g:'c'});
-    if(k===nd-1&&useRet)L.push({id:'ret',h:'Taken back to Store',w:13,g:'c'},{id:'diff',h:'Balance (− Loss / + Excess)',w:16,g:'c'},{id:'dv',h:'Balance Value (₹)',w:14,g:'c'});
-    const col={}; L.forEach((c,i)=>col[c.id]=letter(i+1)); return {L,col};
-  };
-  const lays=Array.from({length:nd},(_,k)=>layout(k)), names=Array.from({length:nd},(_,k)=>sheetName(k));
-  const evName=($('evName').value||'Event').trim().toUpperCase(), n0=3, nL=n0+s.rows.length-1, tr=nL+2;   // data rows n0..nL, one blank row, then TOTAL
-  const notes=[['Taken from outlet',$('evOutlet').value],['Event dates',nd>1||$('evDateTo').value?dmy($('evDate').value)+' to '+dmy($('evDateTo').value||$('evDate').value):dmy($('evDate').value)],
-    ['Location',$('evLoc').value],['Staff at event',$('evStaff').value],['Remarks',$('evRemarks').value]].filter(x=>String(x[1]||'').replace(/[\s-]|to/g,'').length);
+           {id:'inv',h:'Invoice',w:10,g:'i'},{id:'sp2',h:'S.P',w:10,g:'i'},{id:'ia',h:'Total',w:11,g:'i'});
+    const col={}; L.forEach((q,i)=>col[q.id]=letter(i+1)); return {L,col};
+  });
+}
+function saleVals(c,k,i){
+  const r=c.s.rows[i], x=c.runs[i][k], p=r.price||0;
+  return {name:r.name,own:r.own,other:r.other,from:r.from,open:x.open,add:x.add,tot:x.tot,smp:x.smp,sp1:p,sa:x.smp*p,inv:x.inv,sp2:p,ia:x.inv*p};
+}
+const SUM_IDS=['own','other','open','add','tot','smp','sa','inv','ia'];
+// “Total” sheet: every item added over all days (and over up to 3 previous saved events)
+function aggTotal(c,prevIds){
+  const agg=new Map(), evs=[], dT=dateText($('evDate').value,$('evDateTo').value);
+  const addEv=(label,rs)=>{evs.push(label);rs.forEach(r=>{
+    const ds=Array.isArray(r.d)&&r.d.length?r.d:[{add:0,smp:0,inv:r.inv||0}], pr=num(r.price), kk=String(r.name).trim().toLowerCase();
+    const taken=num(r.own)+num(r.other)+ds.reduce((a,q,k)=>a+(k?num(q.add):0),0), sm=ds.reduce((a,q)=>a+num(q.smp),0), iv=ds.reduce((a,q)=>a+num(q.inv),0);
+    let g=agg.get(kk); if(!g){g={name:String(r.name).trim(),taken:0,smp:0,inv:0,pr:0};agg.set(kk,g);}
+    g.taken+=taken;g.smp+=sm;g.inv+=iv; if(!g.pr&&pr)g.pr=pr;});};   // S.P = this event's selling price (else the latest previous one)
+  addEv(($('evName').value||'This event')+(dT?' ('+dT+')':''),c.s.rows);
+  prevIds.forEach(i=>{const x=hist[i]; if(x)addEv((x.eventName||'Event')+(dateText(x.eventDate,x.eventDateTo)?' ('+dateText(x.eventDate,x.eventDateTo)+')':''),x.rows||[]);});
+  return {list:[...agg.values()],evs};
+}
+
+async function saleXlsx(){
+  const c=ctx(); if(!c||xlMissing())return;
+  const prevIds=await askPrev(); if(prevIds===null)return;
+  const useOther=!!($('evOtherCols')&&$('evOtherCols').checked), {s,nd,runs,evName,notes}=c;
+  const lays=saleLays(c,useOther), names=Array.from({length:nd},(_,k)=>sheetNm(k));
+  const wb=new ExcelJS.Workbook(); wb.creator='Bolas Stock Suite';
+  const n0=3, nL=n0+s.rows.length-1, tr=nL+2;   // data rows n0..nL, one blank row, then TOTAL
+  // previous day's Closing Balance, as a live formula (= its stock − sample − invoice)
+  const stk=(kk,n)=>`'${names[kk]}'!${lays[kk].col.tot||lays[kk].col.open}${n}`;
+  const closeF=(kk,n)=>`${stk(kk,n)}-'${names[kk]}'!${lays[kk].col.smp}${n}-'${names[kk]}'!${lays[kk].col.inv}${n}`;
   for(let k=0;k<nd;k++){
-    const {L,col}=lays[k], ws=wb.addWorksheet(names[k]), date=dayDate(k), pv=k?lays[k-1]:null, ix=id=>L.findIndex(c=>c.id===id)+1;
-    // row 1 — group headings (title over the stock block, Sampling, Invoice, Closing)
+    const {L,col}=lays[k], ws=wb.addWorksheet(names[k]), date=dayDate(k);
+    // row 1 — group headings (event title over the stock block, Sampling, Invoice)
     const title=evName+(date?' '+dmy(date):'')+(nd>1?' (DAY '+(k+1)+')':'');
-    const heads={t:title,s:'Sampling',i:'Invoice',c:L.some(c=>c.id==='ret')?'Closing / Taken back':'Closing'};
-    ['t','s','i','c'].forEach(g=>{
-      const cs=L.map((c,i)=>c.g===g?i+1:0).filter(Boolean); if(!cs.length)return; const a=cs[0],b=cs[cs.length-1];
+    const heads={t:title,s:'Sampling',i:'Invoice'};
+    ['t','s','i'].forEach(g=>{
+      const cs=L.map((q,i)=>q.g===g?i+1:0).filter(Boolean); if(!cs.length)return; const a=cs[0],b=cs[cs.length-1];
       if(b>a)ws.mergeCells(1,a,1,b);
-      for(let j=a;j<=b;j++){const c=ws.getCell(1,j);c.fill=fill(g==='t'?YEL:CREAM);c.border=bd;}
+      for(let j=a;j<=b;j++){const q=ws.getCell(1,j);q.fill=fill(g==='t'?YEL:CREAM);q.border=bd;}
       const m=ws.getCell(1,a); m.value=heads[g]; m.font=g==='t'?{bold:true,size:16,color:{argb:'FF000000'}}:{bold:true,size:12,color:{argb:'FF000000'}}; m.alignment={horizontal:'center',vertical:'middle',wrapText:true};
     });
     // row 2 — column headings
-    const H=ws.getRow(2); L.forEach((c,j)=>{if(c.gap)return;const x=H.getCell(j+1);x.value=c.h;x.font={bold:true,size:12,color:{argb:'FF000000'}};x.fill=fill(SKY);x.border=bd;x.alignment={horizontal:'center',vertical:'middle',wrapText:true};});
+    const H=ws.getRow(2); L.forEach((q,j)=>{if(q.gap)return;const x=H.getCell(j+1);x.value=q.h;x.font={bold:true,size:12,color:{argb:'FF000000'}};x.fill=fill(SKY);x.border=bd;x.alignment={horizontal:'center',vertical:'middle',wrapText:true};});
     // item rows
     s.rows.forEach((r,i)=>{
-      const n=n0+i, x=runs[i][k], c=id=>col[id]+n, p=r.price||0, v={};
+      const n=n0+i, x=runs[i][k], c1=id=>col[id]+n, p=r.price||0, v={};
       v.name=r.name; v.own=r.own||0; v.other=r.other||null; v.from=r.from||null;
-      v.open=pv?{formula:`'${names[k-1]}'!${pv.col.close}${n}`,result:x.open}:null;
+      v.open=k?{formula:closeF(k-1,n),result:x.open}:null;
       v.add=x.add||null;
-      v.tot=k===0?(useOther?{formula:`${c('own')}+${c('other')}`,result:x.tot}:x.tot):{formula:`${c('open')}+${c('add')}`,result:x.tot};
-      v.smp=x.smp||null; v.sp1=r.price||null; v.sa={formula:`${c('smp')}*N(${c('sp1')})`,result:x.smp*p};
-      v.inv=x.inv||null; v.sp2={formula:`IF(${c('sp1')}="","",${c('sp1')})`,result:r.price||''}; v.ia={formula:`${c('inv')}*N(${c('sp2')})`,result:x.inv*p};
-      v.close={formula:`${c('tot')}-${c('smp')}-${c('inv')}`,result:x.close};
-      v.ret=r.ret||null; v.diff={formula:`N(${c('ret')})-${c('close')}`,result:r.ret-x.close}; v.dv={formula:`${c('diff')}*N(${c('sp1')})`,result:(r.ret-x.close)*p};
+      v.tot=k===0?(useOther?{formula:`${c1('own')}+${c1('other')}`,result:x.tot}:x.tot):(col.add?{formula:`${c1('open')}+${c1('add')}`,result:x.tot}:x.tot);
+      v.smp=x.smp||null; v.sp1=r.price||null; v.sa={formula:`${c1('smp')}*N(${c1('sp1')})`,result:x.smp*p};
+      v.inv=x.inv||null; v.sp2={formula:`IF(${c1('sp1')}="","",${c1('sp1')})`,result:r.price||''}; v.ia={formula:`${c1('inv')}*N(${c1('sp2')})`,result:x.inv*p};
       const row=ws.getRow(n);
-      L.forEach((cc,j)=>{
-        if(cc.gap)return; const cell=row.getCell(j+1); cell.value=v[cc.id]===undefined?null:v[cc.id]; cell.border=bd;
-        if(cc.id==='name'){cell.font={bold:true};cell.alignment={vertical:'middle'};}
-        else if(['sp1','sp2','sa','ia','dv'].includes(cc.id)){cell.alignment={horizontal:'right',vertical:'middle'};}
+      L.forEach((q,j)=>{
+        if(q.gap)return; const cell=row.getCell(j+1); cell.value=v[q.id]===undefined?null:v[q.id]; cell.border=bd;
+        if(q.id==='name'){cell.font={bold:true};cell.alignment={vertical:'middle'};}
+        else if(['sp1','sp2','sa','ia'].includes(q.id)){cell.alignment={horizontal:'right',vertical:'middle'};}
         else{cell.font={bold:true};cell.alignment={horizontal:'center',vertical:'middle'};}
-        if(cc.id==='close')cell.numFmt='General;[Red]-General;General';
-        if(cc.id==='diff')cell.numFmt=BAL_FMT;
-        if(cc.id==='dv')cell.numFmt=BAL_VFMT;
       });
     });
     // TOTAL row (S.P columns are prices, so they are not summed)
-    const agg={own:0,other:0,open:0,add:0,tot:0,smp:0,sa:0,inv:0,ia:0,close:0,ret:0,diff:0,dv:0};
-    s.rows.forEach((r,i)=>{const x=runs[i][k],p=r.price||0;agg.own+=r.own;agg.other+=r.other;agg.open+=x.open;agg.add+=x.add;agg.tot+=x.tot;agg.smp+=x.smp;agg.sa+=x.smp*p;agg.inv+=x.inv;agg.ia+=x.inv*p;agg.close+=x.close;agg.ret+=r.ret;agg.diff+=r.ret-x.close;agg.dv+=(r.ret-x.close)*p;});
+    const agg={}; SUM_IDS.forEach(id=>agg[id]=0);
+    s.rows.forEach((r,i)=>{const v=saleVals(c,k,i); SUM_IDS.forEach(id=>agg[id]+=(+v[id]||0));});
     const T=ws.getRow(tr);
-    L.forEach((cc,j)=>{
-      if(cc.gap)return; const cell=T.getCell(j+1);
-      if(cc.id==='name')cell.value='TOTAL'; else if(cc.id in agg)cell.value={formula:`SUM(${col[cc.id]}${n0}:${col[cc.id]}${nL})`,result:agg[cc.id]};
+    L.forEach((q,j)=>{
+      if(q.gap)return; const cell=T.getCell(j+1);
+      if(q.id==='name')cell.value='TOTAL'; else if(q.id in agg)cell.value={formula:`SUM(${col[q.id]}${n0}:${col[q.id]}${nL})`,result:agg[q.id]};
       cell.font={bold:true,size:12}; cell.fill=fill(CREAM); cell.alignment={horizontal:'center',vertical:'middle'};
       cell.border={top:{style:'medium',color:{argb:'FF000000'}},left:BLK,bottom:{style:'medium',color:{argb:'FF000000'}},right:BLK};
-      if(cc.id==='diff')cell.numFmt=BAL_FMT; if(cc.id==='dv')cell.numFmt=BAL_VFMT; if(cc.id==='close')cell.numFmt='General;[Red]-General;General';
     });
-    // last day: separate LOSS and EXCESS totals under TOTAL (negative balance = loss, positive balance = excess)
-    const extra=(k===nd-1&&L.some(c=>c.id==='diff'))?2:0;
-    if(extra){
-      const rngD=`${col.diff}${n0}:${col.diff}${nL}`, rngV=`${col.dv}${n0}:${col.dv}${nL}`; let lq=0,lv=0,eq=0,ev=0;
-      s.rows.forEach((r,i)=>{const d=r.ret-runs[i][k].close,pr=r.price||0; if(d<0){lq+=d;lv+=d*pr;}else if(d>0){eq+=d;ev+=d*pr;}});
-      [['LOSS (negative balance)','<0',lq,lv,'FFC0392B'],['EXCESS (positive balance)','>0',eq,ev,'FF1F5FBF']].forEach((z,j)=>{
-        const rw=ws.getRow(tr+1+j);
-        L.forEach((cc,jj)=>{ if(cc.gap)return; const cell=rw.getCell(jj+1); cell.fill=fill(CREAM); cell.border=bd; cell.font={bold:true,size:12,color:{argb:z[4]}}; cell.alignment={horizontal:jj?'center':'left',vertical:'middle'}; });
-        rw.getCell(1).value=z[0];
-        const cd=rw.getCell(ix('diff')); cd.value={formula:`SUMIF(${rngD},"${z[1]}")`,result:z[2]}; cd.numFmt=BAL_FMT;
-        const cv=rw.getCell(ix('dv')); cv.value={formula:`SUMIF(${rngV},"${z[1]}")`,result:z[3]}; cv.numFmt=BAL_VFMT;
-      });
-    }
     // event details underneath, so the top of the sheet stays exactly like the team's format
-    notes.forEach((x,j)=>{const c=ws.getCell(tr+2+extra+j,1);c.value=x[0]+': '+x[1];c.font={italic:true,color:{argb:'FF555555'}};});
-    L.forEach((c,j)=>ws.getColumn(j+1).width=c.w);
+    notes.forEach((x,j)=>{const q=ws.getCell(tr+2+j,1);q.value=x[0]+': '+x[1];q.font={italic:true,color:{argb:'FF555555'}};});
+    L.forEach((q,j)=>ws.getColumn(j+1).width=q.w);
     ws.getRow(1).height=30; ws.getRow(2).height=34;
     ws.views=[{state:'frozen',xSplit:1,ySplit:2}];
     ws.pageSetup={orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0};
   }
-  // ── Total sheet — same layout as the manual sheet: Total | Sampling (Sample, S.P, Total) | Invoice (Invoice, S.P, Total) ──
+  // ── Total sheet — Total | Sampling (Sample, S.P, Total) | Invoice (Invoice, S.P, Total) ──
   if(nd>1||prevIds.length){
-    const agg=new Map(), evs=[]; const dT=dateText($('evDate').value,$('evDateTo').value);
-    const addEv=(label,rs)=>{evs.push(label);rs.forEach(r=>{
-      const ds=Array.isArray(r.d)&&r.d.length?r.d:[{add:0,smp:0,inv:r.inv||0}], pr=num(r.price), key=String(r.name).trim().toLowerCase();
-      const taken=num(r.own)+num(r.other)+ds.reduce((a,q,k)=>a+(k?num(q.add):0),0), sm=ds.reduce((a,q)=>a+num(q.smp),0), iv=ds.reduce((a,q)=>a+num(q.inv),0);
-      let g=agg.get(key); if(!g){g={name:String(r.name).trim(),taken:0,smp:0,inv:0,pr:0};agg.set(key,g);}
-      g.taken+=taken;g.smp+=sm;g.inv+=iv; if(!g.pr&&pr)g.pr=pr;});};   // S.P = this event's selling price (else the latest previous one)
-    addEv(($('evName').value||'This event')+(dT?' ('+dT+')':''),s.rows);
-    prevIds.forEach(i=>{const x=hist[i]; if(x)addEv((x.eventName||'Event')+(dateText(x.eventDate,x.eventDateTo)?' ('+dateText(x.eventDate,x.eventDateTo)+')':''),x.rows||[]);});
-    const list=[...agg.values()], ws=wb.addWorksheet('Total');
+    const {list,evs}=aggTotal(c,prevIds), ws=wb.addWorksheet('Total');
     [56,10,10,10,12,3,10,10,12].forEach((w,j)=>{ws.getColumn(j+1).width=w;});
-    const put=(r,c,v,o)=>{o=o||{};const x=ws.getCell(r,c);x.value=v;if(!o.nb)x.border=bd;if(o.fill)x.fill=fill(o.fill);x.font={bold:!!o.b,size:11};x.alignment={horizontal:o.h||'right',vertical:'middle'};return x;};
+    const put=(r,cc,v,o)=>{o=o||{};const x=ws.getCell(r,cc);x.value=v;if(!o.nb)x.border=bd;if(o.fill)x.fill=fill(o.fill);x.font={bold:!!o.b,size:11};x.alignment={horizontal:o.h||'right',vertical:'middle'};return x;};
     put(1,1,($('evName').value||'Event')+(prevIds.length?' + '+prevIds.length+' previous':''),{fill:YEL,b:1,h:'center'}); put(1,2,null,{fill:YEL}); ws.mergeCells(1,1,1,2);
     put(1,3,'Sampling',{fill:CREAM,b:1,h:'center'}); put(1,4,null,{fill:CREAM}); put(1,5,null,{fill:CREAM}); ws.mergeCells(1,3,1,5);
     put(1,7,'Invoice',{fill:CREAM,b:1,h:'center'}); put(1,8,null,{fill:CREAM}); put(1,9,null,{fill:CREAM}); ws.mergeCells(1,7,1,9);
@@ -10114,74 +10314,266 @@ window.evDownload=async(withOther)=>{   // withOther=true → adds “From Other
       put(r,1,g.name,{h:'left'}); put(r,2,g.taken,{b:1}); put(r,3,g.smp||null); put(r,4,g.pr); put(r,5,{formula:`C${r}*D${r}`,result:g.smp*g.pr});
       put(r,7,g.inv||null); put(r,8,g.pr); put(r,9,{formula:`G${r}*H${r}`,result:g.inv*g.pr});
       T.q+=g.taken;T.sm+=g.smp;T.p+=g.pr;T.sa+=g.smp*g.pr;T.iv+=g.inv;T.ia+=g.inv*g.pr; r++;});
-    const last=r-1, tr=r;
-    put(tr,1,'TOTAL',{fill:CREAM,b:1,h:'center'});
-    [[2,T.q],[3,T.sm],[4,T.p],[5,T.sa],[7,T.iv],[8,T.p],[9,T.ia]].forEach(([c,v])=>{const L=letter(c);put(tr,c,{formula:`SUM(${L}${first}:${L}${last})`,result:v},{fill:CREAM,b:1});});
-    evs.forEach((t,i)=>{const c=ws.getCell(tr+2+i,1);c.value=(i?'Previous: ':'Includes: ')+t;c.font={size:10,italic:true};});
+    const last=r-1, trr=r;
+    put(trr,1,'TOTAL',{fill:CREAM,b:1,h:'center'});
+    [[2,T.q],[3,T.sm],[5,T.sa],[7,T.iv],[9,T.ia]].forEach(([cc,v])=>{const Lt=letter(cc);put(trr,cc,{formula:`SUM(${Lt}${first}:${Lt}${last})`,result:v},{fill:CREAM,b:1});});
+    evs.forEach((t,i)=>{const q=ws.getCell(trr+2+i,1);q.value=(i?'Previous: ':'Includes: ')+t;q.font={size:10,italic:true};});
     ws.views=[{state:'frozen',ySplit:2}];
   }
-  // ── Inventory report — same layout as the team's “Inventory Detailes” sheet ──
-  const ob=($('evOutlet').value||'Outlet').trim();
-  {
-    const ws=wb.addWorksheet('Inventory Detailes'), n0=3, nL=n0+s.rows.length-1, ntot=i=>runs[i][0].tot+runs[i].reduce((a,x,k)=>a+(k?x.add:0),0);
-    [49,12,12,12,15,22,18].forEach((w,j)=>ws.getColumn(j+1).width=w);
-    ws.mergeCells(1,1,1,7); for(let j=1;j<=7;j++){const c=ws.getCell(1,j);c.fill=fill(YEL);c.border=bd;}
-    const t1=ws.getCell(1,1); t1.value=evName; t1.font={bold:true,size:14}; t1.alignment={horizontal:'center',vertical:'middle'};
-    ['Products / SKUs','Total','Invoiced','Sampling','Closing Stock','Returned To '+ob,'Difference'].forEach((h,j)=>{const c=ws.getCell(2,j+1);c.value=h;c.font={bold:true,size:11};c.fill=fill(SKY);c.border=bd;c.alignment={horizontal:'center',vertical:'middle',wrapText:true};});
-    const ag=[0,0,0,0,0,0];
-    s.rows.forEach((r,i)=>{
-      const n=n0+i, T=ntot(i), I=runs[i].reduce((a,x)=>a+x.inv,0), S=runs[i].reduce((a,x)=>a+x.smp,0), C=T-I-S;
-      [r.name,T,I||null,S||null,{formula:`B${n}-C${n}-D${n}`,result:C},r.ret||null,{formula:`E${n}-F${n}`,result:C-r.ret}].forEach((val,j)=>{const c=ws.getCell(n,j+1);c.value=val;c.border=bd;c.font={bold:j===0};c.alignment={horizontal:j?'center':'left',vertical:'middle'};});
-      ag[0]+=T;ag[1]+=I;ag[2]+=S;ag[3]+=C;ag[4]+=r.ret;ag[5]+=C-r.ret;
+  saveBlob(new Blob([await wb.xlsx.writeBuffer()],{type:XL_MIME}),'Sale_Report_'+tag()+'.xlsx');
+  logActivity('download_file',17,'Event Details · Sale report (Excel) · '+$('evName').value);
+  msg('✓ Sale report (Excel) downloaded.',true);
+}
+
+async function salePdf(){
+  const c=ctx(); if(!c)return;
+  const prevIds=await askPrev(); if(prevIds===null)return;
+  msg('Preparing the PDF …',true);
+  const J=await pdfLib(), P=mkPdf(J,true), useOther=!!($('evOtherCols')&&$('evOtherCols').checked), lays=saleLays(c,useOther), {s,nd,evName}=c;
+  const z=v=>v?fmt(v):'', pz=v=>v?fmt(v):'';
+  const disp={name:v=>v.name,own:v=>fmt(v.own),other:v=>z(v.other),from:v=>v.from||'',open:v=>fmt(v.open),add:v=>z(v.add),tot:v=>fmt(v.tot),smp:v=>z(v.smp),sp1:v=>pz(v.sp1),sa:v=>z(v.sa),inv:v=>z(v.inv),sp2:v=>pz(v.sp2),ia:v=>z(v.ia)};
+  P.title('SALE REPORT - '+evName,info(c));
+  for(let k=0;k<nd;k++){
+    if(k)P.newPage();
+    const L=lays[k].L, date=dayDate(k);
+    const cols=L.map(q=>q.gap?{gap:1,w:q.w}:{h:q.h,w:q.id==='name'?40:q.w,a:q.id==='name'?'l':(['sp1','sp2','sa','ia'].indexOf(q.id)>=0?'r':'c')});
+    const span=g=>{const ix=L.map((q,i)=>q.g===g?i:-1).filter(i=>i>=0);return ix.length?{a:ix[0],b:ix[ix.length-1]}:null;};
+    const groups=[['t',evName+(date?' '+dmy(date):'')+(nd>1?' (DAY '+(k+1)+')':''),[255,255,0]],['s','Sampling',[255,242,204]],['i','Invoice',[255,242,204]]]
+      .map(g=>{const sp=span(g[0]);return sp?{t:g[1],a:sp.a,b:sp.b,fill:g[2]}:null;}).filter(Boolean);
+    const vals=s.rows.map((r,i)=>saleVals(c,k,i)), sums={}; SUM_IDS.forEach(id=>sums[id]=vals.reduce((a,v)=>a+(+v[id]||0),0));
+    const rows=vals.map(v=>L.map(q=>q.gap?'':disp[q.id](v)));
+    rows.push({v:L.map(q=>q.id==='name'?'TOTAL':(SUM_IDS.indexOf(q.id)>=0?fmt(sums[q.id]):'')),b:1,fill:[255,242,204]});
+    P.table({cols,groups,rows});
+  }
+  if(nd>1||prevIds.length){
+    P.newPage();
+    const {list,evs}=aggTotal(c,prevIds);
+    const cols=[{h:'Products / SKUs',w:40,a:'l'},{h:'Total',w:10},{h:'Sample',w:10},{h:'S.P',w:10,a:'r'},{h:'Total',w:12,a:'r'},{gap:1,w:3},{h:'Invoice',w:10},{h:'S.P',w:10,a:'r'},{h:'Total',w:12,a:'r'}];
+    const groups=[{t:($('evName').value||'Event')+(prevIds.length?' + '+prevIds.length+' previous':''),a:0,b:1,fill:[255,255,0]},{t:'Sampling',a:2,b:4,fill:[255,242,204]},{t:'Invoice',a:6,b:8,fill:[255,242,204]}];
+    const T={q:0,sm:0,sa:0,iv:0,ia:0};
+    const rows=list.map(g=>{T.q+=g.taken;T.sm+=g.smp;T.sa+=g.smp*g.pr;T.iv+=g.inv;T.ia+=g.inv*g.pr;return [g.name,fmt(g.taken),z(g.smp),pz(g.pr),z(g.smp*g.pr),'',z(g.inv),pz(g.pr),z(g.inv*g.pr)];});
+    rows.push({v:['TOTAL',fmt(T.q),fmt(T.sm),'',fmt(T.sa),'',fmt(T.iv),'',fmt(T.ia)],b:1,fill:[255,242,204]});
+    P.table({cols,groups,rows});
+    evs.forEach((t,i)=>P.text((i?'Previous: ':'Includes: ')+t,{s:8}));
+  }
+  P.d.save('Sale_Report_'+tag()+'.pdf');
+  logActivity('download_file',17,'Event Details · Sale report (PDF) · '+$('evName').value);
+  msg('✓ Sale report (PDF) downloaded.',true);
+}
+
+// ══ INVENTORY REPORT ══
+function invData(c){
+  const {s,runs}=c;
+  const rows=s.rows.map((r,i)=>{
+    const T=runs[i][0].tot+runs[i].reduce((a,x,k)=>a+(k?x.add:0),0), I=runs[i].reduce((a,x)=>a+x.inv,0), S=runs[i].reduce((a,x)=>a+x.smp,0), C=T-I-S;
+    return {name:r.name,T,I,S,C,ret:r.ret,diff:C-r.ret,price:r.price||0};
+  });
+  const useRet=s.rows.some(r=>r.ret>0);
+  return {rows,diffRows:useRet?rows.filter(q=>q.diff>0):[],back:rows.filter(q=>q.ret>0)};
+}
+async function invXlsx(){
+  const c=ctx(); if(!c||xlMissing())return;
+  const {s,evName,ob,notes}=c, D=invData(c), wb=new ExcelJS.Workbook(); wb.creator='Bolas Stock Suite';
+  const ws=wb.addWorksheet('Inventory Detailes'), n0=3, nL=n0+s.rows.length-1;
+  [49,12,12,12,15,22,18].forEach((w,j)=>ws.getColumn(j+1).width=w);
+  ws.mergeCells(1,1,1,7); for(let j=1;j<=7;j++){const q=ws.getCell(1,j);q.fill=fill(YEL);q.border=bd;}
+  const t1=ws.getCell(1,1); t1.value=evName; t1.font={bold:true,size:14}; t1.alignment={horizontal:'center',vertical:'middle'};
+  ['Products / SKUs','Total','Invoiced','Sampling','Closing Stock','Returned To '+ob,'Difference'].forEach((h,j)=>{const q=ws.getCell(2,j+1);q.value=h;q.font={bold:true,size:11};q.fill=fill(SKY);q.border=bd;q.alignment={horizontal:'center',vertical:'middle',wrapText:true};});
+  const ag=[0,0,0,0,0,0];
+  D.rows.forEach((q,i)=>{
+    const n=n0+i;
+    [q.name,q.T,q.I||null,q.S||null,{formula:`B${n}-C${n}-D${n}`,result:q.C},q.ret||null,{formula:`E${n}-F${n}`,result:q.diff}].forEach((val,j)=>{const cc=ws.getCell(n,j+1);cc.value=val;cc.border=bd;cc.font={bold:j===0};cc.alignment={horizontal:j?'center':'left',vertical:'middle'};});
+    ag[0]+=q.T;ag[1]+=q.I;ag[2]+=q.S;ag[3]+=q.C;ag[4]+=q.ret;ag[5]+=q.diff;
+  });
+  const tr2=nL+2; ws.getCell(tr2,1).value='TOTAL';
+  [2,3,4,5,6,7].forEach((j,k)=>{const Lt=letter(j);ws.getCell(tr2,j).value={formula:`SUM(${Lt}${n0}:${Lt}${nL})`,result:ag[k]};});
+  for(let j=1;j<=7;j++){const q=ws.getCell(tr2,j);q.fill=fill(CREAM);q.border=bd;q.font={bold:true,size:12};q.alignment={horizontal:j>1?'center':'left'};}
+  ws.getRow(2).height=34; ws.views=[{state:'frozen',ySplit:2}];
+  let rr=tr2+2;
+  // the stock that did not come back (Closing Stock − Returned > 0), with its S.P — like the list under the table in the team's sheet
+  if(D.diffRows.length){
+    const h=ws.getCell(rr,1); h.value='The Difference Products (closing stock not returned to '+ob+') — Qty · S.P'; h.font={bold:true}; rr++;
+    const d0=rr;
+    D.diffRows.forEach(q=>{[q.name,q.diff,q.price||null].forEach((val,j)=>{const cc=ws.getCell(rr,j+1);cc.value=val;cc.border=bd;cc.alignment={horizontal:j?'center':'left',vertical:'middle'};});rr++;});
+    const d1=rr-1;
+    ws.getCell(rr,1).value='Total value of the difference products (Qty × S.P)';
+    ws.getCell(rr,3).value={formula:`SUMPRODUCT(B${d0}:B${d1},C${d0}:C${d1})`,result:D.diffRows.reduce((a,q)=>a+q.diff*q.price,0)};
+    for(let j=1;j<=3;j++){const q=ws.getCell(rr,j);q.fill=fill(CREAM);q.border=bd;q.font={bold:true};q.alignment={horizontal:j>1?'center':'left'};}
+    rr+=2;
+  }
+  notes.forEach((x,j)=>{const q=ws.getCell(rr+j,1);q.value=x[0]+': '+x[1];q.font={italic:true,color:{argb:'FF555555'}};});
+  const dn=ws.getCell(rr+notes.length,1); dn.value='Difference = Closing Stock − Returned (a positive number is stock that did not come back).'; dn.font={italic:true,color:{argb:'FF555555'}};
+  // second sheet — what was given back to the outlet (same as “To Given To …”)
+  if(D.back.length){
+    const w2=wb.addWorksheet(('To Given To '+ob).replace(/[\[\]:*?\/\\]/g,' ').trim().slice(0,31)); w2.getColumn(1).width=52; w2.getColumn(2).width=14;
+    ['Products / SKUs','qty '+ob].forEach((h,j)=>{const q=w2.getCell(1,j+1);q.value=h;q.font={bold:true,size:12};q.fill=fill(SKY);q.border=bd;q.alignment={horizontal:'center',vertical:'middle'};});
+    D.back.forEach((q,i)=>{const a=w2.getCell(i+2,1),b=w2.getCell(i+2,2);a.value=q.name;a.font={bold:true};a.border=bd;b.value=q.ret;b.font={bold:true};b.border=bd;b.alignment={horizontal:'center'};});
+  }
+  saveBlob(new Blob([await wb.xlsx.writeBuffer()],{type:XL_MIME}),'Inventory_Report_'+tag()+'.xlsx');
+  logActivity('download_file',17,'Event Details · Inventory report (Excel) · '+$('evName').value);
+  msg('✓ Inventory report (Excel) downloaded.',true);
+}
+async function invPdf(){
+  const c=ctx(); if(!c)return;
+  msg('Preparing the PDF …',true);
+  const {evName,ob}=c, D=invData(c), J=await pdfLib(), P=mkPdf(J,false), z=v=>v?fmt(v):'';
+  P.title('INVENTORY REPORT - '+evName,info(c));
+  const tot={T:0,I:0,S:0,C:0,ret:0,diff:0};
+  const rows=D.rows.map(q=>{Object.keys(tot).forEach(k=>tot[k]+=q[k]);return {v:[q.name,fmt(q.T),z(q.I),z(q.S),fmt(q.C),z(q.ret),q.diff===0?'0':fmt(q.diff)],reds:q.diff<0?[6]:null};});
+  rows.push({v:['TOTAL',fmt(tot.T),fmt(tot.I),fmt(tot.S),fmt(tot.C),fmt(tot.ret),fmt(tot.diff)],b:1,fill:[255,242,204]});
+  P.table({cols:[{h:'Products / SKUs',w:56,a:'l'},{h:'Total',w:11},{h:'Invoiced',w:12},{h:'Sampling',w:12},{h:'Closing Stock',w:13},{h:'Returned To '+ob,w:18},{h:'Difference',w:13}],
+    groups:[{t:evName,a:0,b:6,fill:[255,255,0]}],rows});
+  if(D.diffRows.length){
+    P.bar('The Difference Products (closing stock not returned to '+ob+')',[255,242,204]);
+    const dr=D.diffRows.map(q=>[q.name,fmt(q.diff),q.price?fmt(q.price):'']);
+    dr.push({v:['Total value of the difference products (Qty x S.P)','',fmt(D.diffRows.reduce((a,q)=>a+q.diff*q.price,0))],b:1,fill:[255,242,204]});
+    P.table({cols:[{h:'Products / SKUs',w:60,a:'l'},{h:'Qty',w:12},{h:'S.P',w:14,a:'r'}],rows:dr});
+  }
+  if(D.back.length){
+    P.bar('Given back to '+ob);
+    P.table({cols:[{h:'Products / SKUs',w:60,a:'l'},{h:'qty '+ob,w:20}],rows:D.back.map(q=>[q.name,fmt(q.ret)])});
+  }
+  P.text('Difference = Closing Stock - Returned (a positive number is stock that did not come back).',{s:8,c:[90,90,90]});
+  P.d.save('Inventory_Report_'+tag()+'.pdf');
+  logActivity('download_file',17,'Event Details · Inventory report (PDF) · '+$('evName').value);
+  msg('✓ Inventory report (PDF) downloaded.',true);
+}
+
+// ══ EXPENSE REPORT (each bill photo is shown beside its expense) ══
+function expCheck(){
+  const ei=expIssues(); if(ei.length){renderExp(true);msg('Expenses need attention — '+ei.slice(0,3).join(' · ')+(ei.length>3?' …':''),false);return null;}
+  const exl=cleanExp(); if(!exl.length){msg('Add at least one expense first.',false);return null;}
+  return exl;
+}
+const sumA=a=>a.reduce((t,x)=>t+x.amt,0);
+const billCap=(x,i,exl)=>'Expense '+(i+1)+' · '+(x.date?dmy(x.date)+' · ':'')+x.reason+(x.to?' · Given to '+x.to:'')+' · Rs '+x.amt;
+async function expXlsx(){
+  if(xlMissing())return; const exl=expCheck(); if(!exl)return;
+  msg('Preparing the Excel with the bill photos …',true);
+  const {evName}=base(), wb=new ExcelJS.Workbook(); wb.creator='Bolas Stock Suite';
+  const ws=wb.addWorksheet('Expenses'), n0=3, nL=n0+exl.length-1;
+  [7,12,44,24,36,15,28].forEach((w,j)=>ws.getColumn(j+1).width=w);
+  ws.mergeCells(1,1,1,7); for(let j=1;j<=7;j++){const q=ws.getCell(1,j);q.fill=fill(YEL);q.border=bd;}
+  const t1=ws.getCell(1,1); t1.value=evName+' — EXPENSES'; t1.font={bold:true,size:14}; t1.alignment={horizontal:'center',vertical:'middle'};
+  ['S.No','Date','Reason','Given To','Details','Amount (₹)','Bill'].forEach((h,j)=>{const q=ws.getCell(2,j+1);q.value=h;q.font={bold:true,size:11};q.fill=fill(SKY);q.border=bd;q.alignment={horizontal:'center',vertical:'middle',wrapText:true};});
+  const pics=await Promise.all(exl.map(x=>x.mode==='bill'&&x.bid&&window.BolasImg?BolasImg.get(x.bid):''));
+  for(let i=0;i<exl.length;i++){
+    const x=exl[i], n=n0+i;
+    [i+1,x.date?dmy(x.date):'',x.reason,x.to,x.det,x.amt,x.mode==='bill'?(pics[i]?'':'Bill attached (photo not available)'):'NO BILL'+(x.nb?' — '+x.nb:'')].forEach((val,j)=>{
+      const q=ws.getCell(n,j+1);q.value=val===''?null:val;q.border=bd;q.alignment={horizontal:j===5?'right':(j<2?'center':'left'),vertical:'middle',wrapText:true};
+      if(j===5)q.numFmt='#,##0.00'; if(j===6&&x.mode!=='bill')q.font={bold:true,color:{argb:'FFC0392B'}};
     });
-    const tr2=nL+2; ws.getCell(tr2,1).value='TOTAL';
-    [2,3,4,5,6,7].forEach((j,k)=>{const L=letter(j);ws.getCell(tr2,j).value={formula:`SUM(${L}${n0}:${L}${nL})`,result:ag[k]};});
-    for(let j=1;j<=7;j++){const c=ws.getCell(tr2,j);c.fill=fill(CREAM);c.border=bd;c.font={bold:true,size:12};c.alignment={horizontal:j>1?'center':'left'};}
-    ws.getRow(2).height=34; ws.views=[{state:'frozen',ySplit:2}];
-    notes.forEach((x,j)=>{const c=ws.getCell(tr2+2+j,1);c.value=x[0]+': '+x[1];c.font={italic:true,color:{argb:'FF555555'}};});
-    const dn=ws.getCell(tr2+2+notes.length,1); dn.value='Difference = Closing Stock − Returned (a positive number is stock that did not come back).'; dn.font={italic:true,color:{argb:'FF555555'}};
-    // second sheet — what was given back to the outlet (same as “To Given To …”)
-    const back=s.rows.filter(r=>r.ret>0);
-    if(back.length){
-      const w2=wb.addWorksheet(('To Given To '+ob).replace(/[\[\]:*?\/\\]/g,' ').trim().slice(0,31)); w2.getColumn(1).width=52; w2.getColumn(2).width=14;
-      ['Products / SKUs','qty '+ob].forEach((h,j)=>{const c=w2.getCell(1,j+1);c.value=h;c.font={bold:true,size:12};c.fill=fill(SKY);c.border=bd;c.alignment={horizontal:'center',vertical:'middle'};});
-      back.forEach((r,i)=>{const a=w2.getCell(i+2,1),b=w2.getCell(i+2,2);a.value=r.name;a.font={bold:true};a.border=bd;b.value=r.ret;b.font={bold:true};b.border=bd;b.alignment={horizontal:'center'};});
+    if(pics[i]){   // the bill photo sits right in the row
+      const [w0,h0]=await BolasImg.dims(pics[i]), sc=Math.min(1,180/w0,120/h0), w=Math.round(w0*sc), h=Math.round(h0*sc);
+      ws.addImage(wb.addImage({base64:pics[i],extension:'jpeg'}),{tl:{col:6,row:n-1},ext:{width:w,height:h}});
+      ws.getRow(n).height=Math.max(32,Math.round((h+8)*0.75));
     }
   }
-  // ── Expense sheet (+ the bill photos) ──
-  const exl=cleanExp();
-  if(exl.length){
-    const ws=wb.addWorksheet('Expenses'), n0=3, nL=n0+exl.length-1;
-    [7,12,44,24,36,15,26].forEach((w,j)=>ws.getColumn(j+1).width=w);
-    ws.mergeCells(1,1,1,7); for(let j=1;j<=7;j++){const c=ws.getCell(1,j);c.fill=fill(YEL);c.border=bd;}
-    const t1=ws.getCell(1,1); t1.value=evName+' — EXPENSES'; t1.font={bold:true,size:14}; t1.alignment={horizontal:'center',vertical:'middle'};
-    ['S.No','Date','Reason','Given To','Details','Amount (₹)','Bill'].forEach((h,j)=>{const c=ws.getCell(2,j+1);c.value=h;c.font={bold:true,size:11};c.fill=fill(SKY);c.border=bd;c.alignment={horizontal:'center',vertical:'middle',wrapText:true};});
-    exl.forEach((x,i)=>{
-      const n=n0+i;
-      [i+1,x.date?dmy(x.date):'',x.reason,x.to,x.det,x.amt,x.mode==='bill'?'Bill attached':'NO BILL'+(x.nb?' — '+x.nb:'')].forEach((val,j)=>{
-        const c=ws.getCell(n,j+1);c.value=val===''?null:val;c.border=bd;c.alignment={horizontal:j===5?'right':(j<2?'center':'left'),vertical:'middle',wrapText:true};
-        if(j===5)c.numFmt='#,##0.00'; if(j===6&&x.mode!=='bill')c.font={bold:true,color:{argb:'FFC0392B'}};
+  const tr2=nL+2;
+  ws.getCell(tr2,1).value='TOTAL'; ws.mergeCells(tr2,1,tr2,5); ws.getCell(tr2,6).value={formula:`SUM(F${n0}:F${nL})`,result:sumA(exl)};
+  for(let j=1;j<=7;j++){const q=ws.getCell(tr2,j);q.fill=fill(CREAM);q.border=bd;q.font={bold:true,size:12};q.alignment={horizontal:j===6?'right':'center'};} ws.getCell(tr2,6).numFmt='#,##0.00';
+  let r2=tr2+2; ws.getCell(r2,1).value='Summary by reason'; ws.getCell(r2,1).font={bold:true};
+  EXP_WHY.forEach(w=>{const a=exl.filter(x=>x.reason===w); if(!a.length)return; r2++; ws.getCell(r2,3).value=w; ws.getCell(r2,6).value={formula:`SUMIF($C$${n0}:$C$${nL},C${r2},$F$${n0}:$F$${nL})`,result:sumA(a)}; ws.getCell(r2,6).numFmt='#,##0.00'; ws.getCell(r2,3).border=bd; ws.getCell(r2,6).border=bd;});
+  const nb=exl.filter(x=>x.mode==='none'); r2+=2;
+  ws.getCell(r2,3).value='Expenses with bill attached'; ws.getCell(r2,6).value=sumA(exl)-sumA(nb); ws.getCell(r2+1,3).value='Expenses without bill ('+nb.length+')'; ws.getCell(r2+1,6).value=sumA(nb);
+  [r2,r2+1].forEach(q=>{ws.getCell(q,6).numFmt='#,##0.00';ws.getCell(q,3).border=bd;ws.getCell(q,6).border=bd;});
+  ws.getRow(2).height=30; ws.views=[{state:'frozen',ySplit:2}];
+  const items=exl.map((x,i)=>x.mode==='bill'&&x.bid?{id:x.bid,cap:billCap(x,i,exl).replace(' Rs ',' ₹')}:null).filter(Boolean);
+  if(items.length&&window.BolasXl)await BolasXl.imgSheet(wb,'Bills',evName+' — BILLS (full size)',items);   // full-size copies on their own sheet
+  saveBlob(new Blob([await wb.xlsx.writeBuffer()],{type:XL_MIME}),'Expense_Report_'+tag()+'.xlsx');
+  logActivity('download_file',17,'Event Details · Expense report (Excel) · '+$('evName').value);
+  msg('✓ Expense report (Excel) downloaded.',true);
+}
+async function expPdf(){
+  const exl=expCheck(); if(!exl)return;
+  msg('Preparing the PDF with the bill photos …',true);
+  const c=base(), J=await pdfLib(), P=mkPdf(J,false);
+  P.title('EXPENSE REPORT - '+c.evName,info(c));
+  const rows=exl.map((x,i)=>[String(i+1),x.date?dmy(x.date):'',x.reason,x.to,x.det,money(x.amt),x.mode==='bill'?'Bill attached':'NO BILL'+(x.nb?' - '+x.nb:'')]);
+  rows.push({v:['TOTAL','','','','',money(sumA(exl)),''],b:1,fill:[255,242,204]});
+  P.table({cols:[{h:'S.No',w:8},{h:'Date',w:15},{h:'Reason',w:40,a:'l'},{h:'Given To',w:24,a:'l'},{h:'Details',w:36,a:'l'},{h:'Amount (Rs)',w:19,a:'r'},{h:'Bill',w:24}],groups:[{t:c.evName+' - EXPENSES',a:0,b:6,fill:[255,255,0]}],rows});
+  const sr=[]; EXP_WHY.forEach(w=>{const a=exl.filter(x=>x.reason===w); if(a.length)sr.push([w,money(sumA(a))]);});
+  const nb=exl.filter(x=>x.mode==='none');
+  sr.push({v:['Expenses with bill attached',money(sumA(exl)-sumA(nb))],b:1}); sr.push({v:['Expenses without bill ('+nb.length+')',money(sumA(nb))],b:1,reds:nb.length?[1]:null});
+  P.bar('Summary by reason',[255,242,204]);
+  P.table({cols:[{h:'Reason',w:90,a:'l'},{h:'Amount (Rs)',w:30,a:'r'}],rows:sr});
+  const items=exl.map((x,i)=>x.mode==='bill'&&x.bid?{id:x.bid,cap:billCap(x,i,exl)}:null).filter(Boolean);
+  if(items.length){P.newPage();P.bar('BILLS - '+items.length+' attached');await P.imgs(items,2);}
+  P.d.save('Expense_Report_'+tag()+'.pdf');
+  logActivity('download_file',17,'Event Details · Expense report (PDF) · '+$('evName').value);
+  msg('✓ Expense report (PDF) downloaded.',true);
+}
+
+// ══ PDF writer (A4) — title bar, bars, wrapped text, tables with a heading row on every page, photo grid ══
+async function pdfLib(){if(!window.jspdf)await loadJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');return window.jspdf.jsPDF;}
+const cl=t=>String(t==null?'':t).replace(/₹/g,'Rs ').replace(/[−–—]/g,'-').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[^\x09\x0A\x20-\x7E\u00A0-\u00FF]/g,'');
+function mkPdf(J,land){
+  const d=new J({unit:'mm',format:'a4',orientation:land?'landscape':'portrait'}), W=land?297:210, H=land?210:297, M=10, CW=W-2*M; let y=M;
+  const P={d,
+    newPage(){d.addPage();y=M;},
+    need(h){if(y+h>H-M){d.addPage();y=M;return true;}return false;},
+    title(t,sub){
+      d.setFillColor(255,230,0);d.rect(M,y,CW,10,'F');d.setFont('helvetica','bold');d.setFontSize(13);d.setTextColor(0);d.text(cl(t).slice(0,110),W/2,y+6.8,{align:'center'});y+=12;
+      if(sub){d.setFont('helvetica','normal');d.setFontSize(8.5);d.setTextColor(70);d.splitTextToSize(cl(sub),CW).forEach(l=>{d.text(l,M,y+3);y+=4.4;});y+=2;}
+      d.setTextColor(0);
+    },
+    bar(t,rgb){P.need(12);d.setFillColor.apply(d,rgb||[0,176,240]);d.rect(M,y,CW,7,'F');d.setFont('helvetica','bold');d.setFontSize(10);d.setTextColor(0);d.text(cl(t).slice(0,120),M+2,y+4.9);y+=9;},
+    text(t,o){o=o||{};d.setFont('helvetica',o.b?'bold':'normal');d.setFontSize(o.s||9.5);const c=o.c||[0,0,0];d.setTextColor(c[0],c[1],c[2]);
+      d.splitTextToSize(cl(t),CW).forEach(l=>{P.need(5);d.text(l,M,y+3.5);y+=4.6;});d.setTextColor(0);},
+    // sp: {cols:[{h,w,a:'l'|'c'|'r',gap}], groups:[{t,a,b,fill}], rows:[ [..] | {v:[..],b,fill,reds:[colIdx]} ], fs}
+    table(sp){
+      const cols=sp.cols, tw=cols.reduce((a,c)=>a+c.w,0), ws=cols.map(c=>c.w*CW/tw), xs=[], fs=sp.fs||8; let x0=M; ws.forEach(w=>{xs.push(x0);x0+=w;});
+      const lines=(t,i)=>d.splitTextToSize(cl(t),Math.max(ws[i]-2,3));
+      const rowH=vals=>Math.max.apply(null,vals.map((v,i)=>cols[i].gap?1:lines(v,i).length))*3.6+2.4;
+      const cell=(i,t,h,o)=>{
+        const c=cols[i]; if(c.gap)return;
+        if(o.fill){d.setFillColor.apply(d,o.fill);d.rect(xs[i],y,ws[i],h,'F');}
+        d.setDrawColor(120);d.rect(xs[i],y,ws[i],h);
+        if(o.reds&&o.reds.indexOf(i)>=0)d.setTextColor(192,57,43);
+        const al=o.al||c.a||'c', tx=al==='r'?xs[i]+ws[i]-1:(al==='c'?xs[i]+ws[i]/2:xs[i]+1);
+        lines(t,i).forEach((l,j)=>d.text(l,tx,y+3.7+j*3.6,{align:al==='r'?'right':(al==='c'?'center':'left')}));
+        d.setTextColor(0);
+      };
+      const head=()=>{
+        if(sp.groups){d.setFont('helvetica','bold');d.setFontSize(9);
+          sp.groups.forEach(g=>{const a=xs[g.a],w=xs[g.b]+ws[g.b]-a;d.setFillColor.apply(d,g.fill);d.rect(a,y,w,6.5,'F');d.setDrawColor(120);d.rect(a,y,w,6.5);d.setTextColor(0);d.text(cl(g.t).slice(0,90),a+w/2,y+4.5,{align:'center'});});
+          y+=6.5;}
+        d.setFont('helvetica','bold');d.setFontSize(fs);
+        const hv=cols.map(c=>c.h||''), h=rowH(hv); hv.forEach((t,i)=>cell(i,t,h,{fill:[0,176,240],al:'c'})); y+=h;
+      };
+      P.need(28); head();
+      sp.rows.forEach(r=>{
+        const o=Array.isArray(r)?{v:r}:r; d.setFont('helvetica',o.b?'bold':'normal');d.setFontSize(fs);
+        const h=rowH(o.v);
+        if(y+h>H-M){d.addPage();y=M;head();d.setFont('helvetica',o.b?'bold':'normal');d.setFontSize(fs);}
+        o.v.forEach((t,i)=>cell(i,t,h,o)); y+=h;
       });
-    });
-    const tr2=nL+2, sum=a=>a.reduce((t,x)=>t+x.amt,0);
-    ws.getCell(tr2,1).value='TOTAL'; ws.mergeCells(tr2,1,tr2,5); ws.getCell(tr2,6).value={formula:`SUM(F${n0}:F${nL})`,result:sum(exl)};
-    for(let j=1;j<=7;j++){const c=ws.getCell(tr2,j);c.fill=fill(CREAM);c.border=bd;c.font={bold:true,size:12};c.alignment={horizontal:j===6?'right':'center'};} ws.getCell(tr2,6).numFmt='#,##0.00';
-    let r2=tr2+2; ws.getCell(r2,1).value='Summary by reason'; ws.getCell(r2,1).font={bold:true};
-    EXP_WHY.forEach(w=>{const a=exl.filter(x=>x.reason===w); if(!a.length)return; r2++; ws.getCell(r2,3).value=w; ws.getCell(r2,6).value={formula:`SUMIF($C$${n0}:$C$${nL},C${r2},$F$${n0}:$F$${nL})`,result:sum(a)}; ws.getCell(r2,6).numFmt='#,##0.00'; ws.getCell(r2,3).border=bd; ws.getCell(r2,6).border=bd;});
-    const nb=exl.filter(x=>x.mode==='none'); r2+=2;
-    ws.getCell(r2,3).value='Expenses with bill attached'; ws.getCell(r2,6).value=sum(exl)-sum(nb); ws.getCell(r2+1,3).value='Expenses without bill ('+nb.length+')'; ws.getCell(r2+1,6).value=sum(nb);
-    [r2,r2+1].forEach(q=>{ws.getCell(q,6).numFmt='#,##0.00';ws.getCell(q,3).border=bd;ws.getCell(q,6).border=bd;});
-    ws.getRow(2).height=30; ws.views=[{state:'frozen',ySplit:2}];
-    if(window.BolasXl){
-      const items=exl.filter(x=>x.mode==='bill'&&x.bid).map((x,i)=>({id:x.bid,cap:'Expense '+(exl.indexOf(x)+1)+' · '+(x.date?dmy(x.date)+' · ':'')+x.reason+(x.to?' · Given to '+x.to:'')+' · ₹'+x.amt}));
-      if(items.length)await BolasXl.imgSheet(wb,'Bills',evName+' — BILLS',items);
-    }
-  }
-  const buf=await wb.xlsx.writeBuffer(),a=document.createElement('a'), dTxt=dateText($('evDate').value,$('evDateTo').value);
-  a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
-  a.download='Event_'+(($('evName').value||'Details').replace(/[^\w\-]+/g,'_'))+'_'+(dTxt?dTxt.replace(' to ','_to_'):'')+'.xlsx'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-  logActivity('download_file',17,'Event Details · '+$('evName').value+(withOther===true?' (with other outlet)':''));
-};
+      y+=4;
+    },
+    async imgs(items,per){
+      per=per||2; const w=(CW-(per-1)*4)/per;
+      for(let i=0;i<items.length;i+=per){
+        const ch=await Promise.all(items.slice(i,i+per).map(async it=>{
+          const u=await BolasImg.get(it.id); if(!u)return{it,hh:10,ww:w};
+          const [a,b]=await BolasImg.dims(u), h0=w*b/a, hh=Math.min(h0,H*0.55); return{u,it,hh,ww:w*hh/h0};
+        }));
+        const rh=Math.max.apply(null,ch.map(z=>z.hh))+13; P.need(rh);
+        ch.forEach((z,k)=>{
+          const x=M+k*(w+4); d.setFont('helvetica','bold');d.setFontSize(8);d.setTextColor(40);
+          d.splitTextToSize(cl(z.it.cap),w).slice(0,2).forEach((l,j)=>d.text(l,x,y+3+j*3.6)); d.setTextColor(0);
+          if(z.u){try{d.addImage(z.u,'JPEG',x,y+8,z.ww,z.hh);}catch(e){}}
+          else{d.setFont('helvetica','italic');d.setFontSize(8);d.text('(photo not available)',x,y+11);}
+        });
+        y+=rh;
+      }
+    }};
+  return P;
+}
+
+window.evSaleXlsx=guard(saleXlsx); window.evSalePdf=guard(salePdf);
+window.evInvXlsx=guard(invXlsx);   window.evInvPdf=guard(invPdf);
+window.evExpXlsx=guard(expXlsx);   window.evExpPdf=guard(expPdf);
+})();
 
 // ── Expenses (porter, travelling, miscellaneous …) — every expense needs a bill photo OR “No bill” ──
 const EXP_WHY=['Porter – items taken from outlet to event location','Porter – items returned from event to outlet','Travelling','Miscellaneous','Other'];
@@ -10215,7 +10607,7 @@ function renderExp(mark){
       +'<label>'+(x.reason==='Travelling'?'Given to (required)':'Given to / paid to')+'<input data-f="to" class="pc-input" value="'+esc(x.to||'')+'" placeholder="Name of the person"></label>'
       +'<label style="grid-column:1/-1">Details'+(x.reason==='Other'?' (required)':'')+'<input data-f="det" class="pc-input" value="'+esc(x.det||'')+'" placeholder="e.g. tempo from outlet to the venue"></label>'
       +'<label>Bill (required)<select data-f="mode" class="pc-input"><option value="">— choose —</option><option value="bill"'+(x.mode==='bill'?' selected':'')+'>📎 Bill attached</option><option value="none"'+(x.mode==='none'?' selected':'')+'>No bill</option></select></label>'
-      +(x.mode==='bill'?'<div class="ev-bill">'+(x.bid?'<img data-bid="'+esc(x.bid)+'" data-act="view" alt="bill">':'')+'<button class="mini-btn" data-act="attach" style="border:1px solid #5B7FE0;color:#5B7FE0">'+(x.bid?'Change bill photo':'📎 Attach bill photo')+'</button></div>':'')
+      +(x.mode==='bill'?'<div class="ev-bill">'+(x.bid?'<img data-bid="'+esc(x.bid)+'" data-act="view" alt="bill">':'')+'<button class="mini-btn" data-act="attach" style="border:1px solid #5B7FE0;color:#5B7FE0">'+(x.bid?'Change bill':'📎 Attach bill (photo / PDF)')+'</button></div>':'')
       +(x.mode==='none'?'<label>Why no bill? (optional)<input data-f="nb" class="pc-input" value="'+esc(x.nb||'')+'"></label>':'')
       +'</div></div>';}).join(''):'<p style="color:var(--muted);font-size:12px;margin:0 0 8px">No expenses added yet.</p>';
   w.querySelectorAll('img[data-bid]').forEach(im=>{if(window.BolasImg)BolasImg.get(im.dataset.bid).then(u=>{if(u)im.src=u;});});
@@ -10230,9 +10622,22 @@ $('evExpList').addEventListener('click',e=>{
   else if(a==='attach'){expAt=i;const f=$('evExpFile');f.value='';f.click();}
   else if(a==='view'&&window.BolasImg)BolasImg.view(exps[i].bid);
 });
+// a PDF bill is turned into a photo of its first page, so it shows in the Excel and in the PDF report just like a photo bill
+async function pdfBillImage(file){
+  await ensurePdfJs(); const pdf=await window.pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise, pg=await pdf.getPage(1), v0=pg.getViewport({scale:1});
+  const vp=pg.getViewport({scale:Math.min(2.5,1600/Math.max(v0.width,v0.height))}), c=document.createElement('canvas'); c.width=Math.round(vp.width); c.height=Math.round(vp.height);
+  const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); await pg.render({canvasContext:x,viewport:vp}).promise;
+  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.85)); if(!blob)throw new Error('Could not read this PDF.');
+  return {file:new File([blob],'bill.jpg',{type:'image/jpeg'}),pages:pdf.numPages};
+}
 $('evExpFile').addEventListener('change',async e=>{
-  const f=e.target.files[0]; if(!f||expAt<0||!exps[expAt])return;
-  try{exps[expAt].bid=await BolasImg.add(f);renderExp();}catch(err){msg(err.message||'Could not use this photo.',false);}
+  const f=e.target.files[0]; if(!f||expAt<0||!exps[expAt])return; const at=expAt;
+  try{
+    let file=f,pages=1;
+    if(/\.pdf$/i.test(f.name)||f.type==='application/pdf'){msg('Reading the PDF bill …',true);const r=await pdfBillImage(f);file=r.file;pages=r.pages;}
+    exps[at].bid=await BolasImg.add(file); renderExp();
+    msg(pages>1?'PDF bill attached — page 1 of '+pages+' is shown as the bill photo. Attach the other pages as photos if they matter.':'',true);
+  }catch(err){msg(err.message||'Could not use this bill.',false);}
 });
 
 // ── opening the tab ──
@@ -10311,12 +10716,12 @@ async function pdfLib(){if(!window.jspdf)await loadJs('https://cdnjs.cloudflare.
 const xlReady=()=>typeof ExcelJS!=='undefined';
 const dlBlob=(blob,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);};
 const XLS_T='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-const BLK={style:'thin',color:{argb:'FF000000'}},bd={top:BLK,left:BLK,bottom:BLK,right:BLK},fill=a=>({type:'pattern',pattern:'solid',fgColor:{argb:a}});
+const BLK={style:'thin',color:{argb:'FFBFC5D2'}},bd={top:BLK,left:BLK,bottom:BLK,right:BLK},fill=a=>({type:'pattern',pattern:'solid',fgColor:{argb:a}});
 function xlHead(ws,title,heads,widths){
   widths.forEach((w,j)=>ws.getColumn(j+1).width=w); ws.mergeCells(1,1,1,heads.length);
-  for(let j=1;j<=heads.length;j++){const c=ws.getCell(1,j);c.fill=fill('FFFFFF00');c.border=bd;}
-  const t=ws.getCell(1,1);t.value=title;t.font={bold:true,size:14};t.alignment={horizontal:'center',vertical:'middle'};
-  heads.forEach((h,j)=>{const c=ws.getCell(2,j+1);c.value=h;c.font={bold:true,size:11};c.fill=fill('FF00B0F0');c.border=bd;c.alignment={horizontal:'center',vertical:'middle',wrapText:true};});
+  for(let j=1;j<=heads.length;j++){const c=ws.getCell(1,j);c.fill=fill('FFE8ECF5');c.border=bd;}
+  const t=ws.getCell(1,1);t.value=title;t.font={bold:true,size:14,color:{argb:'FF172554'}};t.alignment={horizontal:'center',vertical:'middle'};
+  heads.forEach((h,j)=>{const c=ws.getCell(2,j+1);c.value=h;c.font={bold:true,size:11,color:{argb:'FFFFFFFF'}};c.fill=fill('FF172554');c.border=bd;c.alignment={horizontal:'center',vertical:'middle',wrapText:true};});
   ws.getRow(2).height=30; ws.views=[{state:'frozen',ySplit:2}];
 }
 const xlCell=(ws,r,j,v,o)=>{o=o||{};const c=ws.getCell(r,j);c.value=v===''?null:v;c.border=bd;c.alignment={horizontal:o.h||'left',vertical:'top',wrapText:true};if(o.b)c.font={bold:true,color:o.red?{argb:'FFC0392B'}:undefined};if(o.f)c.numFmt=o.f;if(o.fill)c.fill=fill(o.fill);return c;};
@@ -10327,9 +10732,9 @@ function makePdf(J,title,sub){
   const cl=t=>String(t==null?'':t).replace(/[^\x09\x0A\x20-\x7E\u00A0-\u00FF\u2013\u2014\u2018\u2019\u201C\u201D\u2022]/g,'');
   const P={d,CW,
     need(h){if(y+h>287){d.addPage();y=M;}},
-    head(){d.setFillColor(255,230,0);d.rect(M,y,CW,10,'F');d.setFont('helvetica','bold');d.setFontSize(13);d.setTextColor(0);d.text(cl(title),W/2,y+6.8,{align:'center'});y+=12;
+    head(){d.setFillColor(23,37,84);d.rect(M,y,CW,10,'F');d.setFont('helvetica','bold');d.setFontSize(13);d.setTextColor(255,255,255);d.text(cl(title),W/2,y+6.8,{align:'center'});y+=12;
       if(sub){d.setFont('helvetica','normal');d.setFontSize(9);d.setTextColor(70);d.splitTextToSize(cl(sub),CW).forEach(l=>{d.text(l,M,y+3);y+=4.6;});y+=2;}d.setTextColor(0);},
-    bar(t){P.need(12);d.setFillColor(0,176,240);d.rect(M,y,CW,7,'F');d.setFont('helvetica','bold');d.setFontSize(10);d.setTextColor(0);d.text(cl(t).slice(0,95),M+2,y+4.9);y+=9;},
+    bar(t){P.need(12);d.setFillColor(226,232,245);d.rect(M,y,CW,7,'F');d.setFont('helvetica','bold');d.setFontSize(10);d.setTextColor(23,37,84);d.text(cl(t).slice(0,95),M+2,y+4.9);d.setTextColor(0);y+=9;},
     text(t,o){o=o||{};d.setFont('helvetica',o.b?'bold':'normal');d.setFontSize(o.s||9.5);const c=o.c||[0,0,0];d.setTextColor(c[0],c[1],c[2]);
       d.splitTextToSize(cl(t),CW-(o.ind||0)).forEach(l=>{P.need(5);d.text(l,M+(o.ind||0),y+3.5);y+=4.8;});d.setTextColor(0);},
     row(cols,vals,o){o=o||{};d.setFont('helvetica',o.b?'bold':'normal');d.setFontSize(8.5);
@@ -10361,10 +10766,10 @@ function open(){
 function setView(v){view=v;$('nsoBook').style.display=v==='book'?'':'none';$('nsoExp').style.display=v==='exp'?'':'none';
   document.querySelectorAll('#nsoSub button').forEach(b=>b.classList.toggle('on',b.dataset.v===v)); say('');
   if(v==='book')loadBook(currentUser.uid);else loadExp();}
-$('nsoSub').addEventListener('click',e=>{if(e.target.dataset.v)setView(e.target.dataset.v);});
+$('nsoSub').addEventListener('click',e=>{const bt=e.target.closest('button[data-v]');if(bt)setView(bt.dataset.v);});
 
 // ══════════ DAY BOOK ══════════
-const blankV=()=>({id:rid('v'),outlet:'',inT:'',outT:'',work:'',good:[],bad:[],rem:'',chk:{},cust:[],skus:''});
+const blankV=()=>({id:rid('v'),outlet:'',inT:'',outT:'',work:'',good:[],bad:[],imp:[],rem:'',chk:{},cust:[],skus:''});
 // SOP checklist the NSO ticks at every outlet visit (✔ OK · ✘ Not OK · – N/A)
 const SOP=[
  ['Customer engagement & staff',[['g1','Staff greet every customer (Hi / Hello / Thank you) and actively assist'],['g2','Staff not sitting or idle at the billing counter'],['g3','Staff in prescribed uniform (T-shirt, shoes, proper trousers)'],['g4','Staff wearing ID card']]],
@@ -10376,23 +10781,47 @@ const SOP=[
 ];
 const GOOD_Q=['Staff greeted customers and assisted well','Staff in full uniform with ID card','Planogram maintained properly','All price tags and MRP updated','FIFO followed, no near-expiry stock','Sampling station neat and presentable','Customer area clean, no carton boxes','All lights, AC and TV working','All SKUs available'];
 const BAD_Q=['Staff not greeting / not assisting customers','Staff sitting or idle at the counter','Staff not wearing ID card','Staff not in prescribed uniform / shoes','Planogram not set correctly','FSU board items not filled correctly','No selling price on FSU board','Price tag missing or not updated','MRP not updated / MRP mismatch','Two different selling prices shown for the same product','Price missing on Pack of 10 / gifting stand','FIFO not followed','Near-expiry stock on shelf','Received stock not filled to racks','Sampling station not neat / old samples not removed','Sampling name card not presentable — use acrylic stand','Carton boxes kept in customer area','Extra chair / unwanted items in customer area','Dust on racks / store room not clean','Merchandise rack not arranged properly','Baskets missing from customer area','Wooden stand(s) missing','AC not working / servicing pending','Shutter not working','Ceiling or rack lights not working','Signage board light(s) not working','TV not playing latest Bolas video / not working','CCTV playback not working','Printer not working','Insurance / licence copy expired or not displayed'];
+const KS=['good','bad','imp'];   // the three observation lists of every visit
+const IMP_Q=['Staff training on greeting customers and assisting them','Re-set the planogram as per the bay layout','Improve the sampling station presentation (acrylic stand, name cards)','Update price tags and MRP on all products','Increase stock of fast-moving SKUs and avoid out-of-stock','Improve cleanliness of racks, customer area and store room','Arrange AC / light / TV servicing and repairs','Follow FIFO and review near-expiry stock every week','Add baskets and wooden stands as per SOP','Complete or repair signage boards and FSU boards'];
+// small line icons used inside the NSO screens (styled by .ic in the panel CSS)
+const IC=p=>'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>';
+const ICO={
+  plus:IC('<path d="M12 5v14M5 12h14"/>'),
+  save:IC('<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>'),
+  camera:IC('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),
+  clip:IC('<path d="M20 11l-8.5 8.5a5 5 0 01-7-7L13 4a3.5 3.5 0 015 5l-8.5 8.5a2 2 0 01-3-3L14 7"/>'),
+  wa:IC('<path d="M4 20l1.3-4.2A8 8 0 1 1 8.4 19z"/>'),
+  pdf:IC('<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>'),
+  xls:IC('<rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M4 10h16M10 4v16"/>'),
+  share:IC('<path d="M12 15V4M7 9l5-5 5 5M5 14v6h14v-6"/>'),
+  good:IC('<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>'),
+  bad:IC('<path d="M12 4l9 16H3z"/><path d="M12 10v4.5M12 17.5v.5"/>'),
+  imp:IC('<path d="M4 17l6-6 4 4 6-7"/><path d="M15 8h5v5"/>'),
+  book:IC('<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3V4z"/><path d="M9 8h6M9 12h6"/>')
+};
+// the three kinds of observation recorded for every outlet visit
+const FIND={
+  good:{t:'Good things',c:'good',ph:'e.g. Display neat, staff in full uniform',add:'Add good thing',Q:GOOD_Q},
+  bad:{t:'Bad things',c:'bad',ph:'e.g. Expired stock, dirty shelf',add:'Add bad thing',Q:BAD_Q},
+  imp:{t:'Improvement needed',c:'imp',ph:'e.g. Train staff on greeting, re-set the planogram',add:'Add improvement',Q:IMP_Q}
+};
 const openSop=new Set();
 const sopAll=v=>SOP.flatMap(([c,a])=>a.map(([k,l])=>({k,l,s:(v.chk||{})[k]||''}))).concat((v.cust||[]).filter(c=>c.t.trim()).map(c=>({k:'',l:c.t.trim(),s:c.s||''})));
 const sopCount=v=>{const a=sopAll(v);return{ok:a.filter(x=>x.s==='ok').length,no:a.filter(x=>x.s==='no').length,na:a.filter(x=>x.s==='na').length,tot:a.length};};
-const sopTxt=c=>'· ✔ '+c.ok+' · ✘ '+c.no+' · of '+c.tot;
+const sopTxt=c=>'OK '+c.ok+' · Not OK '+c.no+' · '+c.tot+' points';
 const skuList=v=>String(v.skus||'').split(/\n/).map(x=>x.trim()).filter(Boolean);
-const ticks=(cur,ro)=>[['ok','✔','#3FB874'],['no','✘','#E15C5C'],['na','–','#8A93A6']].map(([x,t,c])=>'<button type="button" class="nso-tk'+(cur===x?' on':'')+'" data-act="tick" data-s="'+x+'" style="--c:'+c+'"'+(ro?' disabled':'')+'>'+t+'</button>').join('');
+const ticks=(cur,ro)=>'<span class="nso-seg">'+[['ok','OK','#4CC983'],['no','Not OK','#F27676'],['na','N/A','#7D8799']].map(([x,t,c])=>'<button type="button" class="nso-tk'+(cur===x?' on':'')+'" data-act="tick" data-s="'+x+'" style="--c:'+c+'"'+(ro?' disabled':'')+'>'+t+'</button>').join('')+'</span>';
 function sopHtml(v,ro){
-  let h='<details class="nso-sop" data-sop="'+esc(v.id)+'"'+(openSop.has(v.id)?' open':'')+'><summary>📋 SOP checklist — tick each point <span class="nso-sc" style="font-weight:500;color:var(--muted)">'+sopTxt(sopCount(v))+'</span></summary>';
-  SOP.forEach(([cat,a])=>{h+='<div class="nso-sh">'+esc(cat)+'</div>'+a.map(([k,l])=>'<div class="nso-sr" data-key="'+k+'"><span>'+esc(l)+'</span><span style="flex:none">'+ticks((v.chk||{})[k],ro)+'</span></div>').join('');});
-  h+='<div class="nso-sh">Your own points</div>'+(v.cust||[]).map((x,i)=>'<div class="nso-sr nso-c" data-ci="'+i+'"><input data-f="ct" class="pc-input" style="flex:1;min-width:0" value="'+esc(x.t)+'" placeholder="Type a new SOP point"'+(ro?' disabled':'')+'><span style="flex:none">'+ticks(x.s,ro)+(ro?'':'<button type="button" class="nso-tk" data-act="delc" style="--c:#E15C5C">🗑</button>')+'</span></div>').join('');
-  if(!ro)h+='<div style="margin-top:8px"><button type="button" class="mini-btn" data-act="addc" style="border:1px solid #8B5CF6;color:#8B5CF6">+ Add your own SOP point</button><button type="button" class="mini-btn" data-act="sop2bad" style="border:1px solid #E15C5C;color:#E15C5C">⚠️ Move ✘ points to bad points</button></div>';
-  return h+'</details>';
+  let h='<details class="nso-sop" data-sop="'+esc(v.id)+'"'+(openSop.has(v.id)?' open':'')+'><summary><span>SOP checklist</span><span class="nso-sc">'+sopTxt(sopCount(v))+'</span></summary><div class="nso-sop-b">';
+  SOP.forEach(([cat,a])=>{h+='<div class="nso-sh">'+esc(cat)+'</div>'+a.map(([k,l])=>'<div class="nso-sr" data-key="'+k+'"><span class="nso-sl">'+esc(l)+'</span>'+ticks((v.chk||{})[k],ro)+'</div>').join('');});
+  h+='<div class="nso-sh">Additional points</div>'+(v.cust||[]).map((x,i)=>'<div class="nso-sr nso-c" data-ci="'+i+'"><input data-f="ct" class="pc-input nso-ci" value="'+esc(x.t)+'" placeholder="Type a new SOP point"'+(ro?' disabled':'')+'>'+ticks(x.s,ro)+(ro?'':'<button type="button" class="nso-tk nso-x" data-act="delc" title="Remove this point">✕</button>')+'</div>').join('');
+  if(!ro)h+='<div class="nso-sop-act"><button type="button" class="pro-btn sm" data-act="addc">'+ICO.plus+'Add SOP point</button><button type="button" class="pro-btn sm danger" data-act="sop2bad">'+ICO.bad+'Move “Not OK” points to Bad things</button></div>';
+  return h+'</div></details>';
 }
 const names=b=>[...new Set((b.visits||[]).map(v=>String(v.outlet||'').trim().toLowerCase()).filter(Boolean))];
 const pts=(b,k)=>(b.visits||[]).reduce((a,v)=>a+(v[k]||[]).filter(f=>String(f.t||'').trim()||(f.p||[]).length).length,0);
-const nph=b=>(b.visits||[]).reduce((a,v)=>a+['good','bad'].reduce((s,k)=>s+(v[k]||[]).reduce((q,f)=>q+(f.p||[]).length,0),0),0);
-const normB=(x,uid)=>{const b=Object.assign({uid,name:uid===currentUser.uid?myName():'',date,visits:[],summary:''},x||{});b.visits=(b.visits||[]).map(v=>Object.assign(blankV(),v,{good:(v.good||[]).map(f=>({t:f.t||'',p:f.p||[]})),bad:(v.bad||[]).map(f=>({t:f.t||'',p:f.p||[]})),chk:v.chk||{},cust:(v.cust||[]).map(c=>({t:c.t||'',s:c.s||''})),skus:v.skus||''}));return b;};
+const nph=b=>(b.visits||[]).reduce((a,v)=>a+KS.reduce((s,k)=>s+(v[k]||[]).reduce((q,f)=>q+(f.p||[]).length,0),0),0);
+const normB=(x,uid)=>{const b=Object.assign({uid,name:uid===currentUser.uid?myName():'',date,visits:[],summary:''},x||{});b.visits=(b.visits||[]).map(v=>Object.assign(blankV(),v,{good:(v.good||[]).map(f=>({t:f.t||'',p:f.p||[]})),bad:(v.bad||[]).map(f=>({t:f.t||'',p:f.p||[]})),imp:(v.imp||[]).map(f=>({t:f.t||'',p:f.p||[]})),chk:v.chk||{},cust:(v.cust||[]).map(c=>({t:c.t||'',s:c.s||''})),skus:v.skus||''}));return b;};
 async function loadBook(uid){
   $('nsoBook').innerHTML='<p style="color:var(--muted);font-size:12px">Loading…</p>';
   try{
@@ -10401,40 +10830,46 @@ async function loadBook(uid){
     renderBook();
   }catch(e){$('nsoBook').innerHTML='<p style="color:#E15C5C;font-size:12px">'+(e.code==='permission-denied'?'Firestore rules don’t allow “nso_daybook” yet — add the rules from nso_firestore_rules.txt, then reload.':esc(e.message))+'</p>';}
 }
-function statHtml(){const b=book;return '👤 <b>'+esc(b.name||'')+'</b> · 📍 Outlets visited: <b>'+names(b).length+'</b> · ✅ '+pts(b,'good')+' good · ⚠️ '+pts(b,'bad')+' bad · 📷 '+nph(b)+' photos';}
+function statHtml(){const b=book;
+  const k=(l,v,c)=>'<div class="nso-kpi'+(c?' '+c:'')+'"><span>'+l+'</span><b>'+v+'</b></div>';
+  return k('Manager','<small>'+esc(b.name||'—')+'</small>','who')+k('Outlets visited',names(b).length)+k('Good things',pts(b,'good'),'good')+k('Bad things',pts(b,'bad'),'bad')+k('Improvements',pts(b,'imp'),'imp')+k('Photos',nph(b));
+}
 function findsHtml(v,k,ro){
-  const g=k==='good',col=g?'#3FB874':'#E15C5C';
-  return '<div class="nso-fs"><div class="nso-fh" style="color:'+col+'">'+(g?'✅ What was good':'⚠️ What was bad / needs action')+'</div>'
-    +v[k].map((f,j)=>'<div class="nso-f" data-k="'+k+'" data-j="'+j+'"><input data-f="t" class="pc-input" value="'+esc(f.t)+'" placeholder="'+(g?'e.g. display neat, staff in uniform':'e.g. expired stock, dirty shelf')+'"'+(ro?' disabled':'')+'>'
-      +'<div class="nso-th">'+(f.p||[]).map(id=>'<span class="nso-ph"><img data-bid="'+esc(id)+'" data-act="view" alt="photo">'+(ro?'':'<i data-act="delph" data-id="'+esc(id)+'">✕</i>')+'</span>').join('')+'</div>'
-      +(ro?'':'<div><button class="mini-btn" data-act="photo" style="border:1px solid #5B7FE0;color:#5B7FE0">📷 Add photo</button><button class="mini-btn" data-act="delf" style="border:1px solid var(--border);color:var(--muted)">Remove point</button></div>')+'</div>').join('')
-    +(ro?'':'<button class="mini-btn" data-act="addf" data-k="'+k+'" style="border:1px solid '+col+';color:'+col+'">+ Add '+(g?'good':'bad')+' point</button><select class="pc-input nso-q" data-act="quick" data-k="'+k+'"><option value="">＋ Quick add common point…</option>'+(g?GOOD_Q:BAD_Q).map(q=>'<option>'+esc(q)+'</option>').join('')+'</select>')+'</div>';
+  const F=FIND[k];
+  return '<div class="nso-fs '+F.c+'"><div class="nso-fh">'+ICO[F.c]+'<span>'+F.t+'</span><em>'+v[k].length+'</em></div>'
+    +(v[k].length?'':'<div class="nso-empty-s">Nothing added yet.</div>')
+    +v[k].map((f,j)=>'<div class="nso-f" data-k="'+k+'" data-j="'+j+'"><input data-f="t" class="pc-input" value="'+esc(f.t)+'" placeholder="'+F.ph+'"'+(ro?' disabled':'')+'>'
+      +((f.p||[]).length?'<div class="nso-th">'+(f.p||[]).map(id=>'<span class="nso-ph"><img data-bid="'+esc(id)+'" data-act="view" alt="photo">'+(ro?'':'<i data-act="delph" data-id="'+esc(id)+'">✕</i>')+'</span>').join('')+'</div>':'')
+      +(ro?'':'<div class="nso-fa"><button type="button" class="pro-btn sm" data-act="photo">'+ICO.camera+'Add photo</button><button type="button" class="pro-btn sm ghost" data-act="delf">Remove</button></div>')+'</div>').join('')
+    +(ro?'':'<div class="nso-add"><button type="button" class="pro-btn sm" data-act="addf" data-k="'+k+'">'+ICO.plus+F.add+'</button><select class="pc-input nso-q" data-act="quick" data-k="'+k+'"><option value="">Quick add…</option>'+F.Q.map(q=>'<option>'+esc(q)+'</option>').join('')+'</select></div>')+'</div>';
 }
 function outPick(v){let L=[];try{L=obAll().map(o=>o.name);}catch(e){} if(!L.length)return '';
   return '<select class="pc-input" data-act="pickout"><option value="">▾ Choose outlet from the list…</option>'+L.map(n=>'<option'+(n===v.outlet?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select>';}
 function renderBook(){
   const b=book,ro=b.uid!==currentUser.uid,dis=ro?' disabled':'';
-  let h='<div class="nso-bar"><label>Date<input type="date" id="nsoDate" class="pc-input" value="'+esc(date)+'"></label>'
+  let h='<div class="nso-toolbar"><label>Date<input type="date" id="nsoDate" class="pc-input" value="'+esc(date)+'"></label>'
     +(isOwner&&others.length?'<label>View a manager’s day book<select id="nsoWho" class="pc-input"><option value="">My day book</option>'+others.map(o=>'<option value="'+esc(o.uid)+'"'+(o.uid===b.uid?' selected':'')+'>'+esc(o.name)+' · '+o.n+' visits</option>').join('')+'</select></label>':'')+'</div>'
     +(ro?'<div class="nso-note">Viewing '+esc(b.name)+'’s day book (read only). You can still share or export it.</div>':'')
-    +'<div class="nso-stat" id="nsoStat">'+statHtml()+'</div>';
+    +'<div class="nso-kpis" id="nsoStat">'+statHtml()+'</div>';
+  if(!b.visits.length)h+='<div class="nso-empty"><span class="nso-empty-i">'+ICO.book+'</span><b>No outlet visits for this date</b><span>'+(ro?'This manager has not added any visits yet.':'Add your first outlet visit to start the day book.')+'</span></div>';
   b.visits.forEach((v,i)=>{if(typeof OB_IDS!=='undefined'&&!OB_IDS.includes('nsoOut'+i))OB_IDS.push('nsoOut'+i);   // the app's outlet list opens on these boxes
-    h+='<div class="nso-v" data-vi="'+i+'"><div class="nso-vh"><b>Visit '+(i+1)+'</b>'+(ro?'':'<button class="mini-btn" data-act="delv" style="border:1px solid #E15C5C;color:#E15C5C">✕ Remove visit</button>')+'</div>'
-    +'<div class="nso-g"><label style="grid-column:1/-1">Outlet visited'+(ro?'':outPick(v))+'<input data-f="outlet" id="nsoOut'+i+'" autocomplete="off" class="pc-input" value="'+esc(v.outlet)+'" placeholder="Tap to choose the outlet from the list"'+dis+'></label>'
+    h+='<div class="nso-v" data-vi="'+i+'"><div class="nso-vh"><div class="nso-vt"><span class="nso-vn">'+(i+1)+'</span><div class="nso-vtx"><div class="nso-vtitle">'+esc(v.outlet||'New outlet visit')+'</div><div class="nso-vsub">Outlet visit '+(i+1)+' of '+b.visits.length+'</div></div></div>'+(ro?'':'<button type="button" class="pro-btn sm danger" data-act="delv">Remove visit</button>')+'</div>'
+    +'<div class="nso-sec"><div class="nso-sech">Visit details</div><div class="nso-g"><label style="grid-column:1/-1">Outlet visited'+(ro?'':outPick(v))+'<input data-f="outlet" id="nsoOut'+i+'" autocomplete="off" class="pc-input" value="'+esc(v.outlet)+'" placeholder="Choose or type the outlet name"'+dis+'></label>'
     +'<label>In time<input data-f="inT" type="time" class="pc-input" value="'+esc(v.inT)+'"'+dis+'></label><label>Out time<input data-f="outT" type="time" class="pc-input" value="'+esc(v.outT)+'"'+dis+'></label>'
-    +'<label style="grid-column:1/-1">Work done at this outlet<textarea data-f="work" rows="2" class="pc-input"'+dis+'>'+esc(v.work)+'</textarea></label></div>'
-    +sopHtml(v,ro)
-    +'<label class="nso-l">SKUs not available (one per line)<textarea data-f="skus" rows="3" class="pc-input" placeholder="e.g. Besan ladoo 400 g"'+dis+'>'+esc(v.skus)+'</textarea></label>'
-    +findsHtml(v,'good',ro)+findsHtml(v,'bad',ro)
-    +'<label class="nso-l">Remarks / action needed<textarea data-f="rem" rows="2" class="pc-input"'+dis+'>'+esc(v.rem)+'</textarea></label></div>';});
-  h+=(ro?'':'<button class="download-btn ev-btn" data-act="addv" style="border:2px solid #8B5CF6;color:#8B5CF6">+ Add outlet visit</button>')
-    +'<label class="nso-l" style="margin-top:10px">Day summary (optional)<textarea data-f="summary" rows="2" class="pc-input"'+dis+'>'+esc(b.summary)+'</textarea></label>'
-    +'<div style="margin-top:10px">'+(ro?'':'<button class="download-btn ev-btn" data-act="save" style="border:2px solid #5B7FE0;color:#5B7FE0">💾 Save day book</button>')
-    +'<button class="download-btn ev-btn" data-act="wa" style="border:2px solid #25D366;color:#25D366">WhatsApp (text)</button>'
-    +'<button class="download-btn ev-btn" data-act="waph" style="border:2px solid #25D366;color:#25D366">WhatsApp + photos</button>'
-    +'<button class="download-btn ev-btn" data-act="pdf" style="border:2px solid #E15C5C;color:#E15C5C">⬇ PDF</button>'
-    +'<button class="download-btn ev-btn" data-act="sharepdf" style="border:2px solid #E15C5C;color:#E15C5C">📤 Share PDF</button>'
-    +'<button class="download-btn ev-btn" data-act="xlsx" style="border:2px solid #3FB874;color:#3FB874">⬇ Excel</button></div>'
+    +'<label style="grid-column:1/-1">Work done at this outlet<textarea data-f="work" rows="2" class="pc-input"'+dis+'>'+esc(v.work)+'</textarea></label></div></div>'
+    +'<div class="nso-sec"><div class="nso-sech">Compliance</div>'+sopHtml(v,ro)
+    +'<label><span>SKUs not available <small>(one per line)</small></span><textarea data-f="skus" rows="3" class="pc-input" placeholder="e.g. Besan ladoo 400 g"'+dis+'>'+esc(v.skus)+'</textarea></label></div>'
+    +'<div class="nso-sec"><div class="nso-sech">Observations</div><div class="nso-obs">'+findsHtml(v,'good',ro)+findsHtml(v,'bad',ro)+findsHtml(v,'imp',ro)+'</div></div>'
+    +'<div class="nso-sec"><label>Remarks / action needed<textarea data-f="rem" rows="2" class="pc-input"'+dis+'>'+esc(v.rem)+'</textarea></label></div></div>';});
+  h+=(ro?'':'<button type="button" class="pro-btn nso-addv" data-act="addv">'+ICO.plus+'Add outlet visit</button>')
+    +'<div class="nso-card"><label><span>Day summary <small>(optional)</small></span><textarea data-f="summary" rows="2" class="pc-input"'+dis+'>'+esc(b.summary)+'</textarea></label></div>'
+    +'<div class="nso-actions"><div class="nso-ag">'+(ro?'':'<button type="button" class="pro-btn primary" data-act="save">'+ICO.save+'Save day book</button>')+'</div>'
+    +'<div class="nso-ag"><span class="nso-agl">Share &amp; export</span>'
+    +'<button type="button" class="pro-btn wa" data-act="wa">'+ICO.wa+'WhatsApp</button>'
+    +'<button type="button" class="pro-btn wa" data-act="waph">'+ICO.wa+'WhatsApp + photos</button>'
+    +'<button type="button" class="pro-btn pdf" data-act="pdf">'+ICO.pdf+'PDF</button>'
+    +'<button type="button" class="pro-btn pdf" data-act="sharepdf">'+ICO.share+'Share PDF</button>'
+    +'<button type="button" class="pro-btn xls" data-act="xlsx">'+ICO.xls+'Excel</button></div></div>'
     +'<div id="nsoMsg" class="nso-msg"></div>';
   $('nsoBook').innerHTML=h;
   $('nsoBook').querySelectorAll('img[data-bid]').forEach(im=>BolasImg.get(im.dataset.bid).then(u=>{if(u)im.src=u;}));
@@ -10446,6 +10881,7 @@ $('nsoBook').addEventListener('input',e=>{
   if(f==='ct'){visOf(e.target).cust[+e.target.closest('.nso-c').dataset.ci].t=e.target.value;return;}
   if(fe)visOf(e.target)[fe.dataset.k][+fe.dataset.j].t=e.target.value; else visOf(e.target)[f]=e.target.value;
   if(f==='outlet'&&e.target.style&&typeof obCheck==='function')e.target.style.borderColor=(!e.target.value.trim()||obCheck(e.target.value))?'':'#E15C5C';
+  if(f==='outlet'){const tt=vc.querySelector('.nso-vtitle');if(tt)tt.textContent=e.target.value.trim()||'New outlet visit';}
   const s=$('nsoStat'); if(s)s.innerHTML=statHtml();
 });
 $('nsoBook').addEventListener('change',e=>{
@@ -10486,16 +10922,16 @@ $('nsoFile').addEventListener('change',async e=>{
 });
 async function runBusy(fn){say('Preparing…');try{await fn();}catch(e){say(esc(e.message||e),false);console.error(e);}}
 async function saveBook(){
-  const v=book.visits.filter(x=>x.outlet.trim()||x.work.trim()||x.rem.trim()||x.skus.trim()||Object.values(x.chk||{}).some(Boolean)||x.cust.some(c=>c.t.trim())||x.good.some(f=>f.t.trim()||f.p.length)||x.bad.some(f=>f.t.trim()||f.p.length));
+  const v=book.visits.filter(x=>x.outlet.trim()||x.work.trim()||x.rem.trim()||x.skus.trim()||Object.values(x.chk||{}).some(Boolean)||x.cust.some(c=>c.t.trim())||x.good.some(f=>f.t.trim()||f.p.length)||x.bad.some(f=>f.t.trim()||f.p.length)||x.imp.some(f=>f.t.trim()||f.p.length));
   if(!v.length)return say('Add at least one outlet visit first.',false);
   if(v.some(x=>!x.outlet.trim()))return say('Choose the outlet for every visit.',false);
   const bad=typeof obCheck==='function'?v.find(x=>!obCheck(x.outlet)):null; if(bad)return say('“'+esc(bad.outlet)+'” — '+esc(obBlockMsg(bad.outlet)),false);
-  v.forEach(x=>{x.cust=x.cust.filter(c=>c.t.trim());x.good=x.good.filter(f=>f.t.trim()||f.p.length);x.bad=x.bad.filter(f=>f.t.trim()||f.p.length);}); book.visits=v;
+  v.forEach(x=>{x.cust=x.cust.filter(c=>c.t.trim());x.good=x.good.filter(f=>f.t.trim()||f.p.length);x.bad=x.bad.filter(f=>f.t.trim()||f.p.length);x.imp=x.imp.filter(f=>f.t.trim()||f.p.length);}); book.visits=v;
   try{
-    await BolasImg.flush(v.flatMap(x=>['good','bad'].flatMap(k=>x[k].flatMap(f=>f.p))));
+    await BolasImg.flush(v.flatMap(x=>KS.flatMap(k=>x[k].flatMap(f=>f.p))));
     await db.collection('nso_daybook').doc(currentUser.uid+'_'+date).set({uid:currentUser.uid,name:myName(),date,visits:v,summary:book.summary||'',updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
     logActivity('save_daybook',19,'NSO Day Book · '+dmy(date)+' · '+names(book).length+' outlets');
-    const np=v.reduce((a,x)=>a+['good','bad'].reduce((s,k)=>s+x[k].filter(f=>!f.p.length).length,0),0);
+    const np=v.reduce((a,x)=>a+KS.reduce((s,k)=>s+x[k].filter(f=>!f.p.length).length,0),0);
     renderBook(); say('✓ Day book saved.'+(np?' <span style="color:#D6923B">'+np+' point'+(np===1?'':'s')+' without a photo.</span>':''),true);
   }catch(e){say(e.code==='permission-denied'?'Firestore rules don’t allow “nso_daybook” / “app_images” yet — add nso_firestore_rules.txt.':esc(e.message),false);}
 }
@@ -10504,27 +10940,27 @@ function bookText(b){
   b.visits.forEach((v,i)=>{t+='\n*'+(i+1)+'. '+(v.outlet||'Outlet')+'*'+(v.inT||v.outT?' ('+(v.inT||'?')+' – '+(v.outT||'?')+')':'')+'\n';
     if(v.work)t+='Work done: '+v.work+'\n';
     {const sc=sopCount(v);if(sc.ok+sc.no)t+='📋 SOP checklist: ✔ '+sc.ok+' · ✘ '+sc.no+(sc.na?' · N/A '+sc.na:'')+'\n';const no=sopAll(v).filter(x=>x.s==='no');if(no.length)t+='✘ Not OK:\n'+no.map(x=>' • '+x.l).join('\n')+'\n';const sk=skuList(v);if(sk.length)t+='📦 SKUs not available:\n'+sk.map(x=>' • '+x).join('\n')+'\n';}
-    [['good','✅ Good'],['bad','⚠️ Bad / issues']].forEach(([k,l])=>{const a=v[k].filter(f=>f.t.trim()||f.p.length);if(a.length){t+=l+':\n'+a.map(f=>' • '+(f.t.trim()||'(photo)')+(f.p.length?' 📷'+f.p.length:'')).join('\n')+'\n';}});
+    [['good','✅ Good things'],['bad','⚠️ Bad things'],['imp','🔧 Improvement needed']].forEach(([k,l])=>{const a=v[k].filter(f=>f.t.trim()||f.p.length);if(a.length){t+=l+':\n'+a.map(f=>' • '+(f.t.trim()||'(photo)')+(f.p.length?' 📷'+f.p.length:'')).join('\n')+'\n';}});
     if(v.rem)t+='Remarks: '+v.rem+'\n';});
   if(b.summary)t+='\n*Summary:* '+b.summary+'\n'; return t;
 }
 async function waPhotos(){
   say('Preparing photos…'); const files=[];
-  for(const v of book.visits)for(const k of ['good','bad'])for(const f of v[k])for(const id of f.p){const u=await BolasImg.get(id);if(u){const bl=await (await fetch(u)).blob();files.push(new File([bl],(v.outlet||'visit').replace(/\W+/g,'_')+'_'+k+'_'+(files.length+1)+'.jpg',{type:'image/jpeg'}));}}
+  for(const v of book.visits)for(const k of KS)for(const f of v[k])for(const id of f.p){const u=await BolasImg.get(id);if(u){const bl=await (await fetch(u)).blob();files.push(new File([bl],(v.outlet||'visit').replace(/\W+/g,'_')+'_'+k+'_'+(files.length+1)+'.jpg',{type:'image/jpeg'}));}}
   const text=bookText(book);
   if(files.length&&navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files,text});say('');return;}catch(e){if(e&&e.name==='AbortError'){say('');return;}}}
   window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');
   say('This browser cannot send photos straight to WhatsApp — the text was opened in WhatsApp. Use <b>Share PDF</b> or <b>⬇ PDF</b> to send the photos.',false);
 }
 async function bookPdf(b,share){
-  const J=await pdfLib(),P=makePdf(J,'NSO DAY BOOK','Manager: '+(b.name||'')+'   |   Date: '+dmy(b.date)+'   |   Outlets visited: '+names(b).length+'   |   Good points: '+pts(b,'good')+'   |   Bad points: '+pts(b,'bad'));
+  const J=await pdfLib(),P=makePdf(J,'NSO DAY BOOK','Manager: '+(b.name||'')+'   |   Date: '+dmy(b.date)+'   |   Outlets visited: '+names(b).length+'   |   Good things: '+pts(b,'good')+'   |   Bad things: '+pts(b,'bad')+'   |   Improvements: '+pts(b,'imp'));
   if(b.summary){P.bar('Day summary');P.text(b.summary);}
   for(const [i,v] of b.visits.entries()){
     P.bar((i+1)+'. '+(v.outlet||'Outlet')+(v.inT||v.outT?'   ('+(v.inT||'?')+' - '+(v.outT||'?')+')':''));
     if(v.work){P.text('Work done',{b:1});P.text(v.work,{ind:3});}
     {const sc=sopCount(v);if(sc.ok+sc.no){P.text('SOP checklist:  OK '+sc.ok+'  |  Not OK '+sc.no+(sc.na?'  |  N/A '+sc.na:''),{b:1});const no=sopAll(v).filter(x=>x.s==='no');if(no.length){P.text('SOP - NOT OK',{b:1,c:[190,40,40]});no.forEach(x=>P.text('- '+x.l,{ind:3}));}}
      const sk=skuList(v);if(sk.length){P.text('SKUs NOT AVAILABLE',{b:1});sk.forEach(x=>P.text('- '+x,{ind:3}));}}
-    for(const [k,lab,c] of [['good','GOOD POINTS',[10,130,70]],['bad','BAD POINTS / ISSUES',[190,40,40]]]){
+    for(const [k,lab,c] of [['good','GOOD THINGS',[10,130,70]],['bad','BAD THINGS',[190,40,40]],['imp','IMPROVEMENT NEEDED',[190,110,10]]]){
       const a=v[k].filter(f=>f.t.trim()||f.p.length); if(!a.length)continue; P.text(lab,{b:1,c});
       for(const f of a){P.text('- '+(f.t.trim()||'(photo only)'),{ind:3}); if(f.p.length)await P.imgs(f.p.map(id=>({id,cap:''})),5);}
     }
@@ -10538,11 +10974,12 @@ async function bookPdf(b,share){
 async function bookXlsx(b){
   if(!xlReady())throw new Error('The Excel library has not loaded — check your internet connection and try again.');
   const wb=new ExcelJS.Workbook(); wb.creator='Bolas Stock Suite'; const w=wb.addWorksheet('Day Book');
-  xlHead(w,'NSO DAY BOOK — '+(b.name||'')+' — '+dmy(b.date),['S.No','Outlet visited','In','Out','Work done','Good points','Bad points / issues','Remarks / action','Photos','SOP — Not OK points','SKUs not available'],[7,34,9,9,44,44,44,36,9,44,36]);
+  xlHead(w,'NSO DAY BOOK — '+(b.name||'')+' — '+dmy(b.date),['S.No','Outlet visited','In','Out','Work done','Good things','Bad things','Improvement needed','Remarks / action','Photos','SOP — Not OK points','SKUs not available'],[7,34,9,9,44,44,44,44,36,9,44,36]);
   const li=(v,k)=>v[k].filter(f=>f.t.trim()||f.p.length).map((f,j)=>(j+1)+'. '+(f.t.trim()||'(photo)')+(f.p.length?'  ['+f.p.length+' photo'+(f.p.length>1?'s':'')+']':'')).join('\n');
-  b.visits.forEach((v,i)=>{const r=3+i;xlCell(w,r,1,i+1,{h:'center'});xlCell(w,r,2,v.outlet,{b:1});xlCell(w,r,3,v.inT,{h:'center'});xlCell(w,r,4,v.outT,{h:'center'});xlCell(w,r,5,v.work);xlCell(w,r,6,li(v,'good'));xlCell(w,r,7,li(v,'bad'));xlCell(w,r,8,v.rem);xlCell(w,r,9,['good','bad'].reduce((s,k)=>s+v[k].reduce((q,f)=>q+f.p.length,0),0),{h:'center'});xlCell(w,r,10,sopAll(v).filter(x=>x.s==='no').map((x,j)=>(j+1)+'. '+x.l).join('\n'));xlCell(w,r,11,skuList(v).map((x,j)=>(j+1)+'. '+x).join('\n'));});
+  b.visits.forEach((v,i)=>{const r=3+i;xlCell(w,r,1,i+1,{h:'center'});xlCell(w,r,2,v.outlet,{b:1});xlCell(w,r,3,v.inT,{h:'center'});xlCell(w,r,4,v.outT,{h:'center'});xlCell(w,r,5,v.work);xlCell(w,r,6,li(v,'good'));xlCell(w,r,7,li(v,'bad'));xlCell(w,r,8,li(v,'imp'));xlCell(w,r,9,v.rem);xlCell(w,r,10,KS.reduce((s,k)=>s+v[k].reduce((q,f)=>q+f.p.length,0),0),{h:'center'});xlCell(w,r,11,sopAll(v).filter(x=>x.s==='no').map((x,j)=>(j+1)+'. '+x.l).join('\n'));xlCell(w,r,12,skuList(v).map((x,j)=>(j+1)+'. '+x).join('\n'));});
   const t=3+b.visits.length+1; w.getCell(t,2).value='Outlets visited: '+names(b).length; w.getCell(t,2).font={bold:true}; if(b.summary){w.getCell(t+1,2).value='Summary: '+b.summary;w.getCell(t+1,2).font={italic:true};}
-  const items=[]; b.visits.forEach((v,i)=>['good','bad'].forEach(k=>v[k].forEach(f=>f.p.forEach(id=>items.push({id,cap:'Visit '+(i+1)+' · '+(v.outlet||'Outlet')+' · '+(k==='good'?'GOOD':'BAD')+(f.t.trim()?' · '+f.t.trim():'')})))));
+  const KL={good:'GOOD',bad:'BAD',imp:'IMPROVEMENT NEEDED'};
+  const items=[]; b.visits.forEach((v,i)=>KS.forEach(k=>v[k].forEach(f=>f.p.forEach(id=>items.push({id,cap:'Visit '+(i+1)+' · '+(v.outlet||'Outlet')+' · '+KL[k]+(f.t.trim()?' · '+f.t.trim():'')})))));
   if(items.length)await BolasXl.imgSheet(wb,'Photos','NSO DAY BOOK PHOTOS — '+dmy(b.date),items);
   dlBlob(new Blob([await wb.xlsx.writeBuffer()],{type:XLS_T}),'NSO_DayBook_'+(b.name||'').replace(/\W+/g,'_')+'_'+b.date+'.xlsx'); say('✓ Excel downloaded.',true);
   logActivity('download_file',19,'NSO Day Book Excel · '+dmy(b.date));
@@ -10568,27 +11005,28 @@ const listNow=()=>exps.filter(x=>String(x.date||'').startsWith(month)&&(!who||x.
 function renderExp(){
   const d=draft,L=listNow(),tot=L.reduce((a,x)=>a+num(x.amt),0),nb=L.filter(x=>x.mode==='none'),byC={};L.forEach(x=>byC[x.cat]=(byC[x.cat]||0)+num(x.amt));
   const mgrs=[...new Map(exps.map(x=>[x.uid,x.name||x.uid])).entries()];
-  let h='<div class="nso-v"><div class="nso-vh"><b>'+(edit?'Edit expense':'Add expense')+'</b></div><div class="nso-g">'
+  const kp=(l,v,c)=>'<div class="nso-kpi'+(c?' '+c:'')+'"><span>'+l+'</span><b>'+v+'</b></div>';
+  let h='<div class="nso-v"><div class="nso-vh"><div class="nso-vt"><div class="nso-vtx"><div class="nso-vtitle">'+(edit?'Edit expense':'Add expense')+'</div><div class="nso-vsub">Attach the bill, or choose “No bill”, for every expense.</div></div></div></div><div class="nso-sec"><div class="nso-g">'
     +'<label>Date<input data-f="date" type="date" class="pc-input" value="'+esc(d.date)+'"></label>'
     +'<label>Category<select data-f="cat" class="pc-input"><option value="">— choose —</option>'+CATS.map(c=>'<option'+(d.cat===c?' selected':'')+'>'+esc(c)+'</option>').join('')+'</select></label>'
     +'<label>Amount (₹)<input data-f="amt" type="number" min="0" step="0.01" class="pc-input" value="'+esc(d.amt)+'"></label>'
     +'<label>'+(d.cat==='Travelling'?'Given to (required)':'Given to / paid to')+'<input data-f="to" class="pc-input" value="'+esc(d.to)+'" placeholder="Name of the person"></label>'
-    +'<label>Outlet / place (optional)<input data-f="place" autocomplete="off" class="pc-input ob-free" value="'+esc(d.place)+'" placeholder="Type to search outlets"></label>'
+    +'<label><span>Outlet / place <small>(optional)</small></span><input data-f="place" autocomplete="off" class="pc-input ob-free" value="'+esc(d.place)+'" placeholder="Type to search outlets"></label>'
     +'<label style="grid-column:1/-1">Details'+(d.cat==='Other'?' (required)':'')+'<input data-f="det" class="pc-input" value="'+esc(d.det)+'" placeholder="e.g. auto from HSR to Indiranagar"></label>'
-    +'<label>Bill (required)<select data-f="mode" class="pc-input"><option value="">— choose —</option><option value="bill"'+(d.mode==='bill'?' selected':'')+'>📎 Bill attached</option><option value="none"'+(d.mode==='none'?' selected':'')+'>No bill</option></select></label>'
-    +(d.mode==='bill'?'<div class="nso-bill">'+(d.bid?'<img data-bid="'+esc(d.bid)+'" data-act="view" alt="bill">':'')+'<button class="mini-btn" data-act="attach" style="border:1px solid #5B7FE0;color:#5B7FE0">'+(d.bid?'Change bill photo':'📎 Attach bill photo')+'</button></div>':'')
-    +(d.mode==='none'?'<label>Why no bill? (optional)<input data-f="nb" class="pc-input" value="'+esc(d.nb)+'"></label>':'')
-    +'</div><div style="margin-top:8px"><button class="download-btn ev-btn" data-act="saveexp" style="border:2px solid #5B7FE0;color:#5B7FE0">'+(edit?'💾 Update expense':'+ Add expense')+'</button>'+(edit?'<button class="download-btn ev-btn" data-act="canceledit" style="border:2px solid var(--border);color:var(--muted)">Cancel edit</button>':'')+'</div><div id="nsoMsg2" class="nso-msg"></div></div>'
-    +'<div class="nso-bar"><label>Month<input type="month" id="nsoMonth" class="pc-input" value="'+esc(month)+'"></label>'
+    +'<label>Bill (required)<select data-f="mode" class="pc-input"><option value="">— choose —</option><option value="bill"'+(d.mode==='bill'?' selected':'')+'>Bill attached</option><option value="none"'+(d.mode==='none'?' selected':'')+'>No bill</option></select></label>'
+    +(d.mode==='bill'?'<div class="nso-bill">'+(d.bid?'<img data-bid="'+esc(d.bid)+'" data-act="view" alt="bill">':'')+'<button type="button" class="pro-btn sm" data-act="attach">'+ICO.clip+(d.bid?'Change bill photo':'Attach bill photo')+'</button></div>':'')
+    +(d.mode==='none'?'<label><span>Why no bill? <small>(optional)</small></span><input data-f="nb" class="pc-input" value="'+esc(d.nb)+'"></label>':'')
+    +'</div><div class="nso-fa nso-fa-lg"><button type="button" class="pro-btn primary" data-act="saveexp">'+(edit?ICO.save+'Update expense':ICO.plus+'Add expense')+'</button>'+(edit?'<button type="button" class="pro-btn" data-act="canceledit">Cancel edit</button>':'')+'</div><div id="nsoMsg2" class="nso-msg"></div></div></div>'
+    +'<div class="nso-toolbar"><label>Month<input type="month" id="nsoMonth" class="pc-input" value="'+esc(month)+'"></label>'
     +(isOwner&&mgrs.length>1?'<label>Manager<select id="nsoMgr" class="pc-input"><option value="">All managers</option>'+mgrs.map(m=>'<option value="'+esc(m[0])+'"'+(who===m[0]?' selected':'')+'>'+esc(m[1])+'</option>').join('')+'</select></label>':'')+'</div>'
-    +'<div class="nso-stat"><b>Total ₹'+fmt(tot)+'</b> · '+L.length+' expense'+(L.length===1?'':'s')+' · with bill: '+(L.length-nb.length)+' · <span style="color:#D6923B">no bill: '+nb.length+' (₹'+fmt(nb.reduce((a,x)=>a+num(x.amt),0))+')</span>'
-    +Object.entries(byC).map(([c,v])=>'<br>· '+esc(c)+': ₹'+fmt(v)).join('')+'</div>';
+    +'<div class="nso-kpis">'+kp('Total spent','₹'+fmt(tot),'who')+kp('Expenses',L.length)+kp('With bill',L.length-nb.length,'good')+kp('No bill',nb.length+' <small>· ₹'+fmt(nb.reduce((a,x)=>a+num(x.amt),0))+'</small>','imp')+'</div>'
+    +(Object.keys(byC).length?'<div class="nso-cats"><span class="nso-agl">By category</span>'+Object.entries(byC).map(([c,v])=>'<span class="nso-chip">'+esc(c)+'<b>₹'+fmt(v)+'</b></span>').join('')+'</div>':'');
   h+=L.length?'<div class="table-wrap"><div class="table-scroll"><table><thead><tr><th>Date</th>'+(isOwner?'<th>Manager</th>':'')+'<th>Category</th><th>Given to</th><th>Details</th><th>Amount ₹</th><th>Bill</th><th></th></tr></thead><tbody>'
     +L.slice().reverse().map(x=>'<tr data-id="'+esc(x.id)+'"><td>'+esc(dmy(x.date))+'</td>'+(isOwner?'<td style="text-align:left">'+esc(x.name||'')+'</td>':'')+'<td style="text-align:left">'+esc(x.cat)+'</td><td style="text-align:left">'+esc(x.to||'')+'</td><td style="text-align:left">'+esc((x.det||'')+(x.place?' · '+x.place:''))+'</td><td>'+fmt(num(x.amt))+'</td>'
-      +'<td>'+(x.mode==='bill'?'<button class="mini-btn" data-act="viewbill" data-bid="'+esc(x.bid)+'" style="border:1px solid #3FB874;color:#3FB874">📎 View</button>':'<span style="color:#D6923B">No bill'+(x.nb?' — '+esc(x.nb):'')+'</span>')+'</td>'
-      +'<td>'+((isOwner||x.uid===currentUser.uid)?'<button class="mini-btn" data-act="editexp" style="border:1px solid var(--border);color:var(--text)">Edit</button><button class="mini-btn" data-act="delexp" style="border:1px solid #E15C5C;color:#E15C5C">✕</button>':'')+'</td></tr>').join('')+'</tbody></table></div></div>'
-    :'<p style="color:var(--muted);font-size:12px">No expenses in this month yet.</p>';
-  h+='<div style="margin-top:10px"><button class="download-btn ev-btn" data-act="waexp" style="border:2px solid #25D366;color:#25D366">WhatsApp (text)</button><button class="download-btn ev-btn" data-act="pdfexp" style="border:2px solid #E15C5C;color:#E15C5C">⬇ PDF</button><button class="download-btn ev-btn" data-act="xlsxexp" style="border:2px solid #3FB874;color:#3FB874">⬇ Excel</button></div><div id="nsoMsg3" class="nso-msg"></div>';
+      +'<td>'+(x.mode==='bill'?'<button type="button" class="pro-btn sm" data-act="viewbill" data-bid="'+esc(x.bid)+'">'+ICO.clip+'View</button>':'<span class="nso-warn">No bill'+(x.nb?' — '+esc(x.nb):'')+'</span>')+'</td>'
+      +'<td style="white-space:nowrap">'+((isOwner||x.uid===currentUser.uid)?'<button type="button" class="pro-btn sm" data-act="editexp">Edit</button> <button type="button" class="pro-btn sm danger" data-act="delexp">Delete</button>':'')+'</td></tr>').join('')+'</tbody></table></div></div>'
+    :'<div class="nso-empty"><b>No expenses in this month</b><span>Expenses you add above will appear here.</span></div>';
+  h+='<div class="nso-actions"><div class="nso-ag"><span class="nso-agl">Share &amp; export</span><button type="button" class="pro-btn wa" data-act="waexp">'+ICO.wa+'WhatsApp</button><button type="button" class="pro-btn pdf" data-act="pdfexp">'+ICO.pdf+'PDF</button><button type="button" class="pro-btn xls" data-act="xlsxexp">'+ICO.xls+'Excel</button></div></div><div id="nsoMsg3" class="nso-msg"></div>';
   $('nsoExp').innerHTML=h; $('nsoExp').querySelectorAll('img[data-bid]').forEach(im=>BolasImg.get(im.dataset.bid).then(u=>{if(u)im.src=u;}));
 }
 $('nsoExp').addEventListener('input',e=>{const f=e.target.dataset.f;if(f&&e.target.tagName!=='SELECT')draft[f]=e.target.value;});
@@ -10631,9 +11069,9 @@ function expText(){
 async function expPdf(){
   const L=listNow(),J=await pdfLib(),P=makePdf(J,'DAILY EXPENSES','Period: '+periodName()+'   |   '+whoName()+'   |   Expenses: '+L.length);
   const cols=[{w:20,a:'c'},{w:34},{w:30},{w:48},{w:26,a:'r'},{w:28}]; const tot=L.reduce((a,x)=>a+num(x.amt),0);
-  P.row(cols,['Date','Category','Given to','Details','Amount (Rs.)','Bill'],{b:1,fill:[0,176,240]});
+  P.row(cols,['Date','Category','Given to','Details','Amount (Rs.)','Bill'],{b:1,fill:[226,232,245]});
   L.forEach(x=>P.row(cols,[dmy(x.date),x.cat+(isOwner&&!who?' ('+(x.name||'')+')':''),x.to||'',(x.det||'')+(x.place?' - '+x.place:''),fmt(num(x.amt)),x.mode==='bill'?'Bill attached':'NO BILL'+(x.nb?' - '+x.nb:'')],{red:x.mode==='bill'?0:5}));
-  P.row(cols,['TOTAL','','','',fmt(tot),''],{b:1,fill:[255,242,204]}); P.text(' ');
+  P.row(cols,['TOTAL','','','',fmt(tot),''],{b:1,fill:[240,242,247]}); P.text(' ');
   const byC={};L.forEach(x=>byC[x.cat]=(byC[x.cat]||0)+num(x.amt)); P.bar('Summary by category'); Object.entries(byC).forEach(([c,v])=>P.text(c+':  Rs. '+fmt(v),{ind:3}));
   const nb=L.filter(x=>x.mode==='none'); P.text(' '); P.text('With bill: '+(L.length-nb.length)+'    |    Without bill: '+nb.length+'  (Rs. '+fmt(nb.reduce((a,x)=>a+num(x.amt),0))+')',{b:1});
   const bills=L.filter(x=>x.mode==='bill'&&x.bid); if(bills.length){P.text(' ');P.bar('Bills');await P.imgs(bills.map(x=>({id:x.bid,cap:dmy(x.date)+' · '+x.cat+' · Rs.'+fmt(num(x.amt))+(x.to?' · '+x.to:'')})),4);}
@@ -10644,7 +11082,7 @@ async function expXlsx(){
   const L=listNow(),wb=new ExcelJS.Workbook(),w=wb.addWorksheet('Daily Expenses'); wb.creator='Bolas Stock Suite'; const n0=3,nL=n0+L.length-1,sum=a=>a.reduce((t,x)=>t+num(x.amt),0);
   xlHead(w,'DAILY EXPENSES — '+periodName()+' — '+whoName(),['S.No','Date','Manager','Category','Given To','Details','Outlet / Place','Amount (₹)','Bill'],[7,12,22,26,22,36,24,15,26]);
   L.forEach((x,i)=>{const r=n0+i;xlCell(w,r,1,i+1,{h:'center'});xlCell(w,r,2,dmy(x.date),{h:'center'});xlCell(w,r,3,x.name||'');xlCell(w,r,4,x.cat);xlCell(w,r,5,x.to||'');xlCell(w,r,6,x.det||'');xlCell(w,r,7,x.place||'');xlCell(w,r,8,num(x.amt),{h:'right',f:'#,##0.00'});xlCell(w,r,9,x.mode==='bill'?'Bill attached':'NO BILL'+(x.nb?' — '+x.nb:''),{b:x.mode!=='bill',red:true});});
-  const tr=nL+2; for(let j=1;j<=9;j++){xlCell(w,tr,j,'',{fill:'FFFFF2CC'});} w.getCell(tr,1).value='TOTAL'; w.getCell(tr,8).value={formula:'SUM(H'+n0+':H'+nL+')',result:sum(L)}; w.getCell(tr,8).numFmt='#,##0.00'; w.getCell(tr,1).font=w.getCell(tr,8).font={bold:true,size:12};
+  const tr=nL+2; for(let j=1;j<=9;j++){xlCell(w,tr,j,'',{fill:'FFF1F3F8'});} w.getCell(tr,1).value='TOTAL'; w.getCell(tr,8).value={formula:'SUM(H'+n0+':H'+nL+')',result:sum(L)}; w.getCell(tr,8).numFmt='#,##0.00'; w.getCell(tr,1).font=w.getCell(tr,8).font={bold:true,size:12};
   let r=tr+2; w.getCell(r,1).value='Summary by category'; w.getCell(r,1).font={bold:true};
   CATS.forEach(c=>{const a=L.filter(x=>x.cat===c);if(!a.length)return;r++;w.getCell(r,4).value=c;w.getCell(r,8).value={formula:'SUMIF($D$'+n0+':$D$'+nL+',D'+r+',$H$'+n0+':$H$'+nL+')',result:sum(a)};w.getCell(r,8).numFmt='#,##0.00';w.getCell(r,4).border=bd;w.getCell(r,8).border=bd;});
   const nb=L.filter(x=>x.mode==='none'); r+=2; w.getCell(r,4).value='With bill ('+(L.length-nb.length)+')'; w.getCell(r,8).value=sum(L)-sum(nb); w.getCell(r+1,4).value='Without bill ('+nb.length+')'; w.getCell(r+1,8).value=sum(nb); [r,r+1].forEach(q=>{w.getCell(q,8).numFmt='#,##0.00';w.getCell(q,4).border=bd;w.getCell(q,8).border=bd;});
