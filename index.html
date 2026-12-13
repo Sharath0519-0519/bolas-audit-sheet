@@ -697,7 +697,7 @@ textarea.ml-in{min-height:170px;resize:vertical;font-family:'DM Mono',monospace;
     <button class="tab" data-tab="12" onclick="switchTab(12)">
       <span class="tab-dot"></span><span class="tab-icon"><svg viewBox="0 0 24 24"><path d="M12 3l1.4 4.9L18 9l-4.6 1.4L12 15l-1.4-4.6L6 9l4.6-1.1L12 3z"/><path d="M19 16l.7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7L19 16z"/></svg></span><span class="tab-label">Cleanliness</span>
     </button>
-    <button class="tab" data-tab="17" onclick="switchTab(17)">
+    <button class="tab" data-tab="17" onclick="switchTab(17)" style="display:none">
       <span class="tab-dot"></span><span class="tab-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/><path d="M8 15l2.5 2.5L16 13"/></svg></span><span class="tab-label">Event Details</span>
     </button>
     <button class="tab" data-tab="18" onclick="switchTab(18)">
@@ -1675,6 +1675,36 @@ textarea.ml-in{min-height:170px;resize:vertical;font-family:'DM Mono',monospace;
   #panel19 .table-wrap td{padding:10px 12px;font-size:13.5px;font-weight:500;border-bottom:1px solid rgba(46,54,69,.7)}
   #panel19 .table-wrap tbody tr:last-child td{border-bottom:0}
 
+  /* ── Day Book additions: SOP photo options, saved (closed) visits, PDF choice box ── */
+  #panel19 .nso-sr{flex-wrap:wrap}
+  #panel19 .nso-sr.no{background:rgba(242,118,118,.07);border-left:3px solid #F27676;padding-left:10px;border-radius:6px}
+  #panel19 .nso-pa{display:inline-flex;gap:6px;flex:none}
+  #panel19 .nso-sth{flex:0 0 100%;margin:0 0 2px}
+  #panel19 .nso-cn{flex:0 0 100%}
+  #panel19 .nso-vb{display:flex;gap:8px;align-items:center;flex:none;flex-wrap:wrap;justify-content:flex-end}
+  #panel19 .nso-vb .pro-btn{margin:0}
+  #panel19 .nso-v.closed{margin-bottom:10px}
+  #panel19 .nso-sum{display:flex;flex-wrap:wrap;gap:6px;padding:12px 18px 14px}
+  #panel19 .nso-sum span{padding:3px 11px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--border);font-size:12px;font-weight:600;color:var(--muted)}
+  #panel19 .nso-sum span.ok{color:#4CC983;background:rgba(76,201,131,.1);border-color:rgba(76,201,131,.3)}
+  #panel19 .nso-sum span.no{color:#F27676;background:rgba(242,118,118,.1);border-color:rgba(242,118,118,.3)}
+  #panel19 .nso-sum span.imp{color:#E8A94F;background:rgba(232,169,79,.1);border-color:rgba(232,169,79,.3)}
+  #panel19 .nso-sv{color:#4CC983}
+  #panel19 .nso-ns{color:#E8A94F}
+  #panel19 .nso-vsave{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  #panel19 .nso-vsave .pro-btn{margin:0}
+  #panel19 .nso-sh{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  #panel19 .nso-sh .pro-btn{min-height:26px;padding:2px 10px!important;font-size:12px!important;text-transform:none;letter-spacing:0}
+  #panel19 .nso-tw{display:flex;gap:6px;align-items:stretch}
+  #panel19 .nso-tw .pc-input{flex:1;min-width:0}
+  #panel19 .nso-tw .pro-btn{flex:none}
+  #panel19 .nso-modal{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(5,8,14,.66)}
+  #panel19 .nso-mbox{width:100%;max-width:440px;padding:20px;background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+  #panel19 .nso-mt{margin-bottom:6px;font-size:16px;font-weight:700}
+  #panel19 .nso-mbox p{margin:0 0 16px;font-size:13.5px;line-height:1.5;color:var(--muted)}
+  #panel19 .nso-mb{display:flex;flex-direction:column;gap:8px}
+  #panel19 .nso-mb .pro-btn{margin:0;width:100%!important}
+
   @media(max-width:700px){
     #panel19 .nso-sec,#panel19 .nso-vh{padding-left:14px;padding-right:14px}
     #panel19 .nso-sr{flex-wrap:wrap}
@@ -1697,6 +1727,7 @@ textarea.ml-in{min-height:170px;resize:vertical;font-family:'DM Mono',monospace;
     <button type="button" data-v="exp"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/></svg>Daily Expenses</button>
   </div>
   <input type="file" id="nsoFile" accept="image/*" multiple style="display:none">
+  <input type="file" id="nsoCam" accept="image/*" capture="environment" style="display:none">
   <input type="file" id="nsoBillFile" accept="image/*" style="display:none">
   <div id="nsoBook"></div>
   <div id="nsoExp" style="display:none"></div>
@@ -1859,6 +1890,7 @@ const ICON_CHECK = '<svg viewBox="0 0 24 24"><path d="M4 12.5l5.5 5.5L20 7"/></s
 function switchTab(n) {
   const tab = document.querySelector(`.tab[data-tab="${n}"]`), panel = document.getElementById(`panel${n}`);
   if (!tab || !panel) return;   // e.g. a tab that is not shown to this user — never throw halfway through
+  if ((n === 17 || n === 19) && typeof canUseNsoEvent === 'function' && !canUseNsoEvent()) return;   // Event Details / NSO Day Book: owner + owner-selected only
   document.querySelectorAll('.tab.active').forEach(t => t.classList.remove('active'));
   document.querySelectorAll('.panel.active').forEach(p => p.classList.remove('active'));
   tab.classList.add('active');
@@ -4482,6 +4514,9 @@ let currentUser = null;
 let p14MyOpt = false;   // owner-granted: this cluster manager gets “★ My assigned outlets” in the Sales Report Type list
 let isOwner = false;
 let isClusterManager = false;
+// Event Details + NSO Day Book: ONLY the owner and the people the owner switched on (Owner Dashboard → “NSO & Events”). Nobody else.
+let nsoAccess = false;
+function canUseNsoEvent() { return !!currentUser && (isOwner || nsoAccess === true); }
 // Outlet-access rules: owner = everything. Cluster manager = ONLY the outlets the owner ticked for him,
 // unless the owner has approved "all outlets" (allOutletsAccess). Nobody else sees outlet data.
 let myAllAccess = false, myAllReq = '', lastScopeSig = null, lastDashSig = null;
@@ -4589,7 +4624,7 @@ fbAuth.onAuthStateChanged(async (user) => {
   if (!user) {
     currentUser = null; isOwner = false;
     // Wipe cluster-manager state so the next person to sign in on this page never inherits the tab or its data
-    isClusterManager = false; p14MyOpt = false; myAllAccess = false; myAllReq = ''; lastScopeSig = null; lastDashSig = null; p14MyOutlets = []; p14Assigned = []; odOutlets = []; odDocs = []; odExpanded = null;
+    isClusterManager = false; nsoAccess = false; p14MyOpt = false; myAllAccess = false; myAllReq = ''; lastScopeSig = null; lastDashSig = null; p14MyOutlets = []; p14Assigned = []; odOutlets = []; odDocs = []; odExpanded = null;
     { const t = document.querySelector('.tab[data-tab="15"]'); if (t) t.remove();
       const w = document.getElementById('odOutletsWrap'); if (w) w.innerHTML = '';
       const b = document.getElementById('odBanner'); if (b) b.innerHTML = '';
@@ -4663,6 +4698,7 @@ fbAuth.onAuthStateChanged(async (user) => {
       const ao = d.assignedOutlets;
       myAllAccess = !!(isClusterManager && d.allOutletsAccess === true);
       myAllReq = d.allOutletsRequest || '';
+      nsoAccess = d.nsoAccess === true;   // set by the owner only
       // null = every outlet (only when the owner approved it). Otherwise ONLY the outlets the owner ticked; none ticked = none.
       // Cluster manager: all outlets (if approved) or only the ticked ones. Regular staff: ONLY their own outlet (picked at first sign-in).
       const staffCode = isClusterManager ? '' : odCode(d.myOutletCode || outletLeadCode(d.myOutletName));
@@ -4722,6 +4758,12 @@ function applyAccessTabs() {
   const om = document.querySelector('.tab[data-tab="9"]');
   if (om) om.style.display = isStaffUser() ? 'none' : '';
   if (isStaffUser() && document.getElementById('panel9')?.classList.contains('active')) switchTab(5);
+  // Event Details (17) + NSO Day Book (19): owner and owner-selected NSO managers only
+  const nsoOk = canUseNsoEvent();
+  [17, 19].forEach(n => {
+    const tb = document.querySelector('.tab[data-tab="' + n + '"]'); if (tb) tb.style.display = nsoOk ? '' : 'none';
+    if (!nsoOk && document.getElementById('panel' + n)?.classList.contains('active')) switchTab(5);
+  });
 }
 // Outlet Documents tab: owner + cluster managers (all / assigned outlets) and staff (their own outlet only, view-only)
 function syncOutletDocsTab() {
@@ -5737,12 +5779,15 @@ function renderOwnerDashboard() {
           ? `<button class="mini-btn cm-toggle" style="border:1px solid #8B5CF6;color:#8B5CF6" data-uid="${u.uid}" data-cmact="0">− Cluster Mgr</button>`
           : `<button class="mini-btn cm-toggle" style="border:1px solid #8B5CF6;color:#8B5CF6" data-uid="${u.uid}" data-cmact="1">+ Cluster Mgr</button>`)
       : '';
+    const nsoBtn = u.status === 'approved'
+      ? `<button class="mini-btn nso-acc" style="border:1px solid ${u.nsoAccess ? '#3FB874;color:#3FB874' : '#8D97AB;color:#8D97AB'}" data-uid="${u.uid}" data-on="${u.nsoAccess ? '0' : '1'}" title="Lets this person open Event Details and NSO Day Book. Everyone else cannot see these two tabs.">${u.nsoAccess ? '✓ NSO &amp; Events: ON' : 'NSO &amp; Events: OFF'}</button>`
+      : '';
     const actionBtn = u.status === 'approved'
       ? `<button class="mini-btn mini-btn-no" data-act="blocked" data-uid="${u.uid}">Revoke</button>`
       : `<button class="mini-btn mini-btn-ok" data-act="approved" data-uid="${u.uid}">Restore</button>`;
     const outletCell = u.isClusterManager ? '<span style="color:var(--muted)">— (cluster manager)</span>' : (u.myOutletName ? escHtml(u.myOutletName) : '<span style="color:#D6923B">not chosen yet</span>');
     const resetBtn = (!u.isClusterManager && u.myOutletName) ? `<button class="mini-btn oc-reset" style="border:1px solid var(--border);color:var(--muted)" data-uid="${u.uid}" title="Clears this person's outlet — they must pick one again">Reset outlet</button>` : '';
-    html += `<tr><td style="text-align:left">${escHtml(u.name || '—')}</td><td style="text-align:left">${escHtml(emailLabel(u.email))}</td><td style="text-align:left">${outletCell}</td><td>${pill}</td><td style="text-align:center">${u.loginCount || 1}</td><td>${fmtTs(u.lastLogin)}</td><td>${actionBtn} ${cmBtn} ${resetBtn} ${u.isClusterManager && u.status === 'approved' ? `<button class="mini-btn cm-outlets" style="border:1px solid #8B5CF6;color:#8B5CF6" data-uid="${u.uid}" data-codes="${(u.assignedOutlets || []).join(',')}">Outlets</button> <button class="mini-btn cm-all" style="border:1px solid ${u.allOutletsAccess ? '#E15C5C;color:#E15C5C' : '#3FB874;color:#3FB874'}" data-uid="${u.uid}" data-grant="${u.allOutletsAccess ? '0' : '1'}">${u.allOutletsAccess ? 'Revoke all-outlets' : 'Allow all outlets'}</button> <button class="mini-btn cm-myopt" style="border:1px solid ${u.myOutletsOption ? '#E8A94F;color:#E8A94F' : '#8D97AB;color:#8D97AB'}" data-uid="${u.uid}" data-on="${u.myOutletsOption ? '0' : '1'}" title="Adds “★ My assigned outlets” to the Type list in his Sales Report, so he can download every report for only his own outlets">${u.myOutletsOption ? '★ My-outlets option: ON' : '☆ My-outlets option: OFF'}</button>` : ''}</td></tr>`;
+    html += `<tr><td style="text-align:left">${escHtml(u.name || '—')}</td><td style="text-align:left">${escHtml(emailLabel(u.email))}</td><td style="text-align:left">${outletCell}</td><td>${pill}</td><td style="text-align:center">${u.loginCount || 1}</td><td>${fmtTs(u.lastLogin)}</td><td>${actionBtn} ${cmBtn} ${nsoBtn} ${resetBtn} ${u.isClusterManager && u.status === 'approved' ? `<button class="mini-btn cm-outlets" style="border:1px solid #8B5CF6;color:#8B5CF6" data-uid="${u.uid}" data-codes="${(u.assignedOutlets || []).join(',')}">Outlets</button> <button class="mini-btn cm-all" style="border:1px solid ${u.allOutletsAccess ? '#E15C5C;color:#E15C5C' : '#3FB874;color:#3FB874'}" data-uid="${u.uid}" data-grant="${u.allOutletsAccess ? '0' : '1'}">${u.allOutletsAccess ? 'Revoke all-outlets' : 'Allow all outlets'}</button> <button class="mini-btn cm-myopt" style="border:1px solid ${u.myOutletsOption ? '#E8A94F;color:#E8A94F' : '#8D97AB;color:#8D97AB'}" data-uid="${u.uid}" data-on="${u.myOutletsOption ? '0' : '1'}" title="Adds “★ My assigned outlets” to the Type list in his Sales Report, so he can download every report for only his own outlets">${u.myOutletsOption ? '★ My-outlets option: ON' : '☆ My-outlets option: OFF'}</button>` : ''}</td></tr>`;
   });
   if (!others.length) html += `<tr><td colspan="7" style="text-align:center;color:var(--muted)">No approved or blocked users yet</td></tr>`;
   html += `</tbody></table></div></div>`;
@@ -5786,6 +5831,12 @@ function renderOwnerDashboard() {
   wrap.querySelectorAll('.cm-myopt').forEach(b => b.addEventListener('click', async () => {
     b.disabled = true;
     try { await db.collection('users').doc(b.dataset.uid).update({ myOutletsOption: b.dataset.on === '1', statusUpdatedAt: firebase.firestore.FieldValue.serverTimestamp(), statusUpdatedBy: currentUser.email }); }
+    catch (e) { b.disabled = false; alert('Could not change it: ' + (e.message || e)); } }));
+  wrap.querySelectorAll('.nso-acc').forEach(b => b.addEventListener('click', async () => {
+    const on = b.dataset.on === '1';
+    if (on && !confirm('Give this person access to Event Details and NSO Day Book?')) return;
+    b.disabled = true;
+    try { await db.collection('users').doc(b.dataset.uid).update({ nsoAccess: on, statusUpdatedAt: firebase.firestore.FieldValue.serverTimestamp(), statusUpdatedBy: currentUser.email }); }
     catch (e) { b.disabled = false; alert('Could not change it: ' + (e.message || e)); } }));
   wrap.querySelectorAll('.oc-reset').forEach(b => b.addEventListener('click', () => { if (confirm("Clear this person's outlet? They will have to pick an outlet again.")) resetUserOutlet(b.dataset.uid); }));
   wrap.querySelectorAll('.cm-outlets').forEach(b => b.addEventListener('click', async () => {
@@ -10506,7 +10557,7 @@ async function expPdf(){
 
 // ══ PDF writer (A4) — title bar, bars, wrapped text, tables with a heading row on every page, photo grid ══
 async function pdfLib(){if(!window.jspdf)await loadJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');return window.jspdf.jsPDF;}
-const cl=t=>String(t==null?'':t).replace(/₹/g,'Rs ').replace(/[−–—]/g,'-').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[^\x09\x0A\x20-\x7E\u00A0-\u00FF]/g,'');
+const cl=t=>{const a0=String(t==null?'':t),r0=a0.replace(/₹/g,'Rs ').replace(/[−–—]/g,'-').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[^\x09\x0A\x20-\x7E\u00A0-\u00FF]/g,'');return r0;};
 function mkPdf(J,land){
   const d=new J({unit:'mm',format:'a4',orientation:land?'landscape':'portrait'}), W=land?297:210, H=land?210:297, M=10, CW=W-2*M; let y=M;
   const P={d,
@@ -10649,7 +10700,7 @@ async function open(){
   if(typeof p3LoadPersistedRates==='function')await p3LoadPersistedRates();
   cands=null; rows.forEach(r=>{if(!r.price)autoPrice(r);}); fillList(); rateStatus(); render(); renderExp(); loadHist();
 }
-const prev=switchTab; switchTab=function(n){prev(n); if(n===17)open();};
+const prev=switchTab; switchTab=function(n){prev(n); if(n===17&&typeof canUseNsoEvent==='function'&&canUseNsoEvent())open();};
 })();
 </script>
 
@@ -10707,7 +10758,7 @@ const today=()=>localDateKey(new Date());
 const dmy=s=>s?String(s).split('-').reverse().join('-'):'';
 const myName=()=>currentUser?(currentUser.displayName||currentUser.email):'';
 const rid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const canUse=()=>typeof canUseOutletTools==='function'&&canUseOutletTools();
+const canUse=()=>typeof canUseNsoEvent==='function'&&canUseNsoEvent();
 const CATS=['Travelling','Fuel','Food','Stay / Hotel','Porter / Transport of goods','Parking / Toll','Miscellaneous','Other'];
 let view='book', date=today(), book=null, others=[], pk=null, exps=[], edit=null, draft=null, month=today().slice(0,7), who='';
 const say=(t,ok,id)=>{const m=$(id||'nsoMsg');if(m){m.style.color=ok?'#3FB874':(ok===false?'#E15C5C':'var(--muted)');m.innerHTML=t||'';}};
@@ -10729,7 +10780,7 @@ const xlCell=(ws,r,j,v,o)=>{o=o||{};const c=ws.getCell(r,j);c.value=v===''?null:
 // ── PDF writer (A4): header bar, section bars, wrapped text, tables, photo grids ──
 function makePdf(J,title,sub){
   const d=new J({unit:'mm',format:'a4'}),W=210,M=12,CW=W-2*M; let y=M;
-  const cl=t=>String(t==null?'':t).replace(/[^\x09\x0A\x20-\x7E\u00A0-\u00FF\u2013\u2014\u2018\u2019\u201C\u201D\u2022]/g,'');
+  const cl=t=>{const a0=String(t==null?'':t),r0=a0.replace(/[^\x09\x0A\x20-\x7E\u00A0-\u00FF\u2013\u2014\u2018\u2019\u201C\u201D\u2022]/g,'');if(r0.length!==a0.length)P.lost=true;return r0;};
   const P={d,CW,
     need(h){if(y+h>287){d.addPage();y=M;}},
     head(){d.setFillColor(23,37,84);d.rect(M,y,CW,10,'F');d.setFont('helvetica','bold');d.setFontSize(13);d.setTextColor(255,255,255);d.text(cl(title),W/2,y+6.8,{align:'center'});y+=12;
@@ -10740,7 +10791,7 @@ function makePdf(J,title,sub){
     row(cols,vals,o){o=o||{};d.setFont('helvetica',o.b?'bold':'normal');d.setFontSize(8.5);
       const L=vals.map((v,i)=>d.splitTextToSize(cl(v),cols[i].w-2)),h=Math.max(...L.map(l=>l.length))*4+2.5;P.need(h);
       if(o.fill){d.setFillColor(o.fill[0],o.fill[1],o.fill[2]);d.rect(M,y,CW,h,'F');}
-      let x=M;cols.forEach((c,i)=>{d.setDrawColor(150);d.rect(x,y,c.w,h);if(o.red&&i===o.red)d.setTextColor(192,57,43);
+      let x=M;cols.forEach((c,i)=>{d.setDrawColor(150);d.rect(x,y,c.w,h);if(o.red&&i===o.red)d.setTextColor(192,57,43);else if(o.at===i&&o.rgb)d.setTextColor(o.rgb[0],o.rgb[1],o.rgb[2]);
         L[i].forEach((l,j)=>{d.text(l,c.a==='r'?x+c.w-1:(c.a==='c'?x+c.w/2:x+1),y+4+j*4,{align:c.a==='r'?'right':(c.a==='c'?'center':'left')});});d.setTextColor(0);x+=c.w;});y+=h;},
     async imgs(items,per){per=per||4;const w=(CW-(per-1)*3)/per;
       for(let i=0;i<items.length;i+=per){
@@ -10761,15 +10812,15 @@ const _sw=switchTab; switchTab=function(n){_sw(n);if(n===19)open();};
 function open(){
   if(!currentUser||!canUse())return;
   if(typeof obFire!=='undefined'&&!obFire.length&&typeof p3LoadOutletDatalist==='function')Promise.resolve(p3LoadOutletDatalist()).catch(()=>{});
-  setView(view);
+  setView(view,view==='book'&&dirty&&book&&book.uid===currentUser.uid);   // coming back to the tab keeps unsaved edits
 }
-function setView(v){view=v;$('nsoBook').style.display=v==='book'?'':'none';$('nsoExp').style.display=v==='exp'?'':'none';
+function setView(v,keep){view=v;$('nsoBook').style.display=v==='book'?'':'none';$('nsoExp').style.display=v==='exp'?'':'none';
   document.querySelectorAll('#nsoSub button').forEach(b=>b.classList.toggle('on',b.dataset.v===v)); say('');
-  if(v==='book')loadBook(currentUser.uid);else loadExp();}
-$('nsoSub').addEventListener('click',e=>{const bt=e.target.closest('button[data-v]');if(bt)setView(bt.dataset.v);});
+  if(v==='book'){if(!keep)loadBook(currentUser.uid);}else loadExp();}
+$('nsoSub').addEventListener('click',e=>{const bt=e.target.closest('button[data-v]');if(bt)setView(bt.dataset.v,bt.dataset.v==='book'&&dirty&&book&&book.uid===currentUser.uid);});
 
 // ══════════ DAY BOOK ══════════
-const blankV=()=>({id:rid('v'),outlet:'',inT:'',outT:'',work:'',good:[],bad:[],imp:[],rem:'',chk:{},cust:[],skus:''});
+const blankV=()=>({id:rid('v'),outlet:'',inT:'',outT:'',work:'',good:[],bad:[],imp:[],rem:'',chk:{},chkP:{},dis:[],cust:[],skus:''});
 // SOP checklist the NSO ticks at every outlet visit (✔ OK · ✘ Not OK · – N/A)
 const SOP=[
  ['Customer engagement & staff',[['g1','Staff greet every customer (Hi / Hello / Thank you) and actively assist'],['g2','Staff not sitting or idle at the billing counter'],['g3','Staff in prescribed uniform (T-shirt, shoes, proper trousers)'],['g4','Staff wearing ID card']]],
@@ -10806,41 +10857,105 @@ const FIND={
   imp:{t:'Improvement needed',c:'imp',ph:'e.g. Train staff on greeting, re-set the planogram',add:'Add improvement',Q:IMP_Q}
 };
 const openSop=new Set();
-const sopAll=v=>SOP.flatMap(([c,a])=>a.map(([k,l])=>({k,l,s:(v.chk||{})[k]||''}))).concat((v.cust||[]).filter(c=>c.t.trim()).map(c=>({k:'',l:c.t.trim(),s:c.s||''})));
+let dirty=false, saving=false, loadSeq=0;   // edits not saved yet · a save is running · latest load request
+const dirtyV=new Set();   // visits with edits that are not saved yet
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
+const closed=new Set(), savedIds=new Set(), justSaved=new Set();   // visits shown as a simple closed card · visits already stored · visits saved a moment ago
+// how each SOP point reads when it is NOT OK — printed as a plain problem statement, never as "NOT OK"
+const SOPN={g1:'Staff not greeting customers / not actively assisting them',g2:'Staff sitting or idle at the billing counter',g3:'Staff not in prescribed uniform (T-shirt, shoes, proper trousers)',g4:'Staff not wearing ID card',
+ p1:'Planogram not followed as per bays (does not match the actual number of bays)',p2:'Merchandise racks and gifting stand not arranged properly',p3:'FSU boards not filled correctly / selling price not shown',p4:'Baskets not available in customer area as per SOP',p5:'Wooden stands not available as per SOP',
+ s1:'SKUs not available (out-of-stock items)',s2:'Received stock not filled to racks (left in boxes)',s3:'Price tag and MRP not updated on every product (incl. Pack of 10, gifting stand)',s4:'Mismatched or duplicate price tags for the same product',s5:'FIFO not followed',s6:'Near-expiry / expired stock on shelf',
+ m1:'Sampling station not neat and presentable, name cards / acrylic stand not in place',m2:'Old or stale samples not removed',
+ h1:'Carton boxes or extra items (chair etc.) kept in customer area',h2:'Racks not dust-free / store room not clean',
+ i1:'ACs not working / servicing pending',i2:'Shutters not working',i3:'Ceiling, rack or signage lights not working',i4:'Signage boards incomplete or not lit (logo, Kannada and tag lines)',i5:'TV not working / not playing the latest Bolas video or ad (old video still playing)',i6:'CCTV not working / playback not available',i7:'Printer not working',i8:'Insurance / licence copies not valid or not displayed'};
+const sopAll=v=>SOP.flatMap(([c,a])=>a.map(([k,l])=>({k,l,iss:SOPN[k]||l,cat:c,s:(v.chk||{})[k]||'',p:(v.chkP||{})[k]||[]}))).concat((v.cust||[]).filter(c=>c.t.trim()).map(c=>({k:'',l:c.t.trim(),iss:(c.n||'').trim()||c.t.trim(),cat:'Additional points',s:c.s||'',p:c.p||[]})));
 const sopCount=v=>{const a=sopAll(v);return{ok:a.filter(x=>x.s==='ok').length,no:a.filter(x=>x.s==='no').length,na:a.filter(x=>x.s==='na').length,tot:a.length};};
-const sopTxt=c=>'OK '+c.ok+' · Not OK '+c.no+' · '+c.tot+' points';
+const sopPct=c=>(c.ok+c.no)?Math.round(100*c.ok/(c.ok+c.no)):null;   // SOP score = OK ÷ (OK + Not OK)
+const dayPct=b=>{let ok=0,no=0;(b.visits||[]).forEach(v=>{const c=sopCount(v);ok+=c.ok;no+=c.no;});return sopPct({ok,no});};
+const pctCls=p=>p>=90?'ok':(p>=70?'imp':'no');
+const sopTxt=c=>'OK '+c.ok+' · Not OK '+c.no+(sopPct(c)!==null?' · '+sopPct(c)+'%':' · '+c.tot+' points');
 const skuList=v=>String(v.skus||'').split(/\n/).map(x=>x.trim()).filter(Boolean);
 const ticks=(cur,ro)=>'<span class="nso-seg">'+[['ok','OK','#4CC983'],['no','Not OK','#F27676'],['na','N/A','#7D8799']].map(([x,t,c])=>'<button type="button" class="nso-tk'+(cur===x?' on':'')+'" data-act="tick" data-s="'+x+'" style="--c:'+c+'"'+(ro?' disabled':'')+'>'+t+'</button>').join('')+'</span>';
+const SOPL={}; SOP.forEach(([c,a])=>a.forEach(([k,l])=>{SOPL[k]=l;}));
+// photo options that appear beside a point only when it is marked Not OK
+const phBtns=()=>'<span class="nso-pa"><button type="button" class="pro-btn sm" data-act="sopatt" title="Attach an image from this device">'+ICO.clip+'Attach</button><button type="button" class="pro-btn sm" data-act="sopcam" title="Take a photo now">'+ICO.camera+'Camera</button></span>';
+const sopThumbs=(p,ro)=>(p&&p.length)?'<div class="nso-th nso-sth">'+p.map(id=>'<span class="nso-ph"><img data-bid="'+esc(id)+'" data-act="view" alt="photo">'+(ro?'':'<i data-act="delsph" data-id="'+esc(id)+'">✕</i>')+'</span>').join('')+'</div>':'';
+function sopRow(v,k,ci,ro){
+  if(ci!==null&&ci!==undefined){const x=v.cust[ci];
+    return '<div class="nso-sr nso-c'+(x.s==='no'?' no':'')+'" data-ci="'+ci+'"><input data-f="ct" class="pc-input nso-ci" value="'+esc(x.t)+'" placeholder="Type a new SOP point"'+(ro?' disabled':'')+'>'+ticks(x.s,ro)+(x.s==='no'&&!ro?phBtns():'')+(ro?'':'<button type="button" class="nso-tk nso-x" data-act="delc" title="Remove this point">✕</button>')+(x.s==='no'?'<input data-f="cn" class="pc-input nso-cn" value="'+esc(x.n||'')+'" placeholder="Write the problem as it should print, e.g. Store is not clean"'+(ro?' disabled':'')+'>':'')+(x.s==='no'?sopThumbs(x.p,ro):'')+'</div>';}
+  const s=(v.chk||{})[k]||'';
+  return '<div class="nso-sr'+(s==='no'?' no':'')+'" data-key="'+k+'"><span class="nso-sl">'+esc(SOPL[k])+'</span>'+ticks(s,ro)+(s==='no'&&!ro?phBtns():'')+(s==='no'?sopThumbs((v.chkP||{})[k],ro):'')+'</div>';
+}
+function rowRefresh(row,v){   // redraw one SOP row in place (keeps the checklist open and the scroll position)
+  const h=row.dataset.ci!==undefined?sopRow(v,null,+row.dataset.ci,false):sopRow(v,row.dataset.key,null,false);
+  row.insertAdjacentHTML('afterend',h); const n=row.nextElementSibling; row.remove();
+  n.querySelectorAll('img[data-bid]').forEach(im=>BolasImg.get(im.dataset.bid).then(u=>{if(u)im.src=u;}));
+}
 function sopHtml(v,ro){
   let h='<details class="nso-sop" data-sop="'+esc(v.id)+'"'+(openSop.has(v.id)?' open':'')+'><summary><span>SOP checklist</span><span class="nso-sc">'+sopTxt(sopCount(v))+'</span></summary><div class="nso-sop-b">';
-  SOP.forEach(([cat,a])=>{h+='<div class="nso-sh">'+esc(cat)+'</div>'+a.map(([k,l])=>'<div class="nso-sr" data-key="'+k+'"><span class="nso-sl">'+esc(l)+'</span>'+ticks((v.chk||{})[k],ro)+'</div>').join('');});
-  h+='<div class="nso-sh">Additional points</div>'+(v.cust||[]).map((x,i)=>'<div class="nso-sr nso-c" data-ci="'+i+'"><input data-f="ct" class="pc-input nso-ci" value="'+esc(x.t)+'" placeholder="Type a new SOP point"'+(ro?' disabled':'')+'>'+ticks(x.s,ro)+(ro?'':'<button type="button" class="nso-tk nso-x" data-act="delc" title="Remove this point">✕</button>')+'</div>').join('');
-  if(!ro)h+='<div class="nso-sop-act"><button type="button" class="pro-btn sm" data-act="addc">'+ICO.plus+'Add SOP point</button><button type="button" class="pro-btn sm danger" data-act="sop2bad">'+ICO.bad+'Move “Not OK” points to Bad things</button></div>';
+  SOP.forEach(([cat,a],ci)=>{h+='<div class="nso-sh"><span>'+esc(cat)+'</span>'+(ro?'':'<button type="button" class="pro-btn sm ghost" data-act="catok" data-cat="'+ci+'">All OK</button>')+'</div>'+a.map(([k])=>sopRow(v,k,null,ro)).join('');});
+  h+='<div class="nso-sh">Additional points</div>'+(v.cust||[]).map((x,i)=>sopRow(v,null,i,ro)).join('');
+  if(!ro)h+='<div class="nso-sop-act"><button type="button" class="pro-btn sm" data-act="addc">'+ICO.plus+'Add SOP point</button><button type="button" class="pro-btn sm" data-act="allok">'+ICO.good+'Mark all OK</button><button type="button" class="pro-btn sm" data-act="sop2bad" title="OK points go to Good things, Not OK points go to Bad things (with their photos)">'+ICO.share+'Add to Good / Bad things</button></div>';
   return h+'</div></details>';
+}
+// keeps Good things / Bad things in step with the SOP ticks: OK → Good things, Not OK → Bad things (photos travel with the point)
+function syncSop(v){
+  const all=sopAll(v); let nb=0,ng=0, byL={}; all.forEach(x=>{byL[x.l]=x;});
+  // older saves used "Not OK — " / "OK — " prefixes: turn them into plain auto-added lines
+  v.bad.forEach(f=>{const t=f.t.trim(); if(t.startsWith('Not OK — ')&&byL[t.slice(9)]){f.t=byL[t.slice(9)].iss;f.a=true;}else if(t.startsWith('SKUs not available:'))f.a=true;});
+  v.good.forEach(f=>{const t=f.t.trim(); if(t.startsWith('OK — ')&&byL[t.slice(5)]){f.t=byL[t.slice(5)].l;f.a=true;}});
+  const nowNo=new Set(all.filter(x=>x.s==='no').map(x=>x.iss)), nowOk=new Set(all.filter(x=>x.s==='ok').map(x=>x.l)), sk=skuList(v);
+  v.dis=(v.dis||[]).filter(t=>nowNo.has(t)||nowOk.has(t)||(sk.length&&t==='SKUs not available:'));   // lines you removed stay removed while the point keeps the same tick
+  v.bad=v.bad.filter(f=>!f.a||f.t.startsWith('SKUs not available:')||nowNo.has(f.t.trim()));   // point is no longer Not OK → drop its auto line
+  v.good=v.good.filter(f=>!f.a||nowOk.has(f.t.trim()));                                         // point is no longer OK → drop its auto line
+  all.forEach(x=>{
+    if(x.s==='no'){const ex=v.bad.find(f=>f.t.trim()===x.iss); if(ex){if(ex.a)ex.p=x.p.slice();else x.p.forEach(id=>{if(!ex.p.includes(id))ex.p.push(id);});}else if(!v.dis.includes(x.iss)){v.bad.push({t:x.iss,p:x.p.slice(),a:true});nb++;}}
+    else if(x.s==='ok'){if(!v.good.some(f=>f.t.trim()===x.l)&&!v.dis.includes(x.l)){v.good.push({t:x.l,p:[],a:true});ng++;}}
+  });
+  const sx=v.bad.find(f=>f.t.startsWith('SKUs not available:'));
+  if(sk.length){const t='SKUs not available: '+sk.join(', ');if(sx){sx.t=t;sx.a=true;}else if(!v.dis.includes('SKUs not available:')){v.bad.push({t,p:[],a:true});nb++;}}else if(sx)v.bad=v.bad.filter(f=>f!==sx);
+  return {nb,ng};
+}
+// your own lines only — the lines that came from the SOP ticks / SKU list are printed separately, so they are not repeated
+function manual(v,k){
+  const all=sopAll(v),set=new Set(k==='bad'?all.filter(x=>x.s==='no').map(x=>x.iss):k==='good'?all.filter(x=>x.s==='ok').map(x=>x.l):[]);
+  return v[k].filter(f=>(f.t.trim()||f.p.length)&&!f.a&&!set.has(f.t.trim())&&!(k==='bad'&&f.t.startsWith('SKUs not available:')));
+}
+// a saved visit is shown as one simple closed card
+function closedHtml(v,i,ro){
+  const sc=sopCount(v),n=k=>v[k].filter(f=>f.t.trim()||f.p.length).length,ph=vIds(v).length,tm=(v.inT||v.outT)?(v.inT||'?')+' – '+(v.outT||'?'):'';
+  const ch=(c,t)=>'<span class="'+c+'">'+t+'</span>'; let s='';
+  if(sopPct(sc)!==null)s+=ch(pctCls(sopPct(sc)),'SOP '+sopPct(sc)+'%'); if(sc.ok)s+=ch('ok','SOP OK '+sc.ok); if(sc.no)s+=ch('no','SOP Not OK '+sc.no);
+  if(n('good'))s+=ch('ok','Good '+n('good')); if(n('bad'))s+=ch('no','Bad '+n('bad')); if(n('imp'))s+=ch('imp','Improve '+n('imp'));
+  if(skuList(v).length)s+=ch('','SKUs missing '+skuList(v).length); if(ph)s+=ch('','Photos '+ph);
+  const sub=[justSaved.has(v.id)?'<b class="nso-sv">✓ Saved</b>':'',dirtyV.has(v.id)?'<b class="nso-ns">● Not saved yet</b>':'',esc(tm)].filter(Boolean).join(' · ')||('Outlet visit '+(i+1)+' of '+book.visits.length);
+  return '<div class="nso-v closed" data-vi="'+i+'"><div class="nso-vh"><div class="nso-vt"><span class="nso-vn">'+(i+1)+'</span><div class="nso-vtx"><div class="nso-vtitle">'+esc(v.outlet||'Outlet visit')+'</div><div class="nso-vsub">'+sub+'</div></div></div><div class="nso-vb"><button type="button" class="pro-btn sm" data-act="openv">'+(ro?'View':'Edit')+'</button></div></div>'+(s?'<div class="nso-sum">'+s+'</div>':'')+'</div>';
 }
 const names=b=>[...new Set((b.visits||[]).map(v=>String(v.outlet||'').trim().toLowerCase()).filter(Boolean))];
 const pts=(b,k)=>(b.visits||[]).reduce((a,v)=>a+(v[k]||[]).filter(f=>String(f.t||'').trim()||(f.p||[]).length).length,0);
-const nph=b=>(b.visits||[]).reduce((a,v)=>a+KS.reduce((s,k)=>s+(v[k]||[]).reduce((q,f)=>q+(f.p||[]).length,0),0),0);
-const normB=(x,uid)=>{const b=Object.assign({uid,name:uid===currentUser.uid?myName():'',date,visits:[],summary:''},x||{});b.visits=(b.visits||[]).map(v=>Object.assign(blankV(),v,{good:(v.good||[]).map(f=>({t:f.t||'',p:f.p||[]})),bad:(v.bad||[]).map(f=>({t:f.t||'',p:f.p||[]})),imp:(v.imp||[]).map(f=>({t:f.t||'',p:f.p||[]})),chk:v.chk||{},cust:(v.cust||[]).map(c=>({t:c.t||'',s:c.s||''})),skus:v.skus||''}));return b;};
+const vIds=v=>[...new Set(KS.flatMap(k=>(v[k]||[]).flatMap(f=>f.p||[])).concat(sopAll(v).filter(x=>x.s==='no').flatMap(x=>x.p||[])))];
+const nph=b=>(b.visits||[]).reduce((a,v)=>a+vIds(v).length,0);
+const normB=(x,uid)=>{const b=Object.assign({uid,name:uid===currentUser.uid?myName():'',date,visits:[],summary:''},x||{});b.visits=(b.visits||[]).map(v=>Object.assign(blankV(),v,{good:(v.good||[]).map(f=>f.a?{t:f.t||'',p:f.p||[],a:true}:{t:f.t||'',p:f.p||[]}),bad:(v.bad||[]).map(f=>f.a?{t:f.t||'',p:f.p||[],a:true}:{t:f.t||'',p:f.p||[]}),imp:(v.imp||[]).map(f=>({t:f.t||'',p:f.p||[]})),chk:v.chk||{},chkP:v.chkP||{},dis:v.dis||[],cust:(v.cust||[]).map(c=>({t:c.t||'',s:c.s||'',n:c.n||'',p:c.p||[]})),skus:v.skus||''}));return b;};
 async function loadBook(uid){
+  const seq=++loadSeq;
   $('nsoBook').innerHTML='<p style="color:var(--muted);font-size:12px">Loading…</p>';
   try{
-    const d=await db.collection('nso_daybook').doc(uid+'_'+date).get(); book=normB(d.exists?d.data():null,uid); book.date=date;
+    const d=await db.collection('nso_daybook').doc(uid+'_'+date).get(); if(seq!==loadSeq)return; book=normB(d.exists?d.data():null,uid); book.date=date; closed.clear(); savedIds.clear(); justSaved.clear(); dirtyV.clear(); dirty=false; book.visits.forEach(v=>{closed.add(v.id);savedIds.add(v.id);});
     if(isOwner){const q=await db.collection('nso_daybook').where('date','==',date).get(); others=q.docs.map(x=>x.data()).filter(x=>x.uid!==currentUser.uid).map(x=>({uid:x.uid,name:x.name||x.uid,n:(x.visits||[]).length}));}else others=[];
-    renderBook();
-  }catch(e){$('nsoBook').innerHTML='<p style="color:#E15C5C;font-size:12px">'+(e.code==='permission-denied'?'Firestore rules don’t allow “nso_daybook” yet — add the rules from nso_firestore_rules.txt, then reload.':esc(e.message))+'</p>';}
+    if(seq!==loadSeq)return; renderBook();
+  }catch(e){if(seq!==loadSeq)return;$('nsoBook').innerHTML='<p style="color:#E15C5C;font-size:12px">'+(e.code==='permission-denied'?'Firestore rules don’t allow “nso_daybook” yet — add the rules from nso_firestore_rules.txt, then reload.':esc(e.message))+'</p>';}
 }
 function statHtml(){const b=book;
   const k=(l,v,c)=>'<div class="nso-kpi'+(c?' '+c:'')+'"><span>'+l+'</span><b>'+v+'</b></div>';
-  return k('Manager','<small>'+esc(b.name||'—')+'</small>','who')+k('Outlets visited',names(b).length)+k('Good things',pts(b,'good'),'good')+k('Bad things',pts(b,'bad'),'bad')+k('Improvements',pts(b,'imp'),'imp')+k('Photos',nph(b));
+  return k('Manager','<small>'+esc(b.name||'—')+'</small>','who')+k('Outlets visited',names(b).length)+(dayPct(b)!==null?k('SOP score',dayPct(b)+'%',{ok:'good',imp:'imp',no:'bad'}[pctCls(dayPct(b))]):'')+k('Good things',pts(b,'good'),'good')+k('Bad things',pts(b,'bad'),'bad')+k('Improvements',pts(b,'imp'),'imp')+k('Photos',nph(b));
 }
 function findsHtml(v,k,ro){
   const F=FIND[k];
   return '<div class="nso-fs '+F.c+'"><div class="nso-fh">'+ICO[F.c]+'<span>'+F.t+'</span><em>'+v[k].length+'</em></div>'
     +(v[k].length?'':'<div class="nso-empty-s">Nothing added yet.</div>')
     +v[k].map((f,j)=>'<div class="nso-f" data-k="'+k+'" data-j="'+j+'"><input data-f="t" class="pc-input" value="'+esc(f.t)+'" placeholder="'+F.ph+'"'+(ro?' disabled':'')+'>'
-      +((f.p||[]).length?'<div class="nso-th">'+(f.p||[]).map(id=>'<span class="nso-ph"><img data-bid="'+esc(id)+'" data-act="view" alt="photo">'+(ro?'':'<i data-act="delph" data-id="'+esc(id)+'">✕</i>')+'</span>').join('')+'</div>':'')
-      +(ro?'':'<div class="nso-fa"><button type="button" class="pro-btn sm" data-act="photo">'+ICO.camera+'Add photo</button><button type="button" class="pro-btn sm ghost" data-act="delf">Remove</button></div>')+'</div>').join('')
+      +((f.p||[]).length?'<div class="nso-th">'+(f.p||[]).map(id=>'<span class="nso-ph"><img data-bid="'+esc(id)+'" data-act="view" alt="photo">'+(ro||f.a?'':'<i data-act="delph" data-id="'+esc(id)+'">✕</i>')+'</span>').join('')+'</div>':'')
+      +(ro?'':'<div class="nso-fa">'+(f.a?'':'<button type="button" class="pro-btn sm" data-act="photo">'+ICO.clip+'Attach</button><button type="button" class="pro-btn sm" data-act="photocam">'+ICO.camera+'Camera</button>')+'<button type="button" class="pro-btn sm ghost" data-act="delf">Remove</button></div>')+'</div>').join('')
     +(ro?'':'<div class="nso-add"><button type="button" class="pro-btn sm" data-act="addf" data-k="'+k+'">'+ICO.plus+F.add+'</button><select class="pc-input nso-q" data-act="quick" data-k="'+k+'"><option value="">Quick add…</option>'+F.Q.map(q=>'<option>'+esc(q)+'</option>').join('')+'</select></div>')+'</div>';
 }
 function outPick(v){let L=[];try{L=obAll().map(o=>o.name);}catch(e){} if(!L.length)return '';
@@ -10853,14 +10968,15 @@ function renderBook(){
     +'<div class="nso-kpis" id="nsoStat">'+statHtml()+'</div>';
   if(!b.visits.length)h+='<div class="nso-empty"><span class="nso-empty-i">'+ICO.book+'</span><b>No outlet visits for this date</b><span>'+(ro?'This manager has not added any visits yet.':'Add your first outlet visit to start the day book.')+'</span></div>';
   b.visits.forEach((v,i)=>{if(typeof OB_IDS!=='undefined'&&!OB_IDS.includes('nsoOut'+i))OB_IDS.push('nsoOut'+i);   // the app's outlet list opens on these boxes
-    h+='<div class="nso-v" data-vi="'+i+'"><div class="nso-vh"><div class="nso-vt"><span class="nso-vn">'+(i+1)+'</span><div class="nso-vtx"><div class="nso-vtitle">'+esc(v.outlet||'New outlet visit')+'</div><div class="nso-vsub">Outlet visit '+(i+1)+' of '+b.visits.length+'</div></div></div>'+(ro?'':'<button type="button" class="pro-btn sm danger" data-act="delv">Remove visit</button>')+'</div>'
+    if(closed.has(v.id)){h+=closedHtml(v,i,ro);return;}
+    h+='<div class="nso-v" data-vi="'+i+'"><div class="nso-vh"><div class="nso-vt"><span class="nso-vn">'+(i+1)+'</span><div class="nso-vtx"><div class="nso-vtitle">'+esc(v.outlet||'New outlet visit')+'</div><div class="nso-vsub">Outlet visit '+(i+1)+' of '+b.visits.length+'</div></div></div>'+'<div class="nso-vb">'+(savedIds.has(v.id)?'<button type="button" class="pro-btn sm ghost" data-act="closev">Close</button>':'')+(ro?'':'<button type="button" class="pro-btn sm danger" data-act="delv">Remove visit</button>')+'</div></div>'
     +'<div class="nso-sec"><div class="nso-sech">Visit details</div><div class="nso-g"><label style="grid-column:1/-1">Outlet visited'+(ro?'':outPick(v))+'<input data-f="outlet" id="nsoOut'+i+'" autocomplete="off" class="pc-input" value="'+esc(v.outlet)+'" placeholder="Choose or type the outlet name"'+dis+'></label>'
-    +'<label>In time<input data-f="inT" type="time" class="pc-input" value="'+esc(v.inT)+'"'+dis+'></label><label>Out time<input data-f="outT" type="time" class="pc-input" value="'+esc(v.outT)+'"'+dis+'></label>'
+    +'<label>In time<span class="nso-tw"><input data-f="inT" type="time" class="pc-input" value="'+esc(v.inT)+'"'+dis+'>'+(ro?'':'<button type="button" class="pro-btn sm" data-act="now" data-f="inT">Now</button>')+'</span></label><label>Out time<span class="nso-tw"><input data-f="outT" type="time" class="pc-input" value="'+esc(v.outT)+'"'+dis+'>'+(ro?'':'<button type="button" class="pro-btn sm" data-act="now" data-f="outT">Now</button>')+'</span></label>'
     +'<label style="grid-column:1/-1">Work done at this outlet<textarea data-f="work" rows="2" class="pc-input"'+dis+'>'+esc(v.work)+'</textarea></label></div></div>'
     +'<div class="nso-sec"><div class="nso-sech">Compliance</div>'+sopHtml(v,ro)
     +'<label><span>SKUs not available <small>(one per line)</small></span><textarea data-f="skus" rows="3" class="pc-input" placeholder="e.g. Besan ladoo 400 g"'+dis+'>'+esc(v.skus)+'</textarea></label></div>'
     +'<div class="nso-sec"><div class="nso-sech">Observations</div><div class="nso-obs">'+findsHtml(v,'good',ro)+findsHtml(v,'bad',ro)+findsHtml(v,'imp',ro)+'</div></div>'
-    +'<div class="nso-sec"><label>Remarks / action needed<textarea data-f="rem" rows="2" class="pc-input"'+dis+'>'+esc(v.rem)+'</textarea></label></div></div>';});
+    +'<div class="nso-sec"><label>Remarks / action needed<textarea data-f="rem" rows="2" class="pc-input"'+dis+'>'+esc(v.rem)+'</textarea></label></div>'+(ro?'':'<div class="nso-sec nso-vsave"><button type="button" class="pro-btn primary" data-act="savev">'+ICO.save+'Save visit '+(i+1)+'</button><span class="nso-vsub">Saves this visit and closes it</span></div>')+'</div>';});
   h+=(ro?'':'<button type="button" class="pro-btn nso-addv" data-act="addv">'+ICO.plus+'Add outlet visit</button>')
     +'<div class="nso-card"><label><span>Day summary <small>(optional)</small></span><textarea data-f="summary" rows="2" class="pc-input"'+dis+'>'+esc(b.summary)+'</textarea></label></div>'
     +'<div class="nso-actions"><div class="nso-ag">'+(ro?'':'<button type="button" class="pro-btn primary" data-act="save">'+ICO.save+'Save day book</button>')+'</div>'
@@ -10876,97 +10992,143 @@ function renderBook(){
 }
 const visOf=el=>book.visits[+el.closest('[data-vi]').dataset.vi];
 $('nsoBook').addEventListener('input',e=>{
-  const f=e.target.dataset.f; if(!f||!book||e.target.id==='nsoDate')return;
-  if(f==='summary'){book.summary=e.target.value;return;} const fe=e.target.closest('.nso-f'),vc=e.target.closest('[data-vi]'); if(!vc)return;
+  const f=e.target.dataset.f; if(!f||!book||e.target.id==='nsoDate')return; dirty=true;
+  if(f==='summary'){book.summary=e.target.value;return;} const fe=e.target.closest('.nso-f'),vc=e.target.closest('[data-vi]'); if(!vc)return; {const vv=visOf(e.target);if(vv)dirtyV.add(vv.id);}
   if(f==='ct'){visOf(e.target).cust[+e.target.closest('.nso-c').dataset.ci].t=e.target.value;return;}
-  if(fe)visOf(e.target)[fe.dataset.k][+fe.dataset.j].t=e.target.value; else visOf(e.target)[f]=e.target.value;
+  if(f==='cn'){visOf(e.target).cust[+e.target.closest('.nso-c').dataset.ci].n=e.target.value;return;}
+  if(fe){const vv=visOf(e.target),it=vv[fe.dataset.k][+fe.dataset.j];if(it.a&&it.t.trim()){vv.dis=vv.dis||[];vv.dis.push(it.t.startsWith('SKUs not available:')?'SKUs not available:':it.t.trim());}it.t=e.target.value;delete it.a;} else visOf(e.target)[f]=e.target.value;
   if(f==='outlet'&&e.target.style&&typeof obCheck==='function')e.target.style.borderColor=(!e.target.value.trim()||obCheck(e.target.value))?'':'#E15C5C';
   if(f==='outlet'){const tt=vc.querySelector('.nso-vtitle');if(tt)tt.textContent=e.target.value.trim()||'New outlet visit';}
   const s=$('nsoStat'); if(s)s.innerHTML=statHtml();
 });
 $('nsoBook').addEventListener('change',e=>{
-  if(e.target.id==='nsoDate'){date=e.target.value||today();loadBook(currentUser.uid);}
-  else if(e.target.id==='nsoWho'){loadBook(e.target.value||currentUser.uid);}
-  else if(e.target.dataset.act==='pickout'){if(!e.target.value)return;visOf(e.target).outlet=e.target.value;renderBook();}
-  else if(e.target.dataset.act==='quick'){if(!e.target.value)return;visOf(e.target)[e.target.dataset.k].push({t:e.target.value,p:[]});renderBook();}
+  if(e.target.id==='nsoDate'){if(dirty&&!confirm('You have unsaved changes. Discard them and change the date?')){e.target.value=date;return;}date=e.target.value||today();loadBook(currentUser.uid);}
+  else if(e.target.id==='nsoWho'){if(dirty&&!confirm('You have unsaved changes. Discard them and switch?')){e.target.value=book.uid===currentUser.uid?'':book.uid;return;}loadBook(e.target.value||currentUser.uid);}
+  else if(e.target.dataset.act==='pickout'){if(!e.target.value)return;dirty=true;dirtyV.add(visOf(e.target).id);visOf(e.target).outlet=e.target.value;renderBook();}
+  else if(e.target.dataset.act==='quick'){if(!e.target.value)return;dirty=true;dirtyV.add(visOf(e.target).id);visOf(e.target)[e.target.dataset.k].push({t:e.target.value,p:[]});renderBook();}
 });
 $('nsoBook').addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.sop){if(d.open)openSop.add(d.dataset.sop);else openSop.delete(d.dataset.sop);}},true);
 $('nsoBook').addEventListener('click',async e=>{
   const a=e.target.dataset.act; if(!a||!book)return; const vc=e.target.closest('[data-vi]'),fe=e.target.closest('.nso-f');
-  if(a==='addv'){book.visits.push(blankV());renderBook();}
+  if(!['openv','closev','save','savev','wa','waph','pdf','sharepdf','xlsx','view','sopatt','sopcam','photo','photocam','quick','pickout'].includes(a)){dirty=true;const vv=vc&&book.visits[+vc.dataset.vi];if(vv)dirtyV.add(vv.id);}
+  if(a==='addv'){book.visits.push(blankV());renderBook();setTimeout(()=>{const c=document.querySelectorAll('#nsoBook .nso-v[data-vi]');if(c.length)c[c.length-1].scrollIntoView({behavior:'smooth',block:'start'});},60);}
+  else if(a==='openv'){const v=visOf(e.target);closed.delete(v.id);justSaved.delete(v.id);renderBook();const c=document.querySelector('#nsoBook [data-vi="'+vc.dataset.vi+'"]');if(c)c.scrollIntoView({block:'nearest'});}
+  else if(a==='closev'){closed.add(visOf(e.target).id);renderBook();}
+  else if(a==='savev')saveBook(visOf(e.target).id);
   else if(a==='delv'){if(confirm('Remove this visit?')){book.visits.splice(+vc.dataset.vi,1);renderBook();}}
   else if(a==='addf'){visOf(e.target)[e.target.dataset.k].push({t:'',p:[]});renderBook();}
-  else if(a==='delf'){visOf(e.target)[fe.dataset.k].splice(+fe.dataset.j,1);renderBook();}
-  else if(a==='photo'){pk={v:+vc.dataset.vi,k:fe.dataset.k,j:+fe.dataset.j};const f=$('nsoFile');f.value='';f.click();}
+  else if(a==='delf'){const v=visOf(e.target),L=v[fe.dataset.k],it=L[+fe.dataset.j];if(it&&it.a&&it.t.trim()){v.dis=v.dis||[];v.dis.push(it.t.startsWith('SKUs not available:')?'SKUs not available:':it.t.trim());}L.splice(+fe.dataset.j,1);renderBook();}
+  else if(a==='photo'||a==='photocam'){pk={v:+vc.dataset.vi,k:fe.dataset.k,j:+fe.dataset.j};const f=$(a==='photocam'?'nsoCam':'nsoFile');f.value='';f.click();}
+  else if(a==='now'){const v=visOf(e.target),f=e.target.dataset.f,d=new Date(),t=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');v[f]=t;const inp=e.target.previousElementSibling;if(inp)inp.value=t;}
+  else if(a==='catok'){const v=visOf(e.target);v.chk=v.chk||{};SOP[+e.target.dataset.cat][1].forEach(([k])=>{if(!v.chk[k])v.chk[k]='ok';});openSop.add(v.id);const y=window.scrollY;renderBook();window.scrollTo(0,y);}
   else if(a==='delph'){const p=visOf(e.target)[fe.dataset.k][+fe.dataset.j].p;p.splice(p.indexOf(e.target.dataset.id),1);renderBook();}
   else if(a==='view')BolasImg.view(e.target.dataset.bid);
   else if(a==='tick'){const row=e.target.closest('.nso-sr'),v=visOf(e.target),st=e.target.dataset.s;let cur;
     if(row.dataset.ci!==undefined){const c=v.cust[+row.dataset.ci];c.s=c.s===st?'':st;cur=c.s;}else{v.chk=v.chk||{};cur=v.chk[row.dataset.key]===st?'':st;v.chk[row.dataset.key]=cur;}
-    row.querySelectorAll('.nso-tk[data-s]').forEach(b=>b.classList.toggle('on',b.dataset.s===cur)); const sc=vc.querySelector('.nso-sc'); if(sc)sc.textContent=sopTxt(sopCount(v));}
+    rowRefresh(row,v); const sc=vc.querySelector('.nso-sc'); if(sc)sc.textContent=sopTxt(sopCount(v)); const st2=$('nsoStat'); if(st2)st2.innerHTML=statHtml();}
+  else if(a==='sopatt'||a==='sopcam'){const row=e.target.closest('.nso-sr');pk={v:+vc.dataset.vi,sop:true,key:row.dataset.key,ci:row.dataset.ci};const f=$(a==='sopcam'?'nsoCam':'nsoFile');f.value='';f.click();}
+  else if(a==='delsph'){const row=e.target.closest('.nso-sr'),v=visOf(e.target),arr=row.dataset.ci!==undefined?v.cust[+row.dataset.ci].p:(v.chkP||{})[row.dataset.key];if(arr){arr.splice(arr.indexOf(e.target.dataset.id),1);rowRefresh(row,v);const st2=$('nsoStat');if(st2)st2.innerHTML=statHtml();}}
+  else if(a==='allok'){const v=visOf(e.target);v.chk=v.chk||{};SOP.forEach(([c,arr])=>arr.forEach(([k])=>{if(!v.chk[k])v.chk[k]='ok';}));openSop.add(v.id);const y=window.scrollY;renderBook();window.scrollTo(0,y);}
   else if(a==='addc'){const v=visOf(e.target);v.cust.push({t:'',s:''});openSop.add(v.id);renderBook();}
   else if(a==='delc'){const v=visOf(e.target);v.cust.splice(+e.target.closest('.nso-c').dataset.ci,1);openSop.add(v.id);renderBook();}
-  else if(a==='sop2bad'){const v=visOf(e.target);let n=0;
-    sopAll(v).filter(x=>x.s==='no').forEach(x=>{const t='Not OK — '+x.l;if(!v.bad.some(f=>f.t.trim()===t)){v.bad.push({t,p:[]});n++;}});
-    const sk=skuList(v); if(sk.length){const t='SKUs not available: '+sk.join(', '),ex=v.bad.find(f=>f.t.startsWith('SKUs not available:'));if(ex)ex.t=t;else{v.bad.push({t,p:[]});n++;}}
-    openSop.add(v.id);renderBook();say(n?'✓ '+n+' point'+(n===1?'':'s')+' added to bad points — add photos where you have them.':'Nothing new to add — mark points ✘ or list the missing SKUs first.',!!n);}
+  else if(a==='sop2bad'){const v=visOf(e.target),r=syncSop(v);openSop.add(v.id);const y=window.scrollY;renderBook();window.scrollTo(0,y);
+    say(r.nb||r.ng?'✓ '+r.ng+' OK point'+(r.ng===1?'':'s')+' added to Good things · '+r.nb+' Not OK point'+(r.nb===1?'':'s')+' added to Bad things (photos included).':'Nothing new to add — Good / Bad things already match the SOP ticks.',true);}
   else if(a==='save')saveBook();
   else if(a==='wa')window.open('https://wa.me/?text='+encodeURIComponent(bookText(book)),'_blank');
   else if(a==='waph')waPhotos();
-  else if(a==='pdf')runBusy(()=>bookPdf(book,false));
-  else if(a==='sharepdf')runBusy(()=>bookPdf(book,true));
+  else if(a==='pdf'||a==='sharepdf'){const any=book.visits.some(v=>{const c=sopCount(v);return c.ok+c.no+c.na>0;}),m=any?await askSopMode():'all';if(m)runBusy(()=>bookPdf(book,a==='sharepdf',m));}
   else if(a==='xlsx')runBusy(()=>bookXlsx(book));
 });
-$('nsoFile').addEventListener('change',async e=>{
-  const fs=[...e.target.files]; if(!fs.length||!pk||!book.visits[pk.v])return; const t=book.visits[pk.v][pk.k][pk.j]; if(!t)return;
-  say('Adding photo…'); try{for(const f of fs)t.p.push(await BolasImg.add(f));renderBook();}catch(err){say(esc(err.message),false);}
-});
+async function pickedFiles(fs){
+  if(!fs.length||!pk||!book.visits[pk.v])return; const v=book.visits[pk.v]; let arr;
+  if(pk.sop){if(pk.ci!==undefined){const c=v.cust[+pk.ci];if(!c)return;c.p=c.p||[];arr=c.p;}else{v.chkP=v.chkP||{};arr=v.chkP[pk.key]=v.chkP[pk.key]||[];}openSop.add(v.id);}
+  else{const t=v[pk.k][pk.j];if(!t)return;arr=t.p;}
+  say('Adding photo…'); try{for(const f of fs)arr.push(await BolasImg.add(f));dirty=true;dirtyV.add(v.id);const y=window.scrollY;renderBook();window.scrollTo(0,y);}catch(err){say(esc(err.message),false);}
+}
+$('nsoFile').addEventListener('change',e=>pickedFiles([...e.target.files]));
+$('nsoCam').addEventListener('change',e=>pickedFiles([...e.target.files]));
+function askSopMode(){return new Promise(res=>{
+  if($('panel19').querySelector('.nso-modal'))return res(null);   // asks whether the PDF should carry every SOP point or only the Not OK ones
+  const o=document.createElement('div'); o.className='nso-modal';
+  o.innerHTML='<div class="nso-mbox"><div class="nso-mt">SOP points in the PDF</div><p>Do you want all SOP points in the PDF — both OK and Not OK — or only the Not OK points?</p><div class="nso-mb"><button type="button" class="pro-btn primary" data-m="all">Yes, all SOP points (OK + Not OK)</button><button type="button" class="pro-btn" data-m="no">Only Not OK points</button><button type="button" class="pro-btn ghost" data-m="">Cancel</button></div></div>';
+  const done=v=>{document.removeEventListener('keydown',kd);o.remove();res(v);},kd=ev=>{if(ev.key==='Escape')done(null);}; document.addEventListener('keydown',kd);
+  o.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b)done(b.dataset.m||null);else if(e.target===o)done(null);});
+  $('panel19').appendChild(o);});}
 async function runBusy(fn){say('Preparing…');try{await fn();}catch(e){say(esc(e.message||e),false);console.error(e);}}
-async function saveBook(){
-  const v=book.visits.filter(x=>x.outlet.trim()||x.work.trim()||x.rem.trim()||x.skus.trim()||Object.values(x.chk||{}).some(Boolean)||x.cust.some(c=>c.t.trim())||x.good.some(f=>f.t.trim()||f.p.length)||x.bad.some(f=>f.t.trim()||f.p.length)||x.imp.some(f=>f.t.trim()||f.p.length));
-  if(!v.length)return say('Add at least one outlet visit first.',false);
-  if(v.some(x=>!x.outlet.trim()))return say('Choose the outlet for every visit.',false);
-  const bad=typeof obCheck==='function'?v.find(x=>!obCheck(x.outlet)):null; if(bad)return say('“'+esc(bad.outlet)+'” — '+esc(obBlockMsg(bad.outlet)),false);
-  v.forEach(x=>{x.cust=x.cust.filter(c=>c.t.trim());x.good=x.good.filter(f=>f.t.trim()||f.p.length);x.bad=x.bad.filter(f=>f.t.trim()||f.p.length);x.imp=x.imp.filter(f=>f.t.trim()||f.p.length);}); book.visits=v;
+async function saveBook(one){if(saving)return;saving=true;try{await saveBook0(one);}finally{saving=false;}}
+async function saveBook0(one){   // one = id of a single visit ("Save visit"), otherwise the whole day book
+  const filled=x=>x.outlet.trim()||x.work.trim()||x.rem.trim()||x.skus.trim()||Object.values(x.chk||{}).some(Boolean)||x.cust.some(c=>c.t.trim())||KS.some(k=>x[k].some(f=>f.t.trim()||f.p.length));
+  const v=book.visits.filter(filled);
+  if(!v.length){
+    if(one||!savedIds.size)return say('Add at least one outlet visit first.',false);
+    if(!confirm('This removes every saved visit of this day. Continue?'))return;
+    try{await db.collection('nso_daybook').doc(currentUser.uid+'_'+date).set({uid:currentUser.uid,name:myName(),date,visits:[],summary:book.summary||'',updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+      book.visits=[];closed.clear();savedIds.clear();justSaved.clear();dirtyV.clear();dirty=false;renderBook();say('✓ Day book saved — no visits for this day.',true);}
+    catch(e){say(esc(e.message),false);} return;}
+  let tgt=null;
+  if(one){tgt=book.visits.find(x=>x.id===one); if(!tgt||!filled(tgt))return say('Fill in this visit first.',false); if(!tgt.outlet.trim())return say('Choose the outlet for this visit.',false);}
+  else if(v.some(x=>!x.outlet.trim()))return say('Choose the outlet for every visit.',false);
+  const bad=typeof obCheck==='function'?(one?[tgt]:v).find(x=>!obCheck(x.outlet)):null; if(bad)return say('“'+esc(bad.outlet)+'” — '+esc(obBlockMsg(bad.outlet)),false);
+  const clean=x=>{syncSop(x);return Object.assign({},x,{
+    cust:x.cust.filter(c=>c.t.trim()).map(c=>({t:c.t,s:c.s||'',n:c.s==='no'?(c.n||''):'',p:c.s==='no'?(c.p||[]):[]})),
+    good:x.good.filter(f=>f.t.trim()||f.p.length),bad:x.bad.filter(f=>f.t.trim()||f.p.length),imp:x.imp.filter(f=>f.t.trim()||f.p.length),
+    chkP:Object.fromEntries(Object.entries(x.chkP||{}).filter(([k,a])=>(x.chk||{})[k]==='no'&&a.length))});};
+  const pay=(one?v.filter(x=>x.outlet.trim()):v).map(clean);   // a visit still without an outlet is left out until it is filled
   try{
-    await BolasImg.flush(v.flatMap(x=>KS.flatMap(k=>x[k].flatMap(f=>f.p))));
-    await db.collection('nso_daybook').doc(currentUser.uid+'_'+date).set({uid:currentUser.uid,name:myName(),date,visits:v,summary:book.summary||'',updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+    await BolasImg.flush(pay.flatMap(vIds));
+    await db.collection('nso_daybook').doc(currentUser.uid+'_'+date).set({uid:currentUser.uid,name:myName(),date,visits:pay,summary:book.summary||'',updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
     logActivity('save_daybook',19,'NSO Day Book · '+dmy(date)+' · '+names(book).length+' outlets');
-    const np=v.reduce((a,x)=>a+KS.reduce((s,k)=>s+x[k].filter(f=>!f.p.length).length,0),0);
-    renderBook(); say('✓ Day book saved.'+(np?' <span style="color:#D6923B">'+np+' point'+(np===1?'':'s')+' without a photo.</span>':''),true);
+    const np=pay.reduce((a,x)=>a+KS.reduce((s,k)=>s+x[k].filter(f=>!f.p.length&&!(k==='good'&&f.t.startsWith('OK — '))).length,0),0);
+    justSaved.clear(); pay.forEach(x=>{savedIds.add(x.id);dirtyV.delete(x.id);}); dirty=one?book.visits.some(x=>!pay.some(p=>p.id===x.id)&&(x.outlet.trim()||x.work.trim()||x.rem.trim())):false;
+    if(one){const ix=book.visits.findIndex(x=>x.id===one);book.visits[ix]=pay.find(x=>x.id===one);closed.add(one);justSaved.add(one);}
+    else{book.visits=pay;pay.forEach(x=>{closed.add(x.id);justSaved.add(x.id);});}
+    renderBook(); say('✓ '+(one?'Visit saved.':'Day book saved.')+(np?' <span style="color:#D6923B">'+np+' point'+(np===1?'':'s')+' without a photo.</span>':''),true);
+    if(one){const c=document.querySelector('#nsoBook [data-vi="'+book.visits.findIndex(x=>x.id===one)+'"]');if(c)c.scrollIntoView({behavior:'smooth',block:'nearest'});}
   }catch(e){say(e.code==='permission-denied'?'Firestore rules don’t allow “nso_daybook” / “app_images” yet — add nso_firestore_rules.txt.':esc(e.message),false);}
 }
 function bookText(b){
-  let t='*NSO DAY BOOK — '+dmy(b.date)+'*\n👤 '+(b.name||'')+'\n📍 Outlets visited: '+names(b).length+'\n';
+  let t='*NSO DAY BOOK — '+dmy(b.date)+'*\n👤 '+(b.name||'')+'\n📍 Outlets visited: '+names(b).length+'\n'+(dayPct(b)!==null?'📊 SOP score: '+dayPct(b)+'%\n':'');
   b.visits.forEach((v,i)=>{t+='\n*'+(i+1)+'. '+(v.outlet||'Outlet')+'*'+(v.inT||v.outT?' ('+(v.inT||'?')+' – '+(v.outT||'?')+')':'')+'\n';
     if(v.work)t+='Work done: '+v.work+'\n';
-    {const sc=sopCount(v);if(sc.ok+sc.no)t+='📋 SOP checklist: ✔ '+sc.ok+' · ✘ '+sc.no+(sc.na?' · N/A '+sc.na:'')+'\n';const no=sopAll(v).filter(x=>x.s==='no');if(no.length)t+='✘ Not OK:\n'+no.map(x=>' • '+x.l).join('\n')+'\n';const sk=skuList(v);if(sk.length)t+='📦 SKUs not available:\n'+sk.map(x=>' • '+x).join('\n')+'\n';}
-    [['good','✅ Good things'],['bad','⚠️ Bad things'],['imp','🔧 Improvement needed']].forEach(([k,l])=>{const a=v[k].filter(f=>f.t.trim()||f.p.length);if(a.length){t+=l+':\n'+a.map(f=>' • '+(f.t.trim()||'(photo)')+(f.p.length?' 📷'+f.p.length:'')).join('\n')+'\n';}});
+    {const sc=sopCount(v);if(sc.ok+sc.no)t+='📋 SOP checklist: ✔ '+sc.ok+' · ✘ '+sc.no+(sc.na?' · N/A '+sc.na:'')+(sopPct(sc)!==null?' · Score '+sopPct(sc)+'%':'')+'\n';const no=sopAll(v).filter(x=>x.s==='no');if(no.length)t+='🚩 Issues found:\n'+no.map(x=>' • '+x.iss).join('\n')+'\n';const sk=skuList(v);if(sk.length)t+='📦 SKUs not available:\n'+sk.map(x=>' • '+x).join('\n')+'\n';}
+    [['good','✅ Good things'],['bad','⚠️ Bad things'],['imp','🔧 Improvement needed']].forEach(([k,l])=>{const a=k==='imp'?v[k].filter(f=>f.t.trim()||f.p.length):manual(v,k);if(a.length){t+=l+':\n'+a.map(f=>' • '+(f.t.trim()||'(photo)')+(f.p.length?' 📷'+f.p.length:'')).join('\n')+'\n';}});
     if(v.rem)t+='Remarks: '+v.rem+'\n';});
   if(b.summary)t+='\n*Summary:* '+b.summary+'\n'; return t;
 }
 async function waPhotos(){
   say('Preparing photos…'); const files=[];
-  for(const v of book.visits)for(const k of KS)for(const f of v[k])for(const id of f.p){const u=await BolasImg.get(id);if(u){const bl=await (await fetch(u)).blob();files.push(new File([bl],(v.outlet||'visit').replace(/\W+/g,'_')+'_'+k+'_'+(files.length+1)+'.jpg',{type:'image/jpeg'}));}}
+  const seenP=new Set();
+  for(const v of book.visits){const jobs=sopAll(v).filter(x=>x.s==='no').flatMap(x=>x.p.map(id=>[id,'sop'])).concat(KS.flatMap(k=>v[k].flatMap(f=>f.p.map(id=>[id,k]))));
+    for(const [id,k] of jobs){if(seenP.has(id))continue;seenP.add(id);const u=await BolasImg.get(id);if(u){const bl=await (await fetch(u)).blob();files.push(new File([bl],(v.outlet||'visit').replace(/\W+/g,'_')+'_'+k+'_'+(files.length+1)+'.jpg',{type:'image/jpeg'}));}}}
   const text=bookText(book);
   if(files.length&&navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files,text});say('');return;}catch(e){if(e&&e.name==='AbortError'){say('');return;}}}
   window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');
   say('This browser cannot send photos straight to WhatsApp — the text was opened in WhatsApp. Use <b>Share PDF</b> or <b>⬇ PDF</b> to send the photos.',false);
 }
-async function bookPdf(b,share){
-  const J=await pdfLib(),P=makePdf(J,'NSO DAY BOOK','Manager: '+(b.name||'')+'   |   Date: '+dmy(b.date)+'   |   Outlets visited: '+names(b).length+'   |   Good things: '+pts(b,'good')+'   |   Bad things: '+pts(b,'bad')+'   |   Improvements: '+pts(b,'imp'));
+async function bookPdf(b,share,mode){   // mode 'all' = SOP OK points under Good things + issues under Bad things · 'no' = only the issues
+  mode=mode||'all';
+  const J=await pdfLib(),P=makePdf(J,'NSO DAY BOOK','Manager: '+(b.name||'')+'   |   Date: '+dmy(b.date)+'   |   Outlets visited: '+names(b).length+'   |   Good things: '+pts(b,'good')+'   |   Bad things: '+pts(b,'bad')+'   |   Improvements: '+pts(b,'imp')+(dayPct(b)!==null?'   |   SOP score: '+dayPct(b)+'%':''));
   if(b.summary){P.bar('Day summary');P.text(b.summary);}
   for(const [i,v] of b.visits.entries()){
+    const seen=new Set();   // a photo is printed once even when it also sits in Bad things
     P.bar((i+1)+'. '+(v.outlet||'Outlet')+(v.inT||v.outT?'   ('+(v.inT||'?')+' - '+(v.outT||'?')+')':''));
     if(v.work){P.text('Work done',{b:1});P.text(v.work,{ind:3});}
-    {const sc=sopCount(v);if(sc.ok+sc.no){P.text('SOP checklist:  OK '+sc.ok+'  |  Not OK '+sc.no+(sc.na?'  |  N/A '+sc.na:''),{b:1});const no=sopAll(v).filter(x=>x.s==='no');if(no.length){P.text('SOP - NOT OK',{b:1,c:[190,40,40]});no.forEach(x=>P.text('- '+x.l,{ind:3}));}}
-     const sk=skuList(v);if(sk.length){P.text('SKUs NOT AVAILABLE',{b:1});sk.forEach(x=>P.text('- '+x,{ind:3}));}}
-    for(const [k,lab,c] of [['good','GOOD THINGS',[10,130,70]],['bad','BAD THINGS',[190,40,40]],['imp','IMPROVEMENT NEEDED',[190,110,10]]]){
-      const a=v[k].filter(f=>f.t.trim()||f.p.length); if(!a.length)continue; P.text(lab,{b:1,c});
-      for(const f of a){P.text('- '+(f.t.trim()||'(photo only)'),{ind:3}); if(f.p.length)await P.imgs(f.p.map(id=>({id,cap:''})),5);}
-    }
+    {const sc=sopCount(v),all=sopAll(v),sk=skuList(v),no=all.filter(x=>x.s==='no'),okk=all.filter(x=>x.s==='ok'),pc=sopPct(sc),s1=no.find(x=>x.k==='s1');
+     if(sc.ok+sc.no)P.text('SOP checklist:  Followed '+sc.ok+'  |  Issues '+sc.no+(sc.na?'  |  N/A '+sc.na:'')+(pc!==null?'  |  Score '+pc+'%':'')+(mode==='no'?'   (issues only)':''),{b:1});
+     const secs=[
+       ['GOOD THINGS',[10,130,70],(mode==='all'?okk.map(x=>({t:x.l,p:[]})):[]).concat(manual(v,'good')),[]],
+       ['BAD THINGS',[190,40,40],no.filter(x=>!(x.k==='s1'&&sk.length)).map(x=>({t:x.iss,p:x.p})).concat(manual(v,'bad')),sk],
+       ['IMPROVEMENT NEEDED',[190,110,10],v.imp.filter(f=>f.t.trim()||f.p.length),[]]];
+     for(const [lab,c,a,skus] of secs){
+       if(!a.length&&!skus.length)continue; P.need(18); P.text(lab,{b:1,c});
+       if(skus.length){P.text('SKUs not available:',{b:1,ind:3}); skus.forEach((x,j)=>P.text((j+1)+'. '+x,{ind:7}));
+         if(s1&&s1.p.length){const ids=s1.p.filter(id=>!seen.has(id));ids.forEach(id=>seen.add(id));if(ids.length)await P.imgs(ids.map(id=>({id,cap:''})),5);}}
+       for(const f of a){P.text('- '+(f.t.trim()||'(photo only)'),{ind:3}); const ids=f.p.filter(id=>!seen.has(id)); ids.forEach(id=>seen.add(id)); if(ids.length)await P.imgs(ids.map(id=>({id,cap:''})),5);}
+     }}
     if(v.rem){P.text('Remarks / action needed',{b:1});P.text(v.rem,{ind:3});} P.text(' ');
   }
-  const name='NSO_DayBook_'+(b.name||'').replace(/\W+/g,'_')+'_'+b.date+'.pdf';
+    if(P.lost){P.text(' ');P.text('Note: some text typed in a non-English script could not be shown in this PDF — use WhatsApp or Excel for the full text.',{c:[190,110,10],s:8.5});}
+    const name='NSO_DayBook_'+(b.name||'').replace(/\W+/g,'_')+'_'+b.date+'.pdf';
   if(share&&navigator.canShare){const f=new File([P.d.output('blob')],name,{type:'application/pdf'});if(navigator.canShare({files:[f]})){try{await navigator.share({files:[f],text:'NSO Day Book '+dmy(b.date)});say('');return;}catch(e){if(e&&e.name==='AbortError'){say('');return;}}}}
   P.d.save(name); say(share?'Sharing a file is not supported here — the PDF was downloaded; send it from your files.':'✓ PDF downloaded.',true);
   logActivity('download_file',19,'NSO Day Book PDF · '+dmy(b.date));
@@ -10974,12 +11136,14 @@ async function bookPdf(b,share){
 async function bookXlsx(b){
   if(!xlReady())throw new Error('The Excel library has not loaded — check your internet connection and try again.');
   const wb=new ExcelJS.Workbook(); wb.creator='Bolas Stock Suite'; const w=wb.addWorksheet('Day Book');
-  xlHead(w,'NSO DAY BOOK — '+(b.name||'')+' — '+dmy(b.date),['S.No','Outlet visited','In','Out','Work done','Good things','Bad things','Improvement needed','Remarks / action','Photos','SOP — Not OK points','SKUs not available'],[7,34,9,9,44,44,44,44,36,9,44,36]);
-  const li=(v,k)=>v[k].filter(f=>f.t.trim()||f.p.length).map((f,j)=>(j+1)+'. '+(f.t.trim()||'(photo)')+(f.p.length?'  ['+f.p.length+' photo'+(f.p.length>1?'s':'')+']':'')).join('\n');
-  b.visits.forEach((v,i)=>{const r=3+i;xlCell(w,r,1,i+1,{h:'center'});xlCell(w,r,2,v.outlet,{b:1});xlCell(w,r,3,v.inT,{h:'center'});xlCell(w,r,4,v.outT,{h:'center'});xlCell(w,r,5,v.work);xlCell(w,r,6,li(v,'good'));xlCell(w,r,7,li(v,'bad'));xlCell(w,r,8,li(v,'imp'));xlCell(w,r,9,v.rem);xlCell(w,r,10,KS.reduce((s,k)=>s+v[k].reduce((q,f)=>q+f.p.length,0),0),{h:'center'});xlCell(w,r,11,sopAll(v).filter(x=>x.s==='no').map((x,j)=>(j+1)+'. '+x.l).join('\n'));xlCell(w,r,12,skuList(v).map((x,j)=>(j+1)+'. '+x).join('\n'));});
+  xlHead(w,'NSO DAY BOOK — '+(b.name||'')+' — '+dmy(b.date),['S.No','Outlet visited','In','Out','Work done','Good things','Bad things','Improvement needed','Remarks / action','Photos','SOP — Issues found','SKUs not available','SOP — OK points','SOP score'],[7,34,9,9,44,44,44,44,36,9,44,36,44,10]);
+  const li=(v,k)=>(k==='imp'?v[k].filter(f=>f.t.trim()||f.p.length):manual(v,k)).map((f,j)=>(j+1)+'. '+(f.t.trim()||'(photo)')+(f.p.length?'  ['+f.p.length+' photo'+(f.p.length>1?'s':'')+']':'')).join('\n');
+  b.visits.forEach((v,i)=>{const r=3+i;xlCell(w,r,1,i+1,{h:'center'});xlCell(w,r,2,v.outlet,{b:1});xlCell(w,r,3,v.inT,{h:'center'});xlCell(w,r,4,v.outT,{h:'center'});xlCell(w,r,5,v.work);xlCell(w,r,6,li(v,'good'));xlCell(w,r,7,li(v,'bad'));xlCell(w,r,8,li(v,'imp'));xlCell(w,r,9,v.rem);xlCell(w,r,10,vIds(v).length,{h:'center'});xlCell(w,r,11,sopAll(v).filter(x=>x.s==='no').map((x,j)=>(j+1)+'. '+x.iss).join('\n'));xlCell(w,r,12,skuList(v).map((x,j)=>(j+1)+'. '+x).join('\n'));xlCell(w,r,13,sopAll(v).filter(x=>x.s==='ok').map((x,j)=>(j+1)+'. '+x.l).join('\n'));{const pc=sopPct(sopCount(v));xlCell(w,r,14,pc!==null?pc+'%':'',{h:'center'});}});
   const t=3+b.visits.length+1; w.getCell(t,2).value='Outlets visited: '+names(b).length; w.getCell(t,2).font={bold:true}; if(b.summary){w.getCell(t+1,2).value='Summary: '+b.summary;w.getCell(t+1,2).font={italic:true};}
   const KL={good:'GOOD',bad:'BAD',imp:'IMPROVEMENT NEEDED'};
-  const items=[]; b.visits.forEach((v,i)=>KS.forEach(k=>v[k].forEach(f=>f.p.forEach(id=>items.push({id,cap:'Visit '+(i+1)+' · '+(v.outlet||'Outlet')+' · '+KL[k]+(f.t.trim()?' · '+f.t.trim():'')})))));
+  const items=[],seenX=new Set(); b.visits.forEach((v,i)=>{const pre='Visit '+(i+1)+' · '+(v.outlet||'Outlet')+' · ';
+    sopAll(v).filter(x=>x.s==='no').forEach(x=>x.p.forEach(id=>{if(seenX.has(id))return;seenX.add(id);items.push({id,cap:pre+'SOP issue · '+x.iss});}));
+    KS.forEach(k=>v[k].forEach(f=>f.p.forEach(id=>{if(seenX.has(id))return;seenX.add(id);items.push({id,cap:pre+KL[k]+(f.t.trim()?' · '+f.t.trim():'')});})));});
   if(items.length)await BolasXl.imgSheet(wb,'Photos','NSO DAY BOOK PHOTOS — '+dmy(b.date),items);
   dlBlob(new Blob([await wb.xlsx.writeBuffer()],{type:XLS_T}),'NSO_DayBook_'+(b.name||'').replace(/\W+/g,'_')+'_'+b.date+'.xlsx'); say('✓ Excel downloaded.',true);
   logActivity('download_file',19,'NSO Day Book Excel · '+dmy(b.date));
