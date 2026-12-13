@@ -618,7 +618,7 @@ textarea.ml-in{min-height:170px;resize:vertical;font-family:'DM Mono',monospace;
     </button>
     <div class="auth-or"><span>or sign in with ID &amp; password</span></div>
     <form id="pwLoginForm" autocomplete="on" style="text-align:left">
-      <input type="text" id="pwLoginId" class="pc-input" placeholder="Login ID" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <input type="text" id="pwLoginCompany" class="pc-input" placeholder="Company (leave blank if none)" autocapitalize="off" autocorrect="off" spellcheck="false" style="margin-bottom:10px"><input type="text" id="pwLoginId" class="pc-input" placeholder="Login ID" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false">
       <input type="password" id="pwLoginPass" class="pc-input" placeholder="Password" autocomplete="current-password" style="margin-top:10px">
       <button type="submit" id="pwLoginBtn" class="google-btn" style="margin-top:12px;background:var(--t1);color:#fff">Sign in</button>
     </form>
@@ -705,6 +705,9 @@ textarea.ml-in{min-height:170px;resize:vertical;font-family:'DM Mono',monospace;
     </button>
     <button class="tab" data-tab="19" onclick="switchTab(19)" style="display:none">
       <span class="tab-dot"></span><span class="tab-icon"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3V4z"/><path d="M9 8h6M9 12h6"/></svg></span><span class="tab-label">NSO Day Book</span>
+    </button>
+    <button class="tab" data-tab="20" onclick="switchTab(20)">
+      <span class="tab-dot"></span><span class="tab-icon"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></span><span class="tab-label">Billing</span>
     </button>
     <button class="tab" data-tab="13" onclick="switchTab(13)">
       <span class="tab-dot"></span><span class="tab-icon"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></span><span class="tab-label">Ready Files</span>
@@ -1049,6 +1052,7 @@ textarea.ml-in{min-height:170px;resize:vertical;font-family:'DM Mono',monospace;
     <p style="font-size:11px;color:var(--muted);font-family:'DM Mono',monospace;margin-bottom:12px;line-height:1.7">Make an ID and password for a team member. They type it on the login screen — no Google account needed — and are approved straight away. The password can't be shown again later, so copy it when it is created.</p>
     <div style="display:flex;gap:12px;flex-wrap:wrap">
       <div style="flex:1;min-width:180px"><label class="pc-label" for="ownerLoginName">Name</label><input type="text" id="ownerLoginName" class="pc-input" placeholder="e.g. Harish" autocomplete="off"></div>
+      <div style="flex:1;min-width:180px"><label class="pc-label" for="ownerLoginCompany">Company (blank = none)</label><input type="text" id="ownerLoginCompany" class="pc-input" placeholder="e.g. sharma-traders" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
       <div style="flex:1;min-width:180px"><label class="pc-label" for="ownerLoginId">Login ID</label><input type="text" id="ownerLoginId" class="pc-input" placeholder="e.g. harish053" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
     </div>
     <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:12px;align-items:flex-end">
@@ -1733,6 +1737,11 @@ textarea.ml-in{min-height:170px;resize:vertical;font-family:'DM Mono',monospace;
   <div id="nsoExp" style="display:none"></div>
 </div>
 <!-- ══ PANEL 15 — OUTLET DOCUMENTS (Cluster Manager + Owner only) ══ -->
+<div class="panel" id="panel20">
+  <style>#panel20 .bl-t{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}#panel20 .bl-t button,#panel20 .bl-b{padding:8px 14px;border-radius:9px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-weight:600;cursor:pointer}#panel20 .bl-t button.on,#panel20 .bl-b.pri{background:#FFE600;color:#111;border-color:#FFE600}#panel20 table{width:100%;border-collapse:collapse;font-size:13px}#panel20 th,#panel20 td{padding:7px 8px;border-bottom:1px solid var(--border);text-align:left}#panel20 .bl-in{padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--surface2);color:var(--text);min-width:0}#panel20 .bl-r{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;align-items:center}#panel20 .wrap{overflow-x:auto}#panel20 .pos{display:grid;grid-template-columns:1.4fr 1fr;gap:14px}@media(max-width:760px){#panel20 .pos{grid-template-columns:1fr}}#panel20 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:8px}#panel20 .tile{display:flex;flex-direction:column;gap:3px;text-align:left;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface2);color:var(--text);cursor:pointer}#panel20 .tile span{color:#FFE600;font-weight:700}#panel20 .tile small{color:var(--muted)}#panel20 .pos-r{border:1px solid var(--border);border-radius:12px;padding:12px}#panel20 .ln{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border)}#panel20 .ln .nm{flex:1}#panel20 .qb{width:30px;height:30px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;font-weight:700}#panel20 .fl{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}</style>
+  <div class="section-head"><span class="dot" style="background:#FFE600"></span><div><h2>Billing</h2><p id="blCo"></p></div></div>
+  <div class="bl-t" id="blTabs"></div><div id="blBody"></div>
+</div>
 <div class="panel" id="panel15">
   <div class="section-head">
     <span class="dot" style="background:#8B5CF6"></span>
@@ -4551,9 +4560,12 @@ document.getElementById('googleSignInBtn').addEventListener('click', () => {
 // example.com is reserved for exactly this kind of use: nothing can ever be delivered to it, so no outsider can receive a reset mail for an ID.
 // If someone types a real e-mail address instead, it is used as it is.
 const LOGIN_ID_DOMAIN = 'bolas-staff.example.com';
-const loginIdToEmail = id => { id = String(id || '').trim().toLowerCase(); return id.includes('@') ? id : id + '@' + LOGIN_ID_DOMAIN; };
-const emailToLoginId = e => { e = String(e || ''); return e.toLowerCase().endsWith('@' + LOGIN_ID_DOMAIN) ? e.slice(0, -(LOGIN_ID_DOMAIN.length + 1)) : ''; };
-const emailLabel = e => { const id = emailToLoginId(e); return id ? 'ID: ' + id : (e || '—'); };   // what to show instead of the made-up address
+// Company login: id@<company>.<domain>. Blank company = the original id@<domain> (existing logins keep working).
+const loginIdToEmail = (id, company) => { id = String(id || '').trim().toLowerCase(); if (id.includes('@')) return id; company = String(company || '').trim().toLowerCase(); return id + '@' + (company ? company + '.' : '') + LOGIN_ID_DOMAIN; };
+const LOGIN_RE = new RegExp('^(.+)@(?:([a-z0-9-]+)\\.)?' + LOGIN_ID_DOMAIN.replace(/\./g, '\\.') + '$');
+const emailToLoginId = e => { const m = String(e || '').toLowerCase().match(LOGIN_RE); return m ? m[1] : ''; };
+const emailToCompany = e => { const m = String(e || '').toLowerCase().match(LOGIN_RE); return m && m[2] ? m[2] : ''; };
+const emailLabel = e => { const id = emailToLoginId(e); return id ? 'ID: ' + id + (emailToCompany(e) ? ' · ' + emailToCompany(e) : '') : (e || '—'); };   // what to show instead of the made-up address
 function authErrorText(err) {
   const c = (err && err.code) || '';
   if (/invalid-credential|wrong-password|user-not-found|invalid-login-credentials|invalid-email/.test(c)) return 'Wrong ID or password. Check it and try again.';
@@ -4570,7 +4582,7 @@ document.getElementById('pwLoginForm').addEventListener('submit', async ev => {
   errEl.textContent = '';
   if (!idEl.value.trim() || !pwEl.value) { errEl.textContent = 'Please enter your ID and password.'; return; }
   btn.disabled = true;
-  try { await fbAuth.signInWithEmailAndPassword(loginIdToEmail(idEl.value), pwEl.value); pwEl.value = ''; }
+  try { await fbAuth.signInWithEmailAndPassword(loginIdToEmail(idEl.value, (document.getElementById('pwLoginCompany') || {}).value), pwEl.value); pwEl.value = ''; }
   catch (err) { console.warn('Password sign-in failed:', err && err.code); errEl.textContent = authErrorText(err); }
   finally { btn.disabled = false; }
 });
@@ -4723,7 +4735,7 @@ fbAuth.onAuthStateChanged(async (user) => {
     // MANDATORY: every approved staff member must pick an outlet before anything else.
     // Cluster managers are NEVER asked (they see the outlets the owner assigned them), and nobody is asked while still waiting for approval —
     // the owner decides at approval time whether this person is staff or a cluster manager.
-    if (status === 'approved' && !isClusterManager && !myOutletCode && !myOutletName) { showOutletGate('first'); return; }
+    if (status === 'approved' && !isClusterManager && !myOutletCode && !myOutletName && !emailToCompany(currentUser.email)) { showOutletGate('first'); return; }
     if (ogMode === 'first') hideOutletGate();
     if (status === 'approved') {
       showScreen('app');   // loads the dashboard only the first time the app appears
@@ -5331,8 +5343,10 @@ async function ownerCreateLogin() {
   if (!name) { say('Enter the person\'s name first.', '#E15C5C'); return; }
   if (!/^[a-z0-9][a-z0-9._-]{2,29}$/.test(id)) { say('The ID must be 3–30 letters or numbers (a dot, dash or underscore is fine) — no spaces and no @.', '#E15C5C'); return; }
   if (pw.length < 6) { say('The password needs at least 6 characters.', '#E15C5C'); return; }
+  const company = ((document.getElementById('ownerLoginCompany') || {}).value || '').trim().toLowerCase();
+  if (company && !/^[a-z0-9-]{2,20}$/.test(company)) { say('Company: 2–20 letters, numbers or dashes, no spaces.', '#E15C5C'); return; }
   ownerCreateBusy = true; btn.disabled = true; say('Creating…');
-  const email = loginIdToEmail(id);
+  const email = loginIdToEmail(id, company);
   let uid = '', profileSaved = false, profileErr = '';
   const why = e => (e && (e.code === 'permission-denied' || /permission/i.test(e.message || ''))) ? 'your Firestore rules do not allow this step' : ((e && e.message) || 'unknown error');
   try {
@@ -5343,7 +5357,7 @@ async function ownerCreateLogin() {
     try {
       await cred.user.updateProfile({ displayName: name });
       const now = firebase.firestore.FieldValue.serverTimestamp();
-      await app2.firestore().collection('users').doc(uid).set({ email, name, photoURL: '', firstLogin: now, lastLogin: now, loginCount: 1, status: 'pending' });
+      await app2.firestore().collection('users').doc(uid).set({ email, name, photoURL: '', firstLogin: now, lastLogin: now, loginCount: 1, status: 'pending', company: company });
       profileSaved = true;
     } catch (e) { profileErr = why(e); console.warn('new login: profile not saved', e); }
     await auth2.signOut().catch(() => {});
@@ -5367,11 +5381,11 @@ async function ownerCreateLogin() {
   logActivity('create_login', 4, id + (isCM ? ' (cluster manager)' : ' (staff)'));
   ownerCreateBusy = false; btn.disabled = false;
   const site = /^https?:/.test(location.protocol) ? '\n' + location.origin + location.pathname : '';
-  const copyText = 'Bolas Stock Suite login\nID: ' + id + '\nPassword: ' + pw + site;
+  const copyText = 'Bolas Stock Suite login\n' + (company ? 'Company: ' + company + '\n' : '') + 'ID: ' + id + '\nPassword: ' + pw + site;
   let h = approved
     ? `<span style="color:#3FB874">✓ Login created and approved.</span>`
     : `<span style="color:#D6923B">⚠ The login was created, but ${profileSaved ? "approving it failed (" + escHtml(approveErr) + ")" : "their profile could not be saved (" + escHtml(profileErr) + ")"}. They can sign in, and then you can approve them under Pending Requests below.</span>`;
-  h += `<div style="margin-top:8px;padding:10px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text)">ID: <strong>${escHtml(id)}</strong> &nbsp;·&nbsp; Password: <strong>${escHtml(pw)}</strong><br><span style="color:var(--muted)">${isCM ? 'Cluster Manager — use the Outlets button in All Users to choose their outlets.' : 'Staff — they pick their outlet the first time they sign in.'} Copy it now: the password can't be shown again.</span><br><button type="button" id="ownerLoginCopyBtn" class="mini-btn" style="margin-top:8px;border:1px solid var(--border);color:var(--text)">📋 Copy login details</button></div>`;
+  h += `<div style="margin-top:8px;padding:10px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text)">${company ? 'Company: <strong>' + escHtml(company) + '</strong> &nbsp;·&nbsp; ' : ''}ID: <strong>${escHtml(id)}</strong> &nbsp;·&nbsp; Password: <strong>${escHtml(pw)}</strong><br><span style="color:var(--muted)">${isCM ? 'Cluster Manager — use the Outlets button in All Users to choose their outlets.' : 'Staff — they pick their outlet the first time they sign in.'} Copy it now: the password can't be shown again.</span><br><button type="button" id="ownerLoginCopyBtn" class="mini-btn" style="margin-top:8px;border:1px solid var(--border);color:var(--text)">📋 Copy login details</button></div>`;
   say(h);
   document.getElementById('ownerLoginCopyBtn').addEventListener('click', async ev => {
     try { await navigator.clipboard.writeText(copyText); ev.target.textContent = '✓ Copied'; }
@@ -12218,4 +12232,159 @@ body{background:radial-gradient(900px 520px at 88% -8%,rgba(110,142,243,.16),tra
 @keyframes panelIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .panel.active{animation:panelIn .3s ease both}
 </style>
+<script>
+// ══ BILLING — items, stock per location, transfers, bills + invoices. Data is kept per COMPANY: companies/{company}/items|invoices|transfers ══
+(function(){
+const $=i=>document.getElementById(i),E=s=>escHtml(s==null?'':String(s)),num=v=>Number(v)||0,R=v=>'₹'+num(v).toFixed(2);
+const co=()=>{const m=String(currentUser&&currentUser.email||'').toLowerCase().match(/@([a-z0-9-]+)\.bolas-staff\.example\.com$/);return m?m[1]:'main';};
+const cd=()=>db.collection('companies').doc(co()),col=n=>cd().collection(n),FV=firebase.firestore.FieldValue;
+let items=[],locs=['Main Store'],biz={},invs=[],trs=[],sub='bill',loc='Main Store',cart=[],cust={n:'',p:'',d:0,s:''},msg='';
+const cq=(it,l)=>num((it.stock||{})[l]),clean=s=>String(s||'').replace(/[.~*\/\[\]]/g,'').trim().slice(0,30);
+const say=(m,bad)=>{msg=m?'<p style="color:'+(bad?'#E15C5C':'#3FB874')+';font-size:13px;margin:8px 0">'+E(m)+'</p>':'';if($('blMsg'))$('blMsg').innerHTML=msg;};
+const locSel=(id,v)=>'<select class="bl-in" id="'+id+'">'+locs.map(l=>'<option '+(l===v?'selected':'')+'>'+E(l)+'</option>').join('')+'</select>';
+const T=[['bill','🧾 New bill'],['stock','📦 Inventory'],['transfer','🔁 Transfer'],['inv','📄 Invoices']];
+const keep=()=>{if($('blCust'))cust.n=$('blCust').value;if($('blPh'))cust.p=$('blPh').value;if($('blDisc'))cust.d=num($('blDisc').value);if($('blLoc')&&$('blLoc').value!==loc){loc=$('blLoc').value;cart=[];}};
+const calc=()=>{let s=0,t=0;cart.forEach(l=>{const a=num(l.qty)*num(l.rate);s+=a;t+=a*num(l.gst)/100;});return{s,t,tot:Math.max(0,s+t-num(cust.d))};};
+async function load(){
+ if(!currentUser)return;
+ try{
+  const r=await Promise.all([col('items').orderBy('name').get(),cd().get(),col('invoices').orderBy('no','desc').limit(50).get(),col('transfers').orderBy('at','desc').limit(20).get()]);
+  items=r[0].docs.map(x=>Object.assign({id:x.id},x.data()));biz=r[1].exists?r[1].data():{};locs=biz.locations&&biz.locations.length?biz.locations:['Main Store'];
+  invs=r[2].docs.map(x=>Object.assign({id:x.id},x.data()));trs=r[3].docs.map(x=>x.data());if(locs.indexOf(loc)<0)loc=locs[0];
+ }catch(e){say(e.code==='permission-denied'?'Firebase rules do not allow Billing yet — add the rules for companies/{company}.':'Could not load: '+(e.message||e),1);}
+ render();
+}
+const grid=()=>{const q=(cust.s||'').toLowerCase();return items.filter(i=>cq(i,loc)>0&&String(i.name).toLowerCase().indexOf(q)>=0).map(it=>'<button class="tile" onclick="BL.tap(\''+it.id+'\')"><b>'+E(it.name)+'</b><span>'+R(it.price)+'</span><small>'+cq(it,loc)+' in stock</small></button>').join('')||'<p style="color:var(--muted);font-size:13px">No item in stock here. Add items in <b>Inventory</b>.</p>';};
+function vBill(){
+ const c=calc();
+ return '<div class="pos"><div><div class="bl-r">'+(locs.length>1?'<b>Selling from</b>'+locSel('blLoc',loc):'')+'<input class="bl-in" id="blS" style="flex:1;min-width:150px" placeholder="🔍 Search item…" value="'+E(cust.s||'')+'" oninput="BL.search(this.value)"></div><div class="bl-r"><input class="bl-in" id="blScan" style="flex:1;min-width:150px" placeholder="Scan barcode here (scanner types it), then Enter" onkeydown="BL.scanKey(event)"><button class="bl-b" onclick="BL.cam()">📷 Camera scan</button></div><p style="font-size:12px;color:var(--muted);margin:4px 0">Scan a barcode, or tap an item, to add it to the bill.</p><div class="grid" id="blGrid">'+grid()+'</div></div>'
+ +'<div class="pos-r"><h3 style="margin:0 0 6px">Current bill</h3>'
+ +(cart.map((l,i)=>'<div class="ln"><span class="nm">'+E(l.name)+'<br><small style="color:var(--muted)">'+R(l.rate)+(num(l.gst)?' + '+num(l.gst)+'% GST':'')+'</small></span><button class="qb" onclick="BL.qty('+i+',-1)">−</button><b>'+l.qty+'</b><button class="qb" onclick="BL.qty('+i+',1)">+</button><span style="width:78px;text-align:right">'+R(l.qty*l.rate)+'</span></div>').join('')||'<p style="color:var(--muted);font-size:13px">Nothing added yet.</p>')
+ +'<div class="bl-r"><input class="bl-in" id="blCust" style="flex:1;min-width:110px" placeholder="Customer name (optional)" value="'+E(cust.n)+'"><input class="bl-in" id="blPh" style="flex:1;min-width:110px" placeholder="Phone (optional)" value="'+E(cust.p)+'"></div>'
+ +'<div class="bl-r">Discount ₹ <input class="bl-in" id="blDisc" type="number" min="0" style="width:90px" value="'+(cust.d||'')+'" onchange="BL.set()"></div>'
+ +'<p style="text-align:right;font-size:13px;margin:6px 0">Subtotal '+R(c.s)+' · GST '+R(c.t)+'</p><p style="text-align:right;font-size:22px;font-weight:800;margin:0 0 10px">Total '+R(c.tot)+'</p>'
+ +'<button class="bl-b pri" style="width:100%;padding:13px;font-size:15px" onclick="BL.save()">✔ Save bill &amp; print invoice</button></div></div>';
+}
+function vStock(){
+ const F=(l,h)=>'<label class="fl">'+l+h+'</label>';
+ return '<div class="bl-r"><b>Locations:</b> '+locs.map(E).join(' · ')+' <button class="bl-b" onclick="BL.addLoc()">+ Add location</button><button class="bl-b" onclick="BL.biz()">Business details (on invoice)</button></div>'
+ +(!canPrice()?'<p style="color:var(--muted);font-size:13px">Only the owner and the company manager can add items and set prices. You can still add stock, sell and transfer.</p>':'<div class="pos-r" style="margin:10px 0"><b>Add a new item</b><div class="bl-r" style="align-items:flex-end">'
+ +F('Item name','<input class="bl-in" id="siN" placeholder="e.g. Rice 1kg">')+F('Price (₹)','<input class="bl-in" id="siP" type="number" style="width:100px">')+F('GST % (0 if none)','<input class="bl-in" id="siG" type="number" style="width:100px">')
+ +F('Barcode (optional)','<input class="bl-in" id="siB" placeholder="scan or type" style="width:140px">')+F('Location',locSel('siL',loc))+F('Quantity in stock','<input class="bl-in" id="siQ" type="number" style="width:110px">')+'<button class="bl-b pri" onclick="BL.addItem()">Add item</button></div></div>')
+ +'<div class="wrap"><table><tr><th>Item</th><th>Barcode</th><th>Price</th><th>GST%</th>'+locs.map(l=>'<th>'+E(l)+'</th>').join('')+'<th>Total</th><th></th></tr>'
+ +(items.map(it=>'<tr><td>'+E(it.name)+'</td><td>'+(it.barcode?E(it.barcode):'—')+' <button class="mini-btn" onclick="BL.code(\''+it.id+'\')">Edit</button></td><td>'+R(it.price)+'</td><td>'+num(it.gst)+'</td>'+locs.map(l=>'<td>'+cq(it,l)+'</td>').join('')+'<td><b>'+Object.keys(it.stock||{}).reduce((a,k)=>a+num(it.stock[k]),0)+'</b></td><td><button class="mini-btn" onclick="BL.add(\''+it.id+'\')">+ Add stock</button>'+(canPrice()?' <button class="mini-btn" onclick="BL.price(\''+it.id+'\')">Edit price</button>':'')+'</td></tr>').join('')||'<tr><td colspan="10">No items yet — add your first item above.</td></tr>')+'</table></div>';
+}
+const canPrice=()=>!!(isOwner||isClusterManager);
+let tf='',tt='',tp=null;
+const lj=src=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>no(new Error('Could not load the bill reader — check the internet.'));document.head.appendChild(e);});
+const nz=s=>String(s||'').toLowerCase().replace(/([a-z])(\d)/g,'$1 $2').replace(/(\d)([a-z])/g,'$1 $2').replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim(),tk=s=>nz(s).split(' ').filter(w=>w.length>=2&&!/^\d+$/.test(w));
+const ed=(a,b)=>{const d=[];for(let i=0;i<=a.length;i++){d[i]=[i];}for(let j=1;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length];};
+const same=(a,b)=>a===b||(a.length>=4&&b.length>=4&&ed(a,b)<=1)||(a.length>=4&&b.length>=4&&(a.indexOf(b)===0||b.indexOf(a)===0));
+function matchLine(line){const lt=tk(line),flat=line.replace(/\s/g,'');let best=null,bs=0;
+ for(const it of items){if(it.barcode&&String(it.barcode).length>=6&&flat.indexOf(String(it.barcode))>=0)return it;const nt=tk(it.name);if(!nt.length)continue;const f=nt.filter(w=>lt.some(x=>same(x,w))).length/nt.length,sc=f+nt.length*0.001;if(f>=0.6&&sc>bs){bs=sc;best=it;}}return best;}
+function qtyOf(line,it){const nm=nz(it.name).split(' '),UN=/^(kg|g|gm|ml|l|ltr|litre|mm|cm|m)$/i;let t=line.replace(/^\s*\d{1,3}\s*[.)\-:]\s+/,'').split(/\s+/);const k=t.findIndex(x=>/[a-z]/i.test(x));if(k>0)t=t.slice(k);
+ const c=[];t.forEach((x,i)=>{const m=x.replace(/^[x×]/i,'').match(/^\d+(\.\d+)?$/);if(m&&nm.indexOf(m[0])<0&&!UN.test(t[i+1]||''))c.push(m[0]);});
+ const w=c.find(x=>x.indexOf('.')<0&&num(x)>0&&num(x)<100000)||c[0];return w?Math.max(1,Math.round(num(w))):1;}
+async function readBill(f){
+ keepT();tp={rows:[],busy:'Reading the bill… this can take a minute on a phone.',txt:'',src:'photo'};render();
+ try{if(!window.Tesseract)await lj('https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.1/tesseract.min.js');
+  const cv=[];
+  if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){if(!window.pdfjsLib){await lj('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';}
+   const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;for(let i=1;i<=Math.min(pdf.numPages,3);i++){const pg=await pdf.getPage(i),vp=pg.getViewport({scale:2}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;cv.push(c);}}
+  else{const bm=await createImageBitmap(f),k=Math.min(1,2000/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);cv.push(c);}
+  let txt='';for(const c of cv){const r=await Tesseract.recognize(c,'eng');txt+='\n'+r.data.text;}
+  const rows=[];txt.split('\n').forEach(l=>{if(l.trim().length<3)return;const it=matchLine(l);if(it)rows.push({txt:l.trim(),id:it.id,qty:qtyOf(l,it)});});
+  tp={rows:rows,busy:'',txt:txt,src:'photo'};if(!rows.length)say('No items from your inventory were recognised on this bill. Add rows by hand below, or try a clearer, straight photo.',1);
+ }catch(e){tp=null;say('Could not read the bill: '+(e.message||e),1);}
+ render();
+}
+function keepT(){if($('trF'))tf=$('trF').value;if($('trT'))tt=$('trT').value;}
+const pv=()=>{if(!tp)return '';if(tp.busy)return '<p>⏳ '+E(tp.busy)+'</p>';
+ return '<div class="pos-r" style="margin:10px 0"><b>Check the items found on the bill'+(tp.src&&tp.src!=='photo'?' ('+E(tp.src)+')':'')+'</b><p style="font-size:12px;color:var(--muted);margin:4px 0">Fix anything that looks wrong, then transfer. '+(canPrice()?'You can change the price of each product here.':'Prices are set by the owner / company manager.')+'</p>'
+ +'<div class="wrap"><table><tr><th>On the bill</th><th>Item</th><th>Qty</th><th>Price ₹</th><th>At '+E(tf)+'</th></tr>'
+ +tp.rows.map((r,i)=>{const it=items.find(x=>x.id===r.id),pr=r.price!=null?r.price:(it?it.price:'');return '<tr><td><small>'+E(r.txt)+'</small></td><td><select class="bl-in" onchange="BL.pm('+i+',this.value)"><option value="">— skip —</option>'+items.map(x=>'<option value="'+x.id+'" '+(x.id===r.id?'selected':'')+'>'+E(x.name)+'</option>').join('')+'</select></td><td><input class="bl-in" type="number" min="1" style="width:70px" value="'+r.qty+'" onchange="BL.pq('+i+',this.value)"></td><td>'+(canPrice()?'<input class="bl-in" type="number" min="0" style="width:90px" value="'+pr+'" onchange="BL.pp('+i+',this.value)">':R(pr))+'</td><td>'+(it?cq(it,tf):'')+'</td></tr>';}).join('')+'</table></div>'
+ +'<div class="bl-r"><button class="bl-b pri" onclick="BL.doBill()">Transfer these items</button><button class="bl-b" onclick="BL.pa()">+ Add row</button><button class="bl-b" onclick="BL.pc()">Clear</button></div>'
+ +(tp.txt?'<details><summary style="font-size:12px;color:var(--muted);cursor:pointer">Text read from the photo</summary><pre style="white-space:pre-wrap;font-size:11px">'+E(tp.txt)+'</pre></details>':'')+'</div>';};
+function vTr(){
+ if(locs.length<2)return '<p style="color:var(--muted)">Transfer moves stock between two locations. Add a second location in <b>Inventory</b> first.</p>';
+ if(!tf||locs.indexOf(tf)<0)tf=locs[0];if(!tt||locs.indexOf(tt)<0)tt=locs[1];
+ const F=(l,h)=>'<label class="fl">'+l+h+'</label>';
+ return '<div class="bl-r" style="align-items:flex-end">'+F('From',locSel('trF',tf))+F('To',locSel('trT',tt))+'</div>'
+ +'<div class="pos-r" style="margin:6px 0"><b>Fill the transfer from a bill</b><p style="font-size:12px;color:var(--muted);margin:4px 0">Take a photo or upload the bill (image / PDF) — item names and quantities are read automatically. Or type one of your own invoice numbers.</p>'
+ +'<input type="file" id="trCam" accept="image/*" capture="environment" style="display:none" onchange="BL.file(this)"><input type="file" id="trFile" accept="image/*,application/pdf" style="display:none" onchange="BL.file(this)">'
+ +'<div class="bl-r"><button class="bl-b pri" onclick="document.getElementById(\'trCam\').click()">📷 Take photo of bill</button><button class="bl-b" onclick="document.getElementById(\'trFile\').click()">🖼 Upload image / PDF</button><input class="bl-in" id="trNo" placeholder="Invoice number e.g. INV-0003"><button class="bl-b" onclick="BL.byNo()">Find</button></div></div>'
+ +pv()
+ +'<details style="margin:8px 0"><summary style="cursor:pointer;font-weight:600">Transfer one item by hand</summary><div class="bl-r" style="align-items:flex-end">'+F('Item','<select class="bl-in" id="trI">'+items.map(i=>'<option value="'+i.id+'">'+E(i.name)+'</option>').join('')+'</select>')+F('Quantity','<input class="bl-in" id="trQ" type="number" min="1" style="width:90px">')+'<button class="bl-b pri" onclick="BL.transfer()">Transfer stock</button></div></details>'
+ +'<div class="wrap"><table><tr><th>When</th><th>Item</th><th>From</th><th>To</th><th>Qty</th><th>By</th></tr>'+(trs.map(t=>'<tr><td>'+new Date(t.at).toLocaleString()+'</td><td>'+E(t.item)+'</td><td>'+E(t.from)+'</td><td>'+E(t.to)+'</td><td>'+t.qty+'</td><td>'+E(t.by)+'</td></tr>').join('')||'<tr><td colspan="6">No transfers yet.</td></tr>')+'</table></div>';
+}
+function vInv(){
+ return '<div class="wrap"><table><tr><th>No.</th><th>Date</th><th>Customer</th><th>Location</th><th>Total</th><th>Status</th><th></th></tr>'
+ +(invs.map(v=>'<tr><td>'+E(v.num)+'</td><td>'+new Date(v.at).toLocaleDateString()+'</td><td>'+E(v.cust||'—')+'</td><td>'+E(v.loc)+'</td><td>'+R(v.total)+'</td><td>'+(v.status==='cancelled'?'<span style="color:#E15C5C">Cancelled</span>':'Paid')+'</td><td><button class="mini-btn" onclick="BL.print(\''+v.id+'\')">Print</button> '+(v.status==='cancelled'?'':'<button class="mini-btn" onclick="BL.cancel(\''+v.id+'\')">Cancel</button>')+'</td></tr>').join('')||'<tr><td colspan="7">No invoices yet.</td></tr>')+'</table></div>';
+}
+function render(){
+ if(!$('blBody'))return;$('blCo').textContent='Company: '+co().toUpperCase()+' · stock reduces automatically when a bill is saved';
+ $('blTabs').innerHTML=T.map(t=>'<button class="'+(sub===t[0]?'on':'')+'" onclick="BL.go(\''+t[0]+'\')">'+t[1]+'</button>').join('');
+ $('blBody').innerHTML='<div id="blMsg">'+msg+'</div>'+({bill:vBill,stock:vStock,transfer:vTr,inv:vInv}[sub])();
+}
+const BL=window.BL={
+ go(s){keep();sub=s;msg='';render();},
+ file(inp){const f=inp.files&&inp.files[0];inp.value='';if(f)readBill(f);},
+ pm(i,v){tp.rows[i].id=v;tp.rows[i].price=undefined;render();},pq(i,v){tp.rows[i].qty=Math.max(1,Math.round(num(v)));},pp(i,v){tp.rows[i].price=num(v);},
+ pa(){tp.rows.push({txt:'(added by hand)',id:'',qty:1});render();},pc(){tp=null;render();},
+ async byNo(){keepT();const v=$('trNo').value.trim();if(!v)return;const k=v.toUpperCase();let inv=invs.find(x=>String(x.num).toUpperCase()===k||String(x.no)===v);
+  if(!inv){try{const r=await col('invoices').where('num','==',k).limit(1).get();if(!r.empty)inv=r.docs[0].data();}catch(e){}}
+  if(!inv)return say('No bill with number '+v+' was found in this company.',1);
+  tp={rows:inv.lines.filter(l=>items.some(i=>i.id===l.id)).map(l=>({txt:l.name,id:l.id,qty:l.qty})),busy:'',txt:'',src:'Bill '+inv.num};msg='';render();},
+ async doBill(){keepT();const rows=(tp&&tp.rows||[]).filter(r=>r.id&&num(r.qty)>0);if(!rows.length)return say('No items to transfer.',1);if(tf===tt)return say('From and To must be different.',1);
+  const need={},pr={};rows.forEach(r=>{need[r.id]=(need[r.id]||0)+num(r.qty);const it=items.find(i=>i.id===r.id);if(canPrice()&&r.price!=null&&it&&num(r.price)!==num(it.price))pr[r.id]=num(r.price);});
+  try{await db.runTransaction(async tx=>{const ids=Object.keys(need),sn=await Promise.all(ids.map(i=>tx.get(col('items').doc(i))));
+    sn.forEach((s,k)=>{if(!s.exists)throw new Error('An item was deleted.');if(cq(s.data(),tf)<need[ids[k]])throw new Error('Not enough '+s.data().name+' at '+tf+' (only '+cq(s.data(),tf)+').');});
+    ids.forEach((i,k)=>{const d={stock:{[tf]:FV.increment(-need[i]),[tt]:FV.increment(need[i])}};if(pr[i]!=null)d.price=pr[i];tx.set(col('items').doc(i),d,{merge:true});tx.set(col('transfers').doc(),{item:sn[k].data().name,itemId:i,from:tf,to:tt,qty:need[i],at:Date.now(),by:currentUser.email,src:tp.src||'bill'});});});
+   tp=null;await load();say('Stock transferred from the bill.');}catch(e){say(e.message,1);}},
+ async price(id){if(!canPrice())return;const it=items.find(x=>x.id===id);if(!it)return;const c=prompt('Price (₹) for '+it.name,it.price||0);if(c===null)return;try{await col('items').doc(id).set({price:num(c)},{merge:true});await load();}catch(e){say(e.message,1);}},
+ scan(code){code=String(code||'').trim();if(!code)return;const it=items.find(x=>String(x.barcode||'')===code);if(!it)return say('No item has barcode '+code+'. Add it in Inventory.',1);if(cq(it,loc)<=0)return say(it.name+' is out of stock here.',1);msg='';BL.tap(it.id);},
+ scanKey(e){if(e.key!=='Enter')return;e.preventDefault();BL.scan(e.target.value);const n=$('blScan');if(n){n.value='';n.focus();}},
+ async code(id){const it=items.find(x=>x.id===id);if(!it)return;const c=prompt('Barcode for '+it.name+' (scan it now, or type)',it.barcode||'');if(c===null)return;const b=c.trim();if(b&&items.some(x=>x.id!==id&&x.barcode===b))return say('Another item already uses that barcode.',1);try{await col('items').doc(id).set({barcode:b},{merge:true});await load();}catch(e){say(e.message,1);}},
+ async cam(){if(!('BarcodeDetector' in window))return say('Camera scanning needs Chrome on Android/desktop. Use a barcode scanner or type the code instead.',1);
+  let st;try{st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});}catch(e){return say('Camera permission was not given.',1);}
+  const w=document.createElement('div');w.style.cssText='position:fixed;inset:0;background:#000d;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px';
+  w.innerHTML='<video playsinline autoplay muted style="max-width:92vw;max-height:60vh;border-radius:12px"></video><div style="color:#fff;font-size:14px">Point at a barcode — it is added to the bill automatically</div><button class="bl-b pri">Done</button>';
+  document.body.appendChild(w);const v=w.querySelector('video');v.srcObject=st;await v.play().catch(()=>{});
+  const det=new BarcodeDetector();let last='',lt=0;const tm=setInterval(async()=>{try{const r=await det.detect(v);if(r.length){const c=r[0].rawValue,n=Date.now();if(c!==last||n-lt>2500){last=c;lt=n;BL.scan(c);try{navigator.vibrate&&navigator.vibrate(60);}catch(e){}}}}catch(e){}},400);
+  w.querySelector('button').onclick=()=>{clearInterval(tm);st.getTracks().forEach(t=>t.stop());w.remove();};},
+ search(v){cust.s=v;if($('blGrid'))$('blGrid').innerHTML=grid();},
+ tap(id){keep();const it=items.find(x=>x.id===id);if(!it)return;const l=cart.find(x=>x.id===id);if(l){if(l.qty<cq(it,loc))l.qty++;else say('Only '+cq(it,loc)+' left.',1);}else cart.push({id:id,name:it.name,rate:it.price,gst:it.gst,qty:1});render();},
+ qty(i,d){keep();const it=items.find(x=>x.id===cart[i].id),n=cart[i].qty+d;if(n<=0)cart.splice(i,1);else if(it&&n>cq(it,loc))say('Only '+cq(it,loc)+' left.',1);else cart[i].qty=n;render();},
+ set(){keep();render();},
+ async addLoc(){const n=clean(prompt('New location / outlet name'));if(!n||locs.indexOf(n)>=0)return;try{await cd().set({locations:locs.concat(n)},{merge:true});await load();}catch(e){say(e.message,1);}},
+ async biz(){const n=prompt('Business name (shown on invoice)',biz.bizName||'');if(n===null)return;const a=prompt('Address',biz.bizAddr||'');const g=prompt('GSTIN (optional)',biz.gstin||'');try{await cd().set({bizName:n,bizAddr:a||'',gstin:g||''},{merge:true});await load();}catch(e){say(e.message,1);}},
+ async addItem(){if(!canPrice())return say('Only the owner or company manager can add items and set prices.',1);const n=$('siN').value.trim(),l=$('siL').value,q=num($('siQ').value);if(!n)return say('Enter the item name.',1);try{const bc=$('siB').value.trim();if(bc&&items.some(x=>x.barcode===bc))return say('Another item already uses that barcode.',1);await col('items').add({name:n,barcode:bc,price:num($('siP').value),gst:num($('siG').value),stock:q>0?{[l]:q}:{},at:Date.now()});msg='';await load();say('Item added.');}catch(e){say(e.message,1);}},
+ async add(id){const q=num(prompt('Quantity to add at '+loc+' (use a minus number to reduce)'));if(!q)return;try{await col('items').doc(id).set({stock:{[loc]:FV.increment(q)}},{merge:true});await load();}catch(e){say(e.message,1);}},
+ async transfer(){keepT();const id=$('trI').value,f=tf,t=tt,q=num($('trQ').value);if(!id||q<=0)return say('Pick an item and a quantity.',1);if(f===t)return say('From and To must be different.',1);
+  try{await db.runTransaction(async tx=>{const r=col('items').doc(id),s=await tx.get(r);if(!s.exists)throw new Error('Item not found.');const it=s.data();if(cq(it,f)<q)throw new Error('Only '+cq(it,f)+' in stock at '+f+'.');
+   tx.set(r,{stock:{[f]:FV.increment(-q),[t]:FV.increment(q)}},{merge:true});tx.set(col('transfers').doc(),{item:it.name,itemId:id,from:f,to:t,qty:q,at:Date.now(),by:currentUser.email});});
+   await load();say('Stock transferred.');}catch(e){say(e.message,1);}},
+ async save(){keep();const lines=cart.filter(l=>l.id&&num(l.qty)>0);if(!lines.length)return say('Tap an item to add it to the bill first.',1);
+  const need={};lines.forEach(l=>need[l.id]=(need[l.id]||0)+num(l.qty));const c=calc(),cn=cd().collection('meta').doc('counter');
+  try{const inv=await db.runTransaction(async tx=>{const cs=await tx.get(cn),ids=Object.keys(need),sn=await Promise.all(ids.map(i=>tx.get(col('items').doc(i))));
+    sn.forEach((s,k)=>{if(!s.exists)throw new Error('An item was deleted.');if(cq(s.data(),loc)<need[ids[k]])throw new Error('Not enough '+s.data().name+' at '+loc+' (only '+cq(s.data(),loc)+').');});
+    const n=(cs.exists?num(cs.data().n):0)+1,v={no:n,num:'INV-'+String(n).padStart(4,'0'),at:Date.now(),loc:loc,cust:cust.n.trim(),phone:cust.p.trim(),lines:lines.map(l=>({id:l.id,name:l.name,qty:num(l.qty),rate:num(l.rate),gst:num(l.gst)})),sub:c.s,tax:c.t,disc:num(cust.d),total:c.tot,status:'paid',by:currentUser.email};
+    ids.forEach(i=>tx.set(col('items').doc(i),{stock:{[loc]:FV.increment(-need[i])}},{merge:true}));tx.set(cn,{n:n});tx.set(col('invoices').doc(),v);return v;});
+   cart=[];cust={n:'',p:'',d:0,s:''};await load();say('Saved '+inv.num+' — stock reduced.');BL.printObj(inv);}catch(e){say(e.message,1);}},
+ async cancel(id){if(!confirm('Cancel this invoice and put the stock back?'))return;
+  try{await db.runTransaction(async tx=>{const r=col('invoices').doc(id),s=await tx.get(r);if(!s.exists||s.data().status==='cancelled')throw new Error('Already cancelled.');const v=s.data(),back={};v.lines.forEach(l=>back[l.id]=(back[l.id]||0)+l.qty);
+   const ids=Object.keys(back);await Promise.all(ids.map(i=>tx.get(col('items').doc(i))));ids.forEach(i=>tx.set(col('items').doc(i),{stock:{[v.loc]:FV.increment(back[i])}},{merge:true}));tx.update(r,{status:'cancelled'});});
+   await load();say('Invoice cancelled — stock restored.');}catch(e){say(e.message,1);}},
+ print(id){const v=invs.find(x=>x.id===id);if(v)BL.printObj(v);},
+ printObj(v){const w=window.open('','_blank');if(!w)return say('Allow pop-ups to print the invoice.',1);
+  w.document.write('<html><head><title>'+E(v.num)+'</title><style>body{font-family:Arial,sans-serif;max-width:720px;margin:24px auto;color:#111}table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid #ccc;padding:6px;text-align:left}.r{text-align:right}h1{margin:0}</style></head><body>'
+  +'<h1>'+E(biz.bizName||co().toUpperCase())+'</h1><div>'+E(biz.bizAddr||'')+'</div>'+(biz.gstin?'<div>GSTIN: '+E(biz.gstin)+'</div>':'')+'<hr><h2>TAX INVOICE '+E(v.num)+(v.status==='cancelled'?' (CANCELLED)':'')+'</h2><div>Date: '+new Date(v.at).toLocaleDateString()+' · Location: '+E(v.loc)+'</div><div>Customer: '+E(v.cust||'—')+' '+E(v.phone||'')+'</div><br>'
+  +'<table><tr><th>#</th><th>Item</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">GST%</th><th class="r">Amount</th></tr>'+v.lines.map((l,i)=>'<tr><td>'+(i+1)+'</td><td>'+E(l.name)+'</td><td class="r">'+l.qty+'</td><td class="r">'+R(l.rate)+'</td><td class="r">'+l.gst+'</td><td class="r">'+R(l.qty*l.rate)+'</td></tr>').join('')+'</table>'
+  +'<p class="r">Subtotal '+R(v.sub)+'<br>GST '+R(v.tax)+'<br>Discount '+R(v.disc)+'<br><b style="font-size:18px">Total '+R(v.total)+'</b></p><p>Thank you for your business.</p><script>setTimeout(function(){print()},300)<\/script></body></html>');w.document.close();}
+};
+const only=()=>!!(currentUser&&emailToCompany(currentUser.email));
+const prev=switchTab;switchTab=function(n){if(only())n=20;prev(n);if(n===20)load();};
+const pa=applyAccessTabs;applyAccessTabs=function(){pa.apply(this,arguments);if(!only())return;document.querySelectorAll('.tab').forEach(t=>{t.style.display=t.dataset.tab==='20'?'':'none';});const p=$('panel20');if(p&&!p.classList.contains('active'))switchTab(20);};
+})();
+</script>
 </body>
