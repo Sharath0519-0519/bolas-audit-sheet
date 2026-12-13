@@ -879,6 +879,22 @@ textarea.ml-in{min-height:170px;resize:vertical;font-family:'DM Mono',monospace;
     </div>
   </div>
 
+  <p id="skuAuditNote" style="font-size:12.5px;color:var(--muted);margin:0 0 10px"></p>
+  <div id="skuCard" style="display:none;border:1px solid var(--border);border-radius:12px;padding:12px;margin:0 0 14px;background:var(--surface2)">
+    <details>
+      <summary style="cursor:pointer;font-weight:700">📋 SKU List (owner only) — <span id="skuCount" style="font-weight:400;color:var(--muted)">loading…</span></summary>
+      <p style="font-size:12px;color:var(--muted);margin:8px 0">Upload your SKU Excel (a column named SKU / Item / Product, optionally a Name column). Tick <b>Discounted</b> or <b>Temporarily unavailable</b> per SKU. Every audit then gets a <b>Missing SKUs</b> sheet: Sheet 3 when a Rate PDF is loaded, otherwise Sheet 2. Temporarily unavailable SKUs are not counted as missing.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0">
+        <input type="file" id="skuFile" accept=".xlsx,.xls,.csv" style="display:none" onchange="SKU.file(this)">
+        <button class="btn-dl" onclick="document.getElementById('skuFile').click()">⬆ Upload SKU Excel</button>
+        <input id="skuNewSku" class="pc-input" placeholder="New SKU" style="width:150px"><input id="skuNewName" class="pc-input" placeholder="Name (optional)" style="width:170px">
+        <button class="btn-dl" onclick="SKU.add()">+ Add SKU</button>
+        <input class="pc-input" placeholder="🔍 Search SKU" style="width:150px" oninput="SKU.search(this.value)">
+      </div>
+      <p id="skuMsg" style="font-size:12.5px;margin:4px 0"></p><div id="skuTbl"></div>
+    </details>
+  </div>
+
   <div class="setup-cards">
     <div class="setup-card">
       <div class="setup-card-hdr"><div class="setup-num" style="background:var(--t1)">1</div><h3>Upload Stock Report</h3></div>
@@ -3796,6 +3812,7 @@ async function p3BuildExcelJS(rows, includeReason, opts){
   fc2.font = FN(C.FOOT, false, 9, true); fc2.fill = FL(C.ODD); fc2.alignment = AL('left', 'middle'); fc2.border = BD();
   ws2.getRow(fr2).height = 16; ws2.pageSetup.printTitlesRow = '1:3';
 
+  try { if (typeof p3AddSkuSheet === 'function') await p3AddSkuSheet(wb, ws2, {C, FL, FN, BD, AL}); } catch (e) { console.warn('Missing SKUs sheet skipped:', e); }
   const buf=await wb.xlsx.writeBuffer();
   return new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
 }
@@ -4525,6 +4542,7 @@ let isOwner = false;
 let isClusterManager = false;
 // Event Details + NSO Day Book: ONLY the owner and the people the owner switched on (Owner Dashboard → “NSO & Events”). Nobody else.
 let nsoAccess = false;
+let companyMgr = false;   // set by the owner (Owner Dashboard → Company manager): may add items and set prices in Billing
 function canUseNsoEvent() { return !!currentUser && (isOwner || nsoAccess === true); }
 // Outlet-access rules: owner = everything. Cluster manager = ONLY the outlets the owner ticked for him,
 // unless the owner has approved "all outlets" (allOutletsAccess). Nobody else sees outlet data.
@@ -4636,7 +4654,7 @@ fbAuth.onAuthStateChanged(async (user) => {
   if (!user) {
     currentUser = null; isOwner = false;
     // Wipe cluster-manager state so the next person to sign in on this page never inherits the tab or its data
-    isClusterManager = false; nsoAccess = false; p14MyOpt = false; myAllAccess = false; myAllReq = ''; lastScopeSig = null; lastDashSig = null; p14MyOutlets = []; p14Assigned = []; odOutlets = []; odDocs = []; odExpanded = null;
+    isClusterManager = false; nsoAccess = false; companyMgr = false; p14MyOpt = false; myAllAccess = false; myAllReq = ''; lastScopeSig = null; lastDashSig = null; p14MyOutlets = []; p14Assigned = []; odOutlets = []; odDocs = []; odExpanded = null;
     { const t = document.querySelector('.tab[data-tab="15"]'); if (t) t.remove();
       const w = document.getElementById('odOutletsWrap'); if (w) w.innerHTML = '';
       const b = document.getElementById('odBanner'); if (b) b.innerHTML = '';
@@ -4710,7 +4728,7 @@ fbAuth.onAuthStateChanged(async (user) => {
       const ao = d.assignedOutlets;
       myAllAccess = !!(isClusterManager && d.allOutletsAccess === true);
       myAllReq = d.allOutletsRequest || '';
-      nsoAccess = d.nsoAccess === true;   // set by the owner only
+      nsoAccess = d.nsoAccess === true; companyMgr = d.companyManager === true;   // set by the owner only
       // null = every outlet (only when the owner approved it). Otherwise ONLY the outlets the owner ticked; none ticked = none.
       // Cluster manager: all outlets (if approved) or only the ticked ones. Regular staff: ONLY their own outlet (picked at first sign-in).
       const staffCode = isClusterManager ? '' : odCode(d.myOutletCode || outletLeadCode(d.myOutletName));
@@ -5796,12 +5814,15 @@ function renderOwnerDashboard() {
     const nsoBtn = u.status === 'approved'
       ? `<button class="mini-btn nso-acc" style="border:1px solid ${u.nsoAccess ? '#3FB874;color:#3FB874' : '#8D97AB;color:#8D97AB'}" data-uid="${u.uid}" data-on="${u.nsoAccess ? '0' : '1'}" title="Lets this person open Event Details and NSO Day Book. Everyone else cannot see these two tabs.">${u.nsoAccess ? '✓ NSO &amp; Events: ON' : 'NSO &amp; Events: OFF'}</button>`
       : '';
+    const cmgBtn = u.status === 'approved'
+      ? `<button class="mini-btn cmg-acc" style="border:1px solid ${u.companyManager ? '#3FB874;color:#3FB874' : '#8D97AB;color:#8D97AB'}" data-uid="${u.uid}" data-on="${u.companyManager ? '0' : '1'}" title="Company manager: can add items and set prices in Billing">${u.companyManager ? '✓ Company manager' : 'Company manager: OFF'}</button>`
+      : '';
     const actionBtn = u.status === 'approved'
       ? `<button class="mini-btn mini-btn-no" data-act="blocked" data-uid="${u.uid}">Revoke</button>`
       : `<button class="mini-btn mini-btn-ok" data-act="approved" data-uid="${u.uid}">Restore</button>`;
     const outletCell = u.isClusterManager ? '<span style="color:var(--muted)">— (cluster manager)</span>' : (u.myOutletName ? escHtml(u.myOutletName) : '<span style="color:#D6923B">not chosen yet</span>');
     const resetBtn = (!u.isClusterManager && u.myOutletName) ? `<button class="mini-btn oc-reset" style="border:1px solid var(--border);color:var(--muted)" data-uid="${u.uid}" title="Clears this person's outlet — they must pick one again">Reset outlet</button>` : '';
-    html += `<tr><td style="text-align:left">${escHtml(u.name || '—')}</td><td style="text-align:left">${escHtml(emailLabel(u.email))}</td><td style="text-align:left">${outletCell}</td><td>${pill}</td><td style="text-align:center">${u.loginCount || 1}</td><td>${fmtTs(u.lastLogin)}</td><td>${actionBtn} ${cmBtn} ${nsoBtn} ${resetBtn} ${u.isClusterManager && u.status === 'approved' ? `<button class="mini-btn cm-outlets" style="border:1px solid #8B5CF6;color:#8B5CF6" data-uid="${u.uid}" data-codes="${(u.assignedOutlets || []).join(',')}">Outlets</button> <button class="mini-btn cm-all" style="border:1px solid ${u.allOutletsAccess ? '#E15C5C;color:#E15C5C' : '#3FB874;color:#3FB874'}" data-uid="${u.uid}" data-grant="${u.allOutletsAccess ? '0' : '1'}">${u.allOutletsAccess ? 'Revoke all-outlets' : 'Allow all outlets'}</button> <button class="mini-btn cm-myopt" style="border:1px solid ${u.myOutletsOption ? '#E8A94F;color:#E8A94F' : '#8D97AB;color:#8D97AB'}" data-uid="${u.uid}" data-on="${u.myOutletsOption ? '0' : '1'}" title="Adds “★ My assigned outlets” to the Type list in his Sales Report, so he can download every report for only his own outlets">${u.myOutletsOption ? '★ My-outlets option: ON' : '☆ My-outlets option: OFF'}</button>` : ''}</td></tr>`;
+    html += `<tr><td style="text-align:left">${escHtml(u.name || '—')}</td><td style="text-align:left">${escHtml(emailLabel(u.email))}</td><td style="text-align:left">${outletCell}</td><td>${pill}</td><td style="text-align:center">${u.loginCount || 1}</td><td>${fmtTs(u.lastLogin)}</td><td>${actionBtn} ${cmBtn} ${nsoBtn} ${cmgBtn} ${resetBtn} ${u.isClusterManager && u.status === 'approved' ? `<button class="mini-btn cm-outlets" style="border:1px solid #8B5CF6;color:#8B5CF6" data-uid="${u.uid}" data-codes="${(u.assignedOutlets || []).join(',')}">Outlets</button> <button class="mini-btn cm-all" style="border:1px solid ${u.allOutletsAccess ? '#E15C5C;color:#E15C5C' : '#3FB874;color:#3FB874'}" data-uid="${u.uid}" data-grant="${u.allOutletsAccess ? '0' : '1'}">${u.allOutletsAccess ? 'Revoke all-outlets' : 'Allow all outlets'}</button> <button class="mini-btn cm-myopt" style="border:1px solid ${u.myOutletsOption ? '#E8A94F;color:#E8A94F' : '#8D97AB;color:#8D97AB'}" data-uid="${u.uid}" data-on="${u.myOutletsOption ? '0' : '1'}" title="Adds “★ My assigned outlets” to the Type list in his Sales Report, so he can download every report for only his own outlets">${u.myOutletsOption ? '★ My-outlets option: ON' : '☆ My-outlets option: OFF'}</button>` : ''}</td></tr>`;
   });
   if (!others.length) html += `<tr><td colspan="7" style="text-align:center;color:var(--muted)">No approved or blocked users yet</td></tr>`;
   html += `</tbody></table></div></div>`;
@@ -5851,6 +5872,10 @@ function renderOwnerDashboard() {
     if (on && !confirm('Give this person access to Event Details and NSO Day Book?')) return;
     b.disabled = true;
     try { await db.collection('users').doc(b.dataset.uid).update({ nsoAccess: on, statusUpdatedAt: firebase.firestore.FieldValue.serverTimestamp(), statusUpdatedBy: currentUser.email }); }
+    catch (e) { b.disabled = false; alert('Could not change it: ' + (e.message || e)); } }));
+  wrap.querySelectorAll('.cmg-acc').forEach(b => b.addEventListener('click', async () => {
+    const on = b.dataset.on === '1'; b.disabled = true;
+    try { await db.collection('users').doc(b.dataset.uid).update({ companyManager: on, statusUpdatedAt: firebase.firestore.FieldValue.serverTimestamp(), statusUpdatedBy: currentUser.email }); }
     catch (e) { b.disabled = false; alert('Could not change it: ' + (e.message || e)); } }));
   wrap.querySelectorAll('.oc-reset').forEach(b => b.addEventListener('click', () => { if (confirm("Clear this person's outlet? They will have to pick an outlet again.")) resetUserOutlet(b.dataset.uid); }));
   wrap.querySelectorAll('.cm-outlets').forEach(b => b.addEventListener('click', async () => {
@@ -12238,19 +12263,26 @@ body{background:radial-gradient(900px 520px at 88% -8%,rgba(110,142,243,.16),tra
 const $=i=>document.getElementById(i),E=s=>escHtml(s==null?'':String(s)),num=v=>Number(v)||0,R=v=>'₹'+num(v).toFixed(2);
 const co=()=>{const m=String(currentUser&&currentUser.email||'').toLowerCase().match(/@([a-z0-9-]+)\.bolas-staff\.example\.com$/);return m?m[1]:'main';};
 const cd=()=>db.collection('companies').doc(co()),col=n=>cd().collection(n),FV=firebase.firestore.FieldValue;
-let items=[],locs=['Main Store'],biz={},invs=[],trs=[],sub='bill',loc='Main Store',cart=[],cust={n:'',p:'',d:0,s:''},msg='';
+let cus=[],psz='a4',items=[],locs=['Main Store'],biz={},invs=[],trs=[],sub='bill',loc='Main Store',cart=[],cust={n:'',p:'',d:0,s:'',m:'Cash',a:''},msg='';
 const cq=(it,l)=>num((it.stock||{})[l]),clean=s=>String(s||'').replace(/[.~*\/\[\]]/g,'').trim().slice(0,30);
 const say=(m,bad)=>{msg=m?'<p style="color:'+(bad?'#E15C5C':'#3FB874')+';font-size:13px;margin:8px 0">'+E(m)+'</p>':'';if($('blMsg'))$('blMsg').innerHTML=msg;};
 const locSel=(id,v)=>'<select class="bl-in" id="'+id+'">'+locs.map(l=>'<option '+(l===v?'selected':'')+'>'+E(l)+'</option>').join('')+'</select>';
-const T=[['bill','🧾 New bill'],['stock','📦 Inventory'],['transfer','🔁 Transfer'],['inv','📄 Invoices']];
-const keep=()=>{if($('blCust'))cust.n=$('blCust').value;if($('blPh'))cust.p=$('blPh').value;if($('blDisc'))cust.d=num($('blDisc').value);if($('blLoc')&&$('blLoc').value!==loc){loc=$('blLoc').value;cart=[];}};
+const T=[['bill','🧾 New bill'],['stock','📦 Inventory'],['transfer','🔁 Transfer'],['inv','📄 Invoices'],['cust','👥 Customers']];
+const keep=()=>{if($('blCust'))cust.n=$('blCust').value;if($('blPh'))cust.p=$('blPh').value;if($('blDisc'))cust.d=num($('blDisc').value);if($('blMode'))cust.m=$('blMode').value;if($('blPaid'))cust.a=$('blPaid').value;if($('blLoc')&&$('blLoc').value!==loc){loc=$('blLoc').value;cart=[];}};
+const ckey=(p,n)=>(String(p||'').replace(/\D/g,'')||String(n||'').toLowerCase().replace(/[^a-z0-9]/g,'')).slice(0,40);
+const wph=p=>{p=String(p||'').replace(/\D/g,'');return p.length===10?'91'+p:p;};
+const wa=(p,t)=>window.open('https://wa.me/'+wph(p)+'?text='+encodeURIComponent(t),'_blank');
+const PS=()=>psz==='a4'?'body{font-family:Arial,sans-serif;max-width:720px;margin:24px auto;color:#111}':'body{font-family:Arial,sans-serif;width:'+(psz==='58'?'200px':'290px')+';margin:6px auto;color:#111;font-size:'+(psz==='58'?'10':'11')+'px}h1{font-size:15px}h2{font-size:12px}';
+const szSel=()=>'Print size <select class="bl-in" onchange="BL.psz(this.value)"><option value="a4" '+(psz==='a4'?'selected':'')+'>A4 / full page</option><option value="80" '+(psz==='80'?'selected':'')+'>Receipt 80 mm</option><option value="58" '+(psz==='58'?'selected':'')+'>Receipt 58 mm</option></select>';
+const pay=()=>{const t=calc().tot,paid=String(cust.m).indexOf('Credit')===0?0:(cust.a===''?t:Math.min(num(cust.a),t));return{paid:paid,due:Math.round((t-paid)*100)/100};};
+window.alert=m=>{const d=document.createElement('div');d.textContent=String(m);d.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:90vw;background:#1f2430;color:#fff;border:1px solid #FFE600;padding:12px 16px;border-radius:10px;z-index:99999;font-size:14px;box-shadow:0 6px 24px #0008';document.body.appendChild(d);setTimeout(()=>d.remove(),4500);};
 const calc=()=>{let s=0,t=0;cart.forEach(l=>{const a=num(l.qty)*num(l.rate);s+=a;t+=a*num(l.gst)/100;});return{s,t,tot:Math.max(0,s+t-num(cust.d))};};
 async function load(){
  if(!currentUser)return;
  try{
-  const r=await Promise.all([col('items').orderBy('name').get(),cd().get(),col('invoices').orderBy('no','desc').limit(50).get(),col('transfers').orderBy('at','desc').limit(20).get()]);
+  const r=await Promise.all([col('items').orderBy('name').get(),cd().get(),col('invoices').orderBy('no','desc').limit(50).get(),col('transfers').orderBy('at','desc').limit(20).get(),col('customers').orderBy('name').get()]);
   items=r[0].docs.map(x=>Object.assign({id:x.id},x.data()));biz=r[1].exists?r[1].data():{};locs=biz.locations&&biz.locations.length?biz.locations:['Main Store'];
-  invs=r[2].docs.map(x=>Object.assign({id:x.id},x.data()));trs=r[3].docs.map(x=>x.data());if(locs.indexOf(loc)<0)loc=locs[0];
+  invs=r[2].docs.map(x=>Object.assign({id:x.id},x.data()));trs=r[3].docs.map(x=>x.data());cus=r[4].docs.map(x=>Object.assign({id:x.id},x.data()));if(locs.indexOf(loc)<0)loc=locs[0];
  }catch(e){say(e.code==='permission-denied'?'Firebase rules do not allow Billing yet — add the rules for companies/{company}.':'Could not load: '+(e.message||e),1);}
  render();
 }
@@ -12263,18 +12295,20 @@ function vBill(){
  +'<div class="bl-r"><input class="bl-in" id="blCust" style="flex:1;min-width:110px" placeholder="Customer name (optional)" value="'+E(cust.n)+'"><input class="bl-in" id="blPh" style="flex:1;min-width:110px" placeholder="Phone (optional)" value="'+E(cust.p)+'"></div>'
  +'<div class="bl-r">Discount ₹ <input class="bl-in" id="blDisc" type="number" min="0" style="width:90px" value="'+(cust.d||'')+'" onchange="BL.set()"></div>'
  +'<p style="text-align:right;font-size:13px;margin:6px 0">Subtotal '+R(c.s)+' · GST '+R(c.t)+'</p><p style="text-align:right;font-size:22px;font-weight:800;margin:0 0 10px">Total '+R(c.tot)+'</p>'
+ +(()=>{const q=pay();return '<div class="bl-r">Payment <select class="bl-in" id="blMode" onchange="BL.set()">'+['Cash','UPI','Card','Credit (pay later)'].map(m=>'<option '+(cust.m===m?'selected':'')+'>'+m+'</option>').join('')+'</select> Received ₹ <input class="bl-in" id="blPaid" type="number" min="0" style="width:100px" placeholder="'+c.tot.toFixed(2)+'" value="'+E(cust.a)+'" onchange="BL.set()"></div>'+(q.due>0?'<p style="text-align:right;color:#E3A21A;margin:2px 0 8px">Due ₹'+q.due.toFixed(2)+' — enter the customer name</p>':'')+'<div class="bl-r">'+szSel()+'</div>';})()
  +'<button class="bl-b pri" style="width:100%;padding:13px;font-size:15px" onclick="BL.save()">✔ Save bill &amp; print invoice</button></div></div>';
 }
 function vStock(){
  const F=(l,h)=>'<label class="fl">'+l+h+'</label>';
- return '<div class="bl-r"><b>Locations:</b> '+locs.map(E).join(' · ')+' <button class="bl-b" onclick="BL.addLoc()">+ Add location</button><button class="bl-b" onclick="BL.biz()">Business details (on invoice)</button></div>'
+ const low=items.filter(i=>num(i.min)>0&&Object.keys(i.stock||{}).reduce((a,k)=>a+num(i.stock[k]),0)<=num(i.min));
+ return (low.length?'<div class="pos-r" style="border-color:#E15C5C;margin-bottom:8px"><b style="color:#E15C5C">⚠ Low stock ('+low.length+')</b><br>'+low.map(i=>E(i.name)+' — '+Object.keys(i.stock||{}).reduce((a,k)=>a+num(i.stock[k]),0)+' left (alert at '+i.min+')').join('<br>')+'</div>':'')+'<div class="bl-r"><b>Locations:</b> '+locs.map(E).join(' · ')+' <button class="bl-b" onclick="BL.addLoc()">+ Add location</button><button class="bl-b" onclick="BL.biz()">Business details (on invoice)</button></div>'
  +(!canPrice()?'<p style="color:var(--muted);font-size:13px">Only the owner and the company manager can add items and set prices. You can still add stock, sell and transfer.</p>':'<div class="pos-r" style="margin:10px 0"><b>Add a new item</b><div class="bl-r" style="align-items:flex-end">'
  +F('Item name','<input class="bl-in" id="siN" placeholder="e.g. Rice 1kg">')+F('Price (₹)','<input class="bl-in" id="siP" type="number" style="width:100px">')+F('GST % (0 if none)','<input class="bl-in" id="siG" type="number" style="width:100px">')
- +F('Barcode (optional)','<input class="bl-in" id="siB" placeholder="scan or type" style="width:140px">')+F('Location',locSel('siL',loc))+F('Quantity in stock','<input class="bl-in" id="siQ" type="number" style="width:110px">')+'<button class="bl-b pri" onclick="BL.addItem()">Add item</button></div></div>')
+ +F('Barcode (optional)','<input class="bl-in" id="siB" placeholder="scan or type" style="width:140px">')+F('Alert when stock ≤ (optional)','<input class="bl-in" id="siM" type="number" style="width:110px">')+F('Location',locSel('siL',loc))+F('Quantity in stock','<input class="bl-in" id="siQ" type="number" style="width:110px">')+'<button class="bl-b pri" onclick="BL.addItem()">Add item</button></div></div>')
  +'<div class="wrap"><table><tr><th>Item</th><th>Barcode</th><th>Price</th><th>GST%</th>'+locs.map(l=>'<th>'+E(l)+'</th>').join('')+'<th>Total</th><th></th></tr>'
- +(items.map(it=>'<tr><td>'+E(it.name)+'</td><td>'+(it.barcode?E(it.barcode):'—')+' <button class="mini-btn" onclick="BL.code(\''+it.id+'\')">Edit</button></td><td>'+R(it.price)+'</td><td>'+num(it.gst)+'</td>'+locs.map(l=>'<td>'+cq(it,l)+'</td>').join('')+'<td><b>'+Object.keys(it.stock||{}).reduce((a,k)=>a+num(it.stock[k]),0)+'</b></td><td><button class="mini-btn" onclick="BL.add(\''+it.id+'\')">+ Add stock</button>'+(canPrice()?' <button class="mini-btn" onclick="BL.price(\''+it.id+'\')">Edit price</button>':'')+'</td></tr>').join('')||'<tr><td colspan="10">No items yet — add your first item above.</td></tr>')+'</table></div>';
+ +(items.map(it=>'<tr><td>'+E(it.name)+'</td><td>'+(it.barcode?E(it.barcode):'—')+' <button class="mini-btn" onclick="BL.code(\''+it.id+'\')">Edit</button></td><td>'+R(it.price)+'</td><td>'+num(it.gst)+'</td>'+locs.map(l=>'<td>'+cq(it,l)+'</td>').join('')+'<td><b>'+Object.keys(it.stock||{}).reduce((a,k)=>a+num(it.stock[k]),0)+'</b></td><td><button class="mini-btn" onclick="BL.add(\''+it.id+'\')">+ Add stock</button>'+(canPrice()?' <button class="mini-btn" onclick="BL.price(\''+it.id+'\')">Edit price</button> <button class="mini-btn" onclick="BL.minq(\''+it.id+'\')">Alert level</button>':'')+'</td></tr>').join('')||'<tr><td colspan="10">No items yet — add your first item above.</td></tr>')+'</table></div>';
 }
-const canPrice=()=>!!(isOwner||isClusterManager);
+const canPrice=()=>!!(isOwner||isClusterManager||companyMgr);
 let tf='',tt='',tp=null;
 const lj=src=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>no(new Error('Could not load the bill reader — check the internet.'));document.head.appendChild(e);});
 const nz=s=>String(s||'').toLowerCase().replace(/([a-z])(\d)/g,'$1 $2').replace(/(\d)([a-z])/g,'$1 $2').replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim(),tk=s=>nz(s).split(' ').filter(w=>w.length>=2&&!/^\d+$/.test(w));
@@ -12317,14 +12351,17 @@ function vTr(){
  +'<details style="margin:8px 0"><summary style="cursor:pointer;font-weight:600">Transfer one item by hand</summary><div class="bl-r" style="align-items:flex-end">'+F('Item','<select class="bl-in" id="trI">'+items.map(i=>'<option value="'+i.id+'">'+E(i.name)+'</option>').join('')+'</select>')+F('Quantity','<input class="bl-in" id="trQ" type="number" min="1" style="width:90px">')+'<button class="bl-b pri" onclick="BL.transfer()">Transfer stock</button></div></details>'
  +'<div class="wrap"><table><tr><th>When</th><th>Item</th><th>From</th><th>To</th><th>Qty</th><th>By</th></tr>'+(trs.map(t=>'<tr><td>'+new Date(t.at).toLocaleString()+'</td><td>'+E(t.item)+'</td><td>'+E(t.from)+'</td><td>'+E(t.to)+'</td><td>'+t.qty+'</td><td>'+E(t.by)+'</td></tr>').join('')||'<tr><td colspan="6">No transfers yet.</td></tr>')+'</table></div>';
 }
+function vCust(){const tot=cus.reduce((a,c)=>a+Math.max(0,num(c.due)),0);
+ return '<p style="margin:4px 0">Total to collect: <b style="color:#E3A21A">'+R(tot)+'</b></p><div class="wrap"><table><tr><th>Customer</th><th>Phone</th><th>Due</th><th></th></tr>'
+ +(cus.map(c=>'<tr><td>'+E(c.name)+'</td><td>'+E(c.phone||'')+'</td><td>'+(num(c.due)>0?'<b style="color:#E3A21A">'+R(c.due)+'</b>':R(c.due))+'</td><td>'+(num(c.due)>0?'<button class="mini-btn" data-id="'+c.id+'" onclick="BL.recv(this.dataset.id)">Receive payment</button> <button class="mini-btn" data-id="'+c.id+'" onclick="BL.remind(this.dataset.id)">WhatsApp reminder</button>':'')+'</td></tr>').join('')||'<tr><td colspan="4">No customers yet — they are saved when you type a name on a bill.</td></tr>')+'</table></div>';}
 function vInv(){
- return '<div class="wrap"><table><tr><th>No.</th><th>Date</th><th>Customer</th><th>Location</th><th>Total</th><th>Status</th><th></th></tr>'
- +(invs.map(v=>'<tr><td>'+E(v.num)+'</td><td>'+new Date(v.at).toLocaleDateString()+'</td><td>'+E(v.cust||'—')+'</td><td>'+E(v.loc)+'</td><td>'+R(v.total)+'</td><td>'+(v.status==='cancelled'?'<span style="color:#E15C5C">Cancelled</span>':'Paid')+'</td><td><button class="mini-btn" onclick="BL.print(\''+v.id+'\')">Print</button> '+(v.status==='cancelled'?'':'<button class="mini-btn" onclick="BL.cancel(\''+v.id+'\')">Cancel</button>')+'</td></tr>').join('')||'<tr><td colspan="7">No invoices yet.</td></tr>')+'</table></div>';
+ return '<div class="bl-r">'+szSel()+'</div><div class="wrap"><table><tr><th>No.</th><th>Date</th><th>Customer</th><th>Location</th><th>Total</th><th>Status</th><th></th></tr>'
+ +(invs.map(v=>'<tr><td>'+E(v.num)+'</td><td>'+new Date(v.at).toLocaleDateString()+'</td><td>'+E(v.cust||'—')+'</td><td>'+E(v.loc)+'</td><td>'+R(v.total)+'</td><td>'+(v.status==='cancelled'?'<span style="color:#E15C5C">Cancelled</span>':(num(v.due)>0?'<span style="color:#E3A21A">Due '+R(v.due)+'</span>':'Paid'))+'</td><td><button class="mini-btn" onclick="BL.wa(\''+v.id+'\')">WhatsApp</button> <button class="mini-btn" onclick="BL.print(\''+v.id+'\')">Print</button> '+(v.status==='cancelled'?'':'<button class="mini-btn" onclick="BL.cancel(\''+v.id+'\')">Cancel</button>')+'</td></tr>').join('')||'<tr><td colspan="7">No invoices yet.</td></tr>')+'</table></div>';
 }
 function render(){
  if(!$('blBody'))return;$('blCo').textContent='Company: '+co().toUpperCase()+' · stock reduces automatically when a bill is saved';
  $('blTabs').innerHTML=T.map(t=>'<button class="'+(sub===t[0]?'on':'')+'" onclick="BL.go(\''+t[0]+'\')">'+t[1]+'</button>').join('');
- $('blBody').innerHTML='<div id="blMsg">'+msg+'</div>'+({bill:vBill,stock:vStock,transfer:vTr,inv:vInv}[sub])();
+ $('blBody').innerHTML='<div id="blMsg">'+msg+'</div>'+({bill:vBill,stock:vStock,transfer:vTr,inv:vInv,cust:vCust}[sub])();
 }
 const BL=window.BL={
  go(s){keep();sub=s;msg='';render();},
@@ -12358,33 +12395,105 @@ const BL=window.BL={
  set(){keep();render();},
  async addLoc(){const n=clean(prompt('New location / outlet name'));if(!n||locs.indexOf(n)>=0)return;try{await cd().set({locations:locs.concat(n)},{merge:true});await load();}catch(e){say(e.message,1);}},
  async biz(){const n=prompt('Business name (shown on invoice)',biz.bizName||'');if(n===null)return;const a=prompt('Address',biz.bizAddr||'');const g=prompt('GSTIN (optional)',biz.gstin||'');try{await cd().set({bizName:n,bizAddr:a||'',gstin:g||''},{merge:true});await load();}catch(e){say(e.message,1);}},
- async addItem(){if(!canPrice())return say('Only the owner or company manager can add items and set prices.',1);const n=$('siN').value.trim(),l=$('siL').value,q=num($('siQ').value);if(!n)return say('Enter the item name.',1);try{const bc=$('siB').value.trim();if(bc&&items.some(x=>x.barcode===bc))return say('Another item already uses that barcode.',1);await col('items').add({name:n,barcode:bc,price:num($('siP').value),gst:num($('siG').value),stock:q>0?{[l]:q}:{},at:Date.now()});msg='';await load();say('Item added.');}catch(e){say(e.message,1);}},
+ async addItem(){if(!canPrice())return say('Only the owner or company manager can add items and set prices.',1);const n=$('siN').value.trim(),l=$('siL').value,q=num($('siQ').value);if(!n)return say('Enter the item name.',1);try{const bc=$('siB').value.trim();if(bc&&items.some(x=>x.barcode===bc))return say('Another item already uses that barcode.',1);await col('items').add({name:n,barcode:bc,min:num($('siM').value),price:num($('siP').value),gst:num($('siG').value),stock:q>0?{[l]:q}:{},at:Date.now()});msg='';await load();say('Item added.');}catch(e){say(e.message,1);}},
  async add(id){const q=num(prompt('Quantity to add at '+loc+' (use a minus number to reduce)'));if(!q)return;try{await col('items').doc(id).set({stock:{[loc]:FV.increment(q)}},{merge:true});await load();}catch(e){say(e.message,1);}},
  async transfer(){keepT();const id=$('trI').value,f=tf,t=tt,q=num($('trQ').value);if(!id||q<=0)return say('Pick an item and a quantity.',1);if(f===t)return say('From and To must be different.',1);
   try{await db.runTransaction(async tx=>{const r=col('items').doc(id),s=await tx.get(r);if(!s.exists)throw new Error('Item not found.');const it=s.data();if(cq(it,f)<q)throw new Error('Only '+cq(it,f)+' in stock at '+f+'.');
    tx.set(r,{stock:{[f]:FV.increment(-q),[t]:FV.increment(q)}},{merge:true});tx.set(col('transfers').doc(),{item:it.name,itemId:id,from:f,to:t,qty:q,at:Date.now(),by:currentUser.email});});
    await load();say('Stock transferred.');}catch(e){say(e.message,1);}},
- async save(){keep();const lines=cart.filter(l=>l.id&&num(l.qty)>0);if(!lines.length)return say('Tap an item to add it to the bill first.',1);
+ async save(){keep();const lines=cart.filter(l=>l.id&&num(l.qty)>0);if(!lines.length)return say('Tap an item to add it to the bill first.',1);const pp=pay(),ck=ckey(cust.p,cust.n);if(pp.due>0&&!ck)return say('Enter the customer name (or phone) — this bill has an amount due.',1);
   const need={};lines.forEach(l=>need[l.id]=(need[l.id]||0)+num(l.qty));const c=calc(),cn=cd().collection('meta').doc('counter');
   try{const inv=await db.runTransaction(async tx=>{const cs=await tx.get(cn),ids=Object.keys(need),sn=await Promise.all(ids.map(i=>tx.get(col('items').doc(i))));
     sn.forEach((s,k)=>{if(!s.exists)throw new Error('An item was deleted.');if(cq(s.data(),loc)<need[ids[k]])throw new Error('Not enough '+s.data().name+' at '+loc+' (only '+cq(s.data(),loc)+').');});
-    const n=(cs.exists?num(cs.data().n):0)+1,v={no:n,num:'INV-'+String(n).padStart(4,'0'),at:Date.now(),loc:loc,cust:cust.n.trim(),phone:cust.p.trim(),lines:lines.map(l=>({id:l.id,name:l.name,qty:num(l.qty),rate:num(l.rate),gst:num(l.gst)})),sub:c.s,tax:c.t,disc:num(cust.d),total:c.tot,status:'paid',by:currentUser.email};
-    ids.forEach(i=>tx.set(col('items').doc(i),{stock:{[loc]:FV.increment(-need[i])}},{merge:true}));tx.set(cn,{n:n});tx.set(col('invoices').doc(),v);return v;});
-   cart=[];cust={n:'',p:'',d:0,s:''};await load();say('Saved '+inv.num+' — stock reduced.');BL.printObj(inv);}catch(e){say(e.message,1);}},
+    const n=(cs.exists?num(cs.data().n):0)+1,v={no:n,num:'INV-'+String(n).padStart(4,'0'),at:Date.now(),loc:loc,cust:cust.n.trim(),phone:cust.p.trim(),lines:lines.map(l=>({id:l.id,name:l.name,qty:num(l.qty),rate:num(l.rate),gst:num(l.gst)})),sub:c.s,tax:c.t,disc:num(cust.d),total:c.tot,mode:cust.m,paid:pp.paid,due:pp.due,ck:ck,status:'paid',by:currentUser.email};
+    ids.forEach(i=>tx.set(col('items').doc(i),{stock:{[loc]:FV.increment(-need[i])}},{merge:true}));tx.set(cn,{n:n});tx.set(col('invoices').doc(),v);if(ck)tx.set(col('customers').doc(ck),{name:cust.n.trim()||ck,phone:cust.p.trim(),due:FV.increment(pp.due),at:Date.now()},{merge:true});return v;});
+   cart=[];cust={n:'',p:'',d:0,s:'',m:'Cash',a:''};await load();say('Saved '+inv.num+' — stock reduced.');BL.printObj(inv);}catch(e){say(e.message,1);}},
  async cancel(id){if(!confirm('Cancel this invoice and put the stock back?'))return;
   try{await db.runTransaction(async tx=>{const r=col('invoices').doc(id),s=await tx.get(r);if(!s.exists||s.data().status==='cancelled')throw new Error('Already cancelled.');const v=s.data(),back={};v.lines.forEach(l=>back[l.id]=(back[l.id]||0)+l.qty);
-   const ids=Object.keys(back);await Promise.all(ids.map(i=>tx.get(col('items').doc(i))));ids.forEach(i=>tx.set(col('items').doc(i),{stock:{[v.loc]:FV.increment(back[i])}},{merge:true}));tx.update(r,{status:'cancelled'});});
+   const ids=Object.keys(back);await Promise.all(ids.map(i=>tx.get(col('items').doc(i))));ids.forEach(i=>tx.set(col('items').doc(i),{stock:{[v.loc]:FV.increment(back[i])}},{merge:true}));if(v.ck&&num(v.due)>0)tx.set(col('customers').doc(v.ck),{due:FV.increment(-num(v.due))},{merge:true});tx.update(r,{status:'cancelled'});});
    await load();say('Invoice cancelled — stock restored.');}catch(e){say(e.message,1);}},
  print(id){const v=invs.find(x=>x.id===id);if(v)BL.printObj(v);},
+ psz(v){keep();psz=v;render();},
+ wa(id){const v=invs.find(x=>x.id===id);if(!v)return;wa(v.phone,(biz.bizName||co().toUpperCase())+'\nInvoice '+v.num+' · '+new Date(v.at).toLocaleDateString()+'\nTotal '+R(v.total)+(v.mode?'\nPaid '+R(v.paid)+(num(v.due)>0?'\nDue '+R(v.due):''):'')+'\nThank you!');},
+ async recv(id){const c=cus.find(x=>x.id===id);if(!c)return;const a=num(prompt('Amount received from '+c.name+' (due '+R(c.due)+')'));if(a<=0)return;try{await col('customers').doc(id).set({due:FV.increment(-a),lastPay:{amt:a,at:Date.now(),by:currentUser.email}},{merge:true});await load();say('Payment of '+R(a)+' recorded.');}catch(e){say(e.message,1);}},
+ remind(id){const c=cus.find(x=>x.id===id);if(c)wa(c.phone,'Hello '+c.name+', a gentle reminder: '+R(c.due)+' is pending at '+(biz.bizName||co().toUpperCase())+'. Thank you!');},
+ async minq(id){if(!canPrice())return;const it=items.find(x=>x.id===id);if(!it)return;const c=prompt('Alert me when the total stock of '+it.name+' falls to this number or below (0 = no alert)',it.min||0);if(c===null)return;try{await col('items').doc(id).set({min:num(c)},{merge:true});await load();}catch(e){say(e.message,1);}},
  printObj(v){const w=window.open('','_blank');if(!w)return say('Allow pop-ups to print the invoice.',1);
-  w.document.write('<html><head><title>'+E(v.num)+'</title><style>body{font-family:Arial,sans-serif;max-width:720px;margin:24px auto;color:#111}table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid #ccc;padding:6px;text-align:left}.r{text-align:right}h1{margin:0}</style></head><body>'
+  w.document.write('<html><head><title>'+E(v.num)+'</title><style>'+PS()+'table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid #ccc;padding:6px;text-align:left}.r{text-align:right}h1{margin:0}</style></head><body>'
   +'<h1>'+E(biz.bizName||co().toUpperCase())+'</h1><div>'+E(biz.bizAddr||'')+'</div>'+(biz.gstin?'<div>GSTIN: '+E(biz.gstin)+'</div>':'')+'<hr><h2>TAX INVOICE '+E(v.num)+(v.status==='cancelled'?' (CANCELLED)':'')+'</h2><div>Date: '+new Date(v.at).toLocaleDateString()+' · Location: '+E(v.loc)+'</div><div>Customer: '+E(v.cust||'—')+' '+E(v.phone||'')+'</div><br>'
   +'<table><tr><th>#</th><th>Item</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">GST%</th><th class="r">Amount</th></tr>'+v.lines.map((l,i)=>'<tr><td>'+(i+1)+'</td><td>'+E(l.name)+'</td><td class="r">'+l.qty+'</td><td class="r">'+R(l.rate)+'</td><td class="r">'+l.gst+'</td><td class="r">'+R(l.qty*l.rate)+'</td></tr>').join('')+'</table>'
-  +'<p class="r">Subtotal '+R(v.sub)+'<br>GST '+R(v.tax)+'<br>Discount '+R(v.disc)+'<br><b style="font-size:18px">Total '+R(v.total)+'</b></p><p>Thank you for your business.</p><script>setTimeout(function(){print()},300)<\/script></body></html>');w.document.close();}
+  +'<p class="r">Subtotal '+R(v.sub)+'<br>CGST '+R(v.tax/2)+'<br>SGST '+R(v.tax/2)+'<br>Discount '+R(v.disc)+'<br><b style="font-size:18px">Total '+R(v.total)+'</b><br>'+(v.mode?E(v.mode)+': paid '+R(v.paid)+(num(v.due)>0?' · <b>DUE '+R(v.due)+'</b>':''):'')+'</p><p>Thank you for your business.</p><script>setTimeout(function(){print()},300)<\/script></body></html>');w.document.close();}
 };
 const only=()=>!!(currentUser&&emailToCompany(currentUser.email));
 const prev=switchTab;switchTab=function(n){if(only())n=20;prev(n);if(n===20)load();};
 const pa=applyAccessTabs;applyAccessTabs=function(){pa.apply(this,arguments);if(!only())return;document.querySelectorAll('.tab').forEach(t=>{t.style.display=t.dataset.tab==='20'?'':'none';});const p=$('panel20');if(p&&!p.classList.contains('active'))switchTab(20);};
+})();
+</script>
+<script>
+// ══ SKU LIST — owner keeps the master SKU list (Excel upload / add / Discounted / Temporarily unavailable). The Stock Audit workbook gets a "Missing SKUs" sheet from it. ══
+(function(){
+const $=i=>document.getElementById(i),E=s=>escHtml(s==null?'':String(s));
+const k=s=>String(s==null?'':s).toLowerCase().replace(/[^a-z0-9]+/g,'');
+const tk=s=>String(s==null?'':s).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim().split(' ').filter(Boolean).sort().join('|');
+let cache=null,q='',busy=false;
+const col=()=>db.collection('sku_master');
+window.skuLoad=async function(force){if(cache&&!force)return cache;const s=await col().get();cache=s.docs.map(d=>Object.assign({id:d.id},d.data()));cache.sort((a,b)=>String(a.sku).localeCompare(String(b.sku)));return cache;};
+const say=(m,bad)=>{const e=$('skuMsg');if(e){e.textContent=m||'';e.style.color=bad?'#E15C5C':'#3FB874';}};
+function draw(){
+ if(!$('skuTbl'))return;const L=cache||[],f=q.toLowerCase(),sh=L.filter(m=>!f||String(m.sku).toLowerCase().indexOf(f)>=0||String(m.name||'').toLowerCase().indexOf(f)>=0);
+ $('skuCount').textContent=L.length+' SKUs · '+L.filter(m=>m.discounted).length+' discounted · '+L.filter(m=>m.unavailable).length+' temporarily unavailable';
+ $('skuTbl').innerHTML='<div style="overflow-x:auto;max-height:340px;overflow-y:auto"><table style="width:100%;border-collapse:collapse;font-size:12.5px"><tr><th style="text-align:left;padding:6px">SKU</th><th style="text-align:left;padding:6px">Name</th><th>Discounted</th><th>Disc %</th><th>Temporarily unavailable</th><th></th></tr>'
+ +sh.slice(0,150).map(m=>'<tr style="border-top:1px solid var(--border)"><td style="padding:6px">'+E(m.sku)+'</td><td style="padding:6px">'+E(m.name||'')+'</td><td style="text-align:center"><input type="checkbox" '+(m.discounted?'checked':'')+' onchange="SKU.flag(\''+m.id+'\',\'discounted\',this.checked)"></td><td style="text-align:center"><input type="number" min="0" max="100" style="width:60px" value="'+(m.disc||'')+'" '+(m.discounted?'':'disabled')+' onchange="SKU.disc(\''+m.id+'\',this.value)"></td><td style="text-align:center"><input type="checkbox" '+(m.unavailable?'checked':'')+' onchange="SKU.flag(\''+m.id+'\',\'unavailable\',this.checked)"></td><td><button class="mini-btn" onclick="SKU.del(\''+m.id+'\')">Delete</button></td></tr>').join('')
+ +(sh.length>150?'<tr><td colspan="6" style="padding:6px;color:var(--muted)">Showing 150 of '+sh.length+' — type in the search box to narrow.</td></tr>':'')+(sh.length?'':'<tr><td colspan="6" style="padding:10px;color:var(--muted)">No SKUs yet — upload your Excel above.</td></tr>')+'</table></div>';
+}
+async function show(){const c=$('skuCard');if(!c)return;c.style.display=(typeof isOwner!=='undefined'&&isOwner)?'':'none';if(c.style.display==='none')return;try{await skuLoad(true);draw();}catch(e){say('Could not load the SKU list: '+(e.message||e),1);}}
+const SKU=window.SKU={
+ search(v){q=v;draw();},
+ async flag(id,f,v){try{await col().doc(id).set({[f]:!!v},{merge:true});const m=cache.find(x=>x.id===id);if(m)m[f]=!!v;draw();}catch(e){say(e.message,1);}},
+ async disc(id,v){try{await col().doc(id).set({disc:Number(v)||0},{merge:true});const m=cache.find(x=>x.id===id);if(m)m.disc=Number(v)||0;}catch(e){say(e.message,1);}},
+ async del(id){if(!confirm('Delete this SKU from the list?'))return;try{await col().doc(id).delete();cache=cache.filter(x=>x.id!==id);draw();}catch(e){say(e.message,1);}},
+ async add(){const s=$('skuNewSku').value.trim(),n=$('skuNewName').value.trim();if(!s&&!n)return say('Type the SKU first.',1);const key=k(s||n).slice(0,150);if(!key)return say('That SKU has no letters or numbers.',1);
+  try{await col().doc(key).set({sku:s||n,name:s?n:'',key:key,upd:Date.now()},{merge:true});$('skuNewSku').value='';$('skuNewName').value='';await skuLoad(true);draw();say('SKU added.');}catch(e){say(e.message,1);}},
+ async file(inp){const f=inp.files&&inp.files[0];inp.value='';if(!f||busy)return;busy=true;say('Reading Excel…');
+  try{const wb=XLSX.read(await f.arrayBuffer(),{type:'array'}),raw=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});
+   let h=-1,cs=0,cn=-1;for(let i=0;i<Math.min(raw.length,10);i++){const r=raw[i].map(c=>String(c).toLowerCase().trim()),a=r.findIndex(c=>/sku|item code|code|package|product|item|name/.test(c));if(a>=0&&r.some(c=>c)&&isNaN(Number(r[a]))){h=i;cs=a;cn=r.findIndex((c,j)=>j!==a&&/name|description|product|package|item/.test(c));break;}}
+   if(h<0&&raw[0]&&raw[0].length>1)cn=1;const m=new Map();
+   for(let i=h+1;i<raw.length;i++){const r=raw[i],s=String(r[cs]==null?'':r[cs]).trim(),n=cn>=0?String(r[cn]==null?'':r[cn]).trim():'';const key=k(s||n).slice(0,150);if(!key)continue;m.set(key,{sku:s||n,name:s?n:'',key:key,upd:Date.now()});}
+   if(!m.size)throw new Error('No SKUs found in the first sheet.');const arr=[...m.entries()];
+   for(let i=0;i<arr.length;i+=400){const b=db.batch();arr.slice(i,i+400).forEach(([id,v])=>b.set(col().doc(id),v,{merge:true}));await b.commit();say('Saving… '+Math.min(i+400,arr.length)+' / '+arr.length);}
+   await skuLoad(true);draw();say(arr.length+' SKUs saved. Existing Discounted / Unavailable settings were kept.');
+  }catch(e){say('Upload failed: '+(e.message||e),1);}busy=false;}
+};
+// Adds the "Missing SKUs" sheet to the Stock Audit workbook. With a Rate PDF loaded it is Sheet 3 (after Short & Excess Pricing); without one it is Sheet 2.
+window.p3AddSkuSheet=async function(wb,ws2,H){
+ const note=$('skuAuditNote');let list=[];
+ try{list=await skuLoad();}catch(e){if(note)note.textContent='SKU list could not be loaded — Missing SKUs sheet skipped.';return;}
+ if(!list.length){if(note)note.textContent='';return;}
+ const {C,FL,FN,BD,AL}=H,rows=(typeof p3AuditRows!=='undefined'&&p3AuditRows&&p3AuditRows.length)?p3AuditRows:[];
+ const have=new Set(),codes=new Set();rows.forEach(r=>{have.add(k(r.pkgName));have.add(tk(r.pkgName));if(r.shortCode&&r.shortCode!=='—')codes.add(k(r.shortCode));});have.delete('');
+ const present=m=>[k(m.sku),tk(m.sku),k(m.name),tk(m.name)].some(x=>x&&have.has(x))||codes.has(k(m.sku));
+ const mk=new Set(),ms=new Set();list.forEach(m=>{[k(m.sku),tk(m.sku),k(m.name),tk(m.name)].forEach(x=>x&&mk.add(x));ms.add(k(m.sku));});
+ const seen=new Set(),extra=[];rows.forEach(r=>{const key=k(r.pkgName);if(!key||seen.has(key))return;seen.add(key);if(!(mk.has(key)||mk.has(tk(r.pkgName))||(r.shortCode&&ms.has(k(r.shortCode)))))extra.push(r);});
+ const active=list.filter(m=>!m.unavailable),missing=active.filter(m=>!present(m)),unav=list.filter(m=>m.unavailable);
+ const ws=wb.addWorksheet('Missing SKUs',{pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0}});
+ if(!(window.p3RateMap&&window.p3RateMap.size>0))ws.orderNo=ws2.orderNo-0.5;
+ ws.columns=[{width:7},{width:28},{width:46},{width:24},{width:16}];let r=1;
+ const put=(vals,fg,bg,bold)=>{vals.forEach((v,i)=>{const c=ws.getCell(r,i+1);c.value=v;c.font=FN(fg,bold,10);c.fill=FL(bg);c.alignment=AL(i===1||i===2?'left':'center','middle',true);c.border=BD();});r++;};
+ const title=(t,bg)=>{ws.mergeCells(r,1,r,5);const c=ws.getCell(r,1);c.value=t;c.font=FN(C.WHITE,true,12);c.fill=FL(bg);c.alignment=AL('left','middle');ws.getRow(r).height=22;r++;};
+ const hdr=a=>put(a,C.WHITE,C.HDR,true);
+ title('MISSING SKUs — on your SKU list but NOT in this stock report ('+missing.length+')',C.SSHORT);hdr(['S.No','SKU','Product name','Status','Discount %']);
+ if(!missing.length)put(['','All SKUs on your list were found ✓','','',''],C.EFG,C.EBG,true);
+ missing.forEach((m,i)=>put([i+1,m.sku,m.name||'',m.discounted?'DISCOUNTED':'Normal',m.discounted&&m.disc?m.disc+'%':''],C.DARK,m.discounted?'FFF3CD':(i%2?C.EVEN:C.ODD)));
+ r+=2;title('TEMPORARILY UNAVAILABLE — not counted as missing ('+unav.length+')',C.STOT);hdr(['S.No','SKU','Product name','Status','Discount %']);
+ if(!unav.length)put(['','None','','',''],C.DARK,C.ODD);
+ unav.forEach((m,i)=>put([i+1,m.sku,m.name||'',present(m)?'In stock report anyway':'Not in stock report',m.discounted&&m.disc?m.disc+'%':''],C.DARK,i%2?C.EVEN:C.ODD));
+ r+=2;title('IN THE STOCK REPORT but NOT on your SKU list ('+extra.length+') — add new ones in SKU List settings',C.EFG);hdr(['S.No','Item code','Package name','Status','Closing stock']);
+ if(!extra.length)put(['','Every product in the stock report is on your SKU list ✓','','',''],C.EFG,C.EBG,true);
+ extra.forEach((x,i)=>put([i+1,x.shortCode||'',x.pkgName,'Not on SKU list',x.closing],C.DARK,i%2?C.EVEN:C.ODD));
+ if(note)note.textContent='SKU check: '+missing.length+' of '+active.length+' SKUs on your list were not found in this stock report'+(unav.length?' ('+unav.length+' temporarily unavailable skipped)':'')+'. See the Missing SKUs sheet in the downloaded Excel.';
+};
+const pa=applyAccessTabs;applyAccessTabs=function(){pa.apply(this,arguments);show();};
+const ps=switchTab;switchTab=function(n){ps(n);if(n===3)show();};
 })();
 </script>
 </body>
