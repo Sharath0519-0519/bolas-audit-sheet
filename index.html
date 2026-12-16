@@ -3,6 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0B0D12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bolas">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>Bolas Stock Suite — 3-in-1 Tool</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -709,6 +717,9 @@ textarea.ml-in{min-height:170px;resize:vertical;font-family:'DM Mono',monospace;
     <button class="tab" data-tab="20" onclick="switchTab(20)" style="display:none">
       <span class="tab-dot"></span><span class="tab-icon"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></span><span class="tab-label">Billing</span>
     </button>
+    <button class="tab" data-tab="21" onclick="switchTab(21)" style="display:none">
+      <span class="tab-dot"></span><span class="tab-icon"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><span class="tab-label">Sales</span>
+    </button>
     <button class="tab" data-tab="13" onclick="switchTab(13)">
       <span class="tab-dot"></span><span class="tab-icon"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></span><span class="tab-label">Ready Files</span>
     </button>
@@ -882,15 +893,20 @@ textarea.ml-in{min-height:170px;resize:vertical;font-family:'DM Mono',monospace;
   <p id="skuAuditNote" style="font-size:12.5px;color:var(--muted);margin:0 0 10px"></p>
   <div id="skuCard" style="display:none;border:1px solid var(--border);border-radius:12px;padding:12px;margin:0 0 14px;background:var(--surface2)">
     <details>
-      <summary style="cursor:pointer;font-weight:700">📋 SKU List (owner only) — <span id="skuCount" style="font-weight:400;color:var(--muted)">loading…</span></summary>
-      <p style="font-size:12px;color:var(--muted);margin:8px 0">Upload your SKU Excel (a column named SKU / Item / Product, optionally a Name column). Tick <b>Discounted</b> or <b>Temporarily unavailable</b> per SKU. Every audit then gets a <b>Missing SKUs</b> sheet: Sheet 3 when a Rate PDF is loaded, otherwise Sheet 2. Temporarily unavailable SKUs are not counted as missing.</p>
+      <summary style="cursor:pointer;font-weight:700">📋 SKU List — <span id="skuCount" style="font-weight:400;color:var(--muted)">loading…</span></summary>
+      <p style="font-size:12px;color:var(--muted);margin:8px 0">Everyone can view and <b>download</b> the SKU list. Only the owner can upload, add, edit or delete SKUs. Every audit gets a <b>Missing SKUs</b> sheet from this list: Sheet 3 when a Rate PDF is loaded, otherwise Sheet 2. Temporarily unavailable SKUs are not counted as missing.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0">
-        <input type="file" id="skuFile" accept=".xlsx,.xls,.csv" style="display:none" onchange="SKU.file(this)">
-        <button class="btn-dl" onclick="document.getElementById('skuFile').click()">⬆ Upload SKU Excel</button>
-        <input id="skuNewSku" class="pc-input" placeholder="New SKU" style="width:150px"><input id="skuNewName" class="pc-input" placeholder="Name (optional)" style="width:170px">
-        <button class="btn-dl" onclick="SKU.add()">+ Add SKU</button>
         <button class="btn-dl" onclick="SKU.download()">⬇ Download SKU list</button>
         <input class="pc-input" placeholder="🔍 Search SKU" style="width:150px" oninput="SKU.search(this.value)">
+      </div>
+      <div id="skuEdit" style="display:none;margin:6px 0;padding:8px;border:1px dashed var(--border);border-radius:10px">
+        <div style="font-size:12px;color:var(--muted);margin-bottom:6px">Owner only — upload your SKU Excel (a column named SKU / Item / Product, optionally a Name column), or add one SKU. Tick <b>Discounted</b> or <b>Temporarily unavailable</b> in the list below.</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <input type="file" id="skuFile" accept=".xlsx,.xls,.csv" style="display:none" onchange="SKU.file(this)">
+          <button class="btn-dl" onclick="document.getElementById('skuFile').click()">⬆ Upload SKU Excel</button>
+          <input id="skuNewSku" class="pc-input" placeholder="New SKU" style="width:150px"><input id="skuNewName" class="pc-input" placeholder="Name (optional)" style="width:170px">
+          <button class="btn-dl" onclick="SKU.add()">+ Add SKU</button>
+        </div>
       </div>
       <p id="skuMsg" style="font-size:12.5px;margin:4px 0"></p><div id="skuTbl"></div>
     </details>
@@ -1746,12 +1762,29 @@ textarea.ml-in{min-height:170px;resize:vertical;font-family:'DM Mono',monospace;
   <div class="nso-tabs" id="nsoSub" role="tablist">
     <button type="button" data-v="book" class="on"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3V4z"/><path d="M9 8h6M9 12h6"/></svg>Day Book</button>
     <button type="button" data-v="exp"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/></svg>Daily Expenses</button>
+    <button type="button" id="nsoCovBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.4-6.5-11a6.5 6.5 0 0113 0c0 5.6-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Coverage</button>
   </div>
   <input type="file" id="nsoFile" accept="image/*" multiple style="display:none">
   <input type="file" id="nsoCam" accept="image/*" capture="environment" style="display:none">
   <input type="file" id="nsoBillFile" accept="image/*" style="display:none">
   <div id="nsoBook"></div>
   <div id="nsoExp" style="display:none"></div>
+  <style>
+  #nsoCov .cv-row{border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin:0 0 8px;background:var(--surface)}
+  #nsoCov .cv-top{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}
+  #nsoCov .cv-chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 4px}
+  #nsoCov .cv-chip{padding:8px 12px;border-radius:99px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:12.5px;font-weight:600;cursor:pointer;min-height:36px}
+  #nsoCov .cv-chip.on{border-color:#3FB874;color:#3FB874;background:rgba(63,184,116,.1)}#nsoCov .cv-chip[disabled]{cursor:default;opacity:.9}
+  #nsoCov .cv-st{font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px}
+  #nsoCov .cv-st.both{background:rgba(63,184,116,.15);color:#3FB874}#nsoCov .cv-st.part{background:rgba(232,169,79,.15);color:#E8A94F}#nsoCov .cv-st.none{background:rgba(225,92,92,.15);color:#E15C5C}
+  #nsoCov .cv-grp{margin:0 0 10px;border:1px solid var(--border);border-radius:12px;padding:6px 10px;background:var(--surface2)}#nsoCov .cv-grp>summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:6px 0;font-size:14px}#nsoCov .cv-n{font-size:12.5px;color:var(--muted)}#nsoCov .cv-n b{color:var(--text)}
+  #nsoCov .cv-bar{height:7px;border-radius:9px;background:var(--surface2);overflow:hidden;margin-top:6px}#nsoCov .cv-bar i{display:block;height:100%;background:#3FB874}
+  #nsoCov .cv-t{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}#nsoCov .cv-t th,#nsoCov .cv-t td{padding:6px 8px;border-bottom:1px solid var(--border);text-align:left}
+  #nsoCov input,#nsoCov select{font-size:16px}
+  #panel19 .nso-skup{display:flex;gap:8px;margin:6px 0 0}#panel19 .nso-skup input{flex:1;min-width:0}
+  </style>
+  <datalist id="nsoSkuDl"></datalist>
+  <div id="nsoCov" style="display:none"></div>
 </div>
 <!-- ══ PANEL 15 — OUTLET DOCUMENTS (Cluster Manager + Owner only) ══ -->
 <div class="panel" id="panel20">
@@ -1770,6 +1803,12 @@ textarea.ml-in{min-height:170px;resize:vertical;font-family:'DM Mono',monospace;
 @media(max-width:760px){#panel20 .grid{grid-template-columns:repeat(2,1fr)}#panel20 .pos{grid-template-columns:1fr}#panel20 .cards{grid-template-columns:1fr}}</style>
   <div class="section-head"><span class="dot" style="background:#FFE600"></span><div><h2>Billing</h2><p id="blCo"></p></div></div>
   <div class="bl-t" id="blTabs"></div><div id="blBody"></div>
+</div>
+<div class="panel" id="panel21">
+  <div class="section-head"><span class="dot" style="background:#2c84db"></span><div><h2>Sales dashboard</h2><p id="slInfo">Loading…</p></div></div>
+  <div id="slBar" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"></div>
+  <div id="slMsg" style="font-size:13px;margin:6px 0;color:var(--muted)"></div>
+  <iframe id="slFrame" title="Bolas sales dashboard" sandbox="allow-scripts allow-downloads allow-modals allow-popups" style="display:none;width:100%;height:calc(100vh - 190px);min-height:560px;border:1px solid var(--border);border-radius:12px;background:#fff"></iframe>
 </div>
 <div class="panel" id="panel15">
   <div class="section-head">
@@ -4555,6 +4594,7 @@ let isOwner = false;
 let isClusterManager = false;
 // Event Details + NSO Day Book: ONLY the owner and the people the owner switched on (Owner Dashboard → “NSO & Events”). Nobody else.
 let nsoAccess = false;
+let salesAccess = false;     // set by the owner (Owner Dashboard → Sales): who can see the Sales tab
 let billingAccess = false;   // set by the owner (Owner Dashboard → Billing): who can see the Billing tab
 let companyMgr = false;   // set by the owner (Owner Dashboard → Company manager): may add items and set prices in Billing
 function canUseNsoEvent() { return !!currentUser && (isOwner || nsoAccess === true); }
@@ -4668,7 +4708,7 @@ fbAuth.onAuthStateChanged(async (user) => {
   if (!user) {
     currentUser = null; isOwner = false;
     // Wipe cluster-manager state so the next person to sign in on this page never inherits the tab or its data
-    isClusterManager = false; nsoAccess = false; billingAccess = false; companyMgr = false; p14MyOpt = false; myAllAccess = false; myAllReq = ''; lastScopeSig = null; lastDashSig = null; p14MyOutlets = []; p14Assigned = []; odOutlets = []; odDocs = []; odExpanded = null;
+    isClusterManager = false; nsoAccess = false; billingAccess = false; salesAccess = false; companyMgr = false; p14MyOpt = false; myAllAccess = false; myAllReq = ''; lastScopeSig = null; lastDashSig = null; p14MyOutlets = []; p14Assigned = []; odOutlets = []; odDocs = []; odExpanded = null;
     { const t = document.querySelector('.tab[data-tab="15"]'); if (t) t.remove();
       const w = document.getElementById('odOutletsWrap'); if (w) w.innerHTML = '';
       const b = document.getElementById('odBanner'); if (b) b.innerHTML = '';
@@ -4742,7 +4782,7 @@ fbAuth.onAuthStateChanged(async (user) => {
       const ao = d.assignedOutlets;
       myAllAccess = !!(isClusterManager && d.allOutletsAccess === true);
       myAllReq = d.allOutletsRequest || '';
-      nsoAccess = d.nsoAccess === true; billingAccess = d.billingAccess === true; companyMgr = d.companyManager === true;   // set by the owner only
+      nsoAccess = d.nsoAccess === true; billingAccess = d.billingAccess === true; salesAccess = d.salesAccess === true; companyMgr = d.companyManager === true;   // set by the owner only
       // null = every outlet (only when the owner approved it). Otherwise ONLY the outlets the owner ticked; none ticked = none.
       // Cluster manager: all outlets (if approved) or only the ticked ones. Regular staff: ONLY their own outlet (picked at first sign-in).
       const staffCode = isClusterManager ? '' : odCode(d.myOutletCode || outletLeadCode(d.myOutletName));
@@ -5835,12 +5875,15 @@ function renderOwnerDashboard() {
     const bilBtn = u.status === 'approved'
       ? `<button class="mini-btn bil-acc" style="border:1px solid ${u.billingAccess ? '#3FB874;color:#3FB874' : '#8D97AB;color:#8D97AB'}" data-uid="${u.uid}" data-on="${u.billingAccess ? '0' : '1'}" title="Lets this person see the Billing tab. Everyone else cannot.">${u.billingAccess ? '✓ Billing: ON' : 'Billing: OFF'}</button>`
       : '';
+    const salBtn = u.status === 'approved'
+      ? `<button class="mini-btn sal-acc" style="border:1px solid ${u.salesAccess ? '#3FB874;color:#3FB874' : '#8D97AB;color:#8D97AB'}" data-uid="${u.uid}" data-on="${u.salesAccess ? '0' : '1'}" title="Lets this person open the Sales dashboard. Everyone else cannot.">${u.salesAccess ? '✓ Sales: ON' : 'Sales: OFF'}</button>`
+      : '';
     const actionBtn = u.status === 'approved'
       ? `<button class="mini-btn mini-btn-no" data-act="blocked" data-uid="${u.uid}">Revoke</button>`
       : `<button class="mini-btn mini-btn-ok" data-act="approved" data-uid="${u.uid}">Restore</button>`;
     const outletCell = u.isClusterManager ? '<span style="color:var(--muted)">— (cluster manager)</span>' : (u.myOutletName ? escHtml(u.myOutletName) : '<span style="color:#D6923B">not chosen yet</span>');
     const resetBtn = (!u.isClusterManager && u.myOutletName) ? `<button class="mini-btn oc-reset" style="border:1px solid var(--border);color:var(--muted)" data-uid="${u.uid}" title="Clears this person's outlet — they must pick one again">Reset outlet</button>` : '';
-    html += `<tr><td style="text-align:left">${escHtml(u.name || '—')}</td><td style="text-align:left">${escHtml(emailLabel(u.email))}</td><td style="text-align:left">${outletCell}</td><td>${pill}</td><td style="text-align:center">${u.loginCount || 1}</td><td>${fmtTs(u.lastLogin)}</td><td>${actionBtn} ${cmBtn} ${nsoBtn} ${bilBtn} ${cmgBtn} ${resetBtn} ${u.isClusterManager && u.status === 'approved' ? `<button class="mini-btn cm-outlets" style="border:1px solid #8B5CF6;color:#8B5CF6" data-uid="${u.uid}" data-codes="${(u.assignedOutlets || []).join(',')}">Outlets</button> <button class="mini-btn cm-all" style="border:1px solid ${u.allOutletsAccess ? '#E15C5C;color:#E15C5C' : '#3FB874;color:#3FB874'}" data-uid="${u.uid}" data-grant="${u.allOutletsAccess ? '0' : '1'}">${u.allOutletsAccess ? 'Revoke all-outlets' : 'Allow all outlets'}</button> <button class="mini-btn cm-myopt" style="border:1px solid ${u.myOutletsOption ? '#E8A94F;color:#E8A94F' : '#8D97AB;color:#8D97AB'}" data-uid="${u.uid}" data-on="${u.myOutletsOption ? '0' : '1'}" title="Adds “★ My assigned outlets” to the Type list in his Sales Report, so he can download every report for only his own outlets">${u.myOutletsOption ? '★ My-outlets option: ON' : '☆ My-outlets option: OFF'}</button>` : ''}</td></tr>`;
+    html += `<tr><td style="text-align:left">${escHtml(u.name || '—')}</td><td style="text-align:left">${escHtml(emailLabel(u.email))}</td><td style="text-align:left">${outletCell}</td><td>${pill}</td><td style="text-align:center">${u.loginCount || 1}</td><td>${fmtTs(u.lastLogin)}</td><td>${actionBtn} ${cmBtn} ${nsoBtn} ${bilBtn} ${salBtn} ${cmgBtn} ${resetBtn} ${u.isClusterManager && u.status === 'approved' ? `<button class="mini-btn cm-outlets" style="border:1px solid #8B5CF6;color:#8B5CF6" data-uid="${u.uid}" data-codes="${(u.assignedOutlets || []).join(',')}">Outlets</button> <button class="mini-btn cm-all" style="border:1px solid ${u.allOutletsAccess ? '#E15C5C;color:#E15C5C' : '#3FB874;color:#3FB874'}" data-uid="${u.uid}" data-grant="${u.allOutletsAccess ? '0' : '1'}">${u.allOutletsAccess ? 'Revoke all-outlets' : 'Allow all outlets'}</button> <button class="mini-btn cm-myopt" style="border:1px solid ${u.myOutletsOption ? '#E8A94F;color:#E8A94F' : '#8D97AB;color:#8D97AB'}" data-uid="${u.uid}" data-on="${u.myOutletsOption ? '0' : '1'}" title="Adds “★ My assigned outlets” to the Type list in his Sales Report, so he can download every report for only his own outlets">${u.myOutletsOption ? '★ My-outlets option: ON' : '☆ My-outlets option: OFF'}</button>` : ''}</td></tr>`;
   });
   if (!others.length) html += `<tr><td colspan="7" style="text-align:center;color:var(--muted)">No approved or blocked users yet</td></tr>`;
   html += `</tbody></table></div></div>`;
@@ -5894,6 +5937,10 @@ function renderOwnerDashboard() {
   wrap.querySelectorAll('.bil-acc').forEach(b => b.addEventListener('click', async () => {
     const on = b.dataset.on === '1'; b.disabled = true;
     try { await db.collection('users').doc(b.dataset.uid).update({ billingAccess: on, statusUpdatedAt: firebase.firestore.FieldValue.serverTimestamp(), statusUpdatedBy: currentUser.email }); }
+    catch (e) { b.disabled = false; alert('Could not change it: ' + (e.message || e)); } }));
+  wrap.querySelectorAll('.sal-acc').forEach(b => b.addEventListener('click', async () => {
+    const on = b.dataset.on === '1'; b.disabled = true;
+    try { await db.collection('users').doc(b.dataset.uid).update({ salesAccess: on, statusUpdatedAt: firebase.firestore.FieldValue.serverTimestamp(), statusUpdatedBy: currentUser.email }); }
     catch (e) { b.disabled = false; alert('Could not change it: ' + (e.message || e)); } }));
   wrap.querySelectorAll('.cmg-acc').forEach(b => b.addEventListener('click', async () => {
     const on = b.dataset.on === '1'; b.disabled = true;
@@ -11035,7 +11082,7 @@ function renderBook(){
     +'<label>In time<span class="nso-tw"><input data-f="inT" type="time" class="pc-input" value="'+esc(v.inT)+'"'+dis+'>'+(ro?'':'<button type="button" class="pro-btn sm" data-act="now" data-f="inT">Now</button>')+'</span></label><label>Out time<span class="nso-tw"><input data-f="outT" type="time" class="pc-input" value="'+esc(v.outT)+'"'+dis+'>'+(ro?'':'<button type="button" class="pro-btn sm" data-act="now" data-f="outT">Now</button>')+'</span></label>'
     +'<label style="grid-column:1/-1">Work done at this outlet<textarea data-f="work" rows="2" class="pc-input"'+dis+'>'+esc(v.work)+'</textarea></label></div></div>'
     +'<div class="nso-sec"><div class="nso-sech">Compliance</div>'+sopHtml(v,ro)
-    +'<label><span>SKUs not available <small>(one per line)</small></span><textarea data-f="skus" rows="3" class="pc-input" placeholder="e.g. Besan ladoo 400 g"'+dis+'>'+esc(v.skus)+'</textarea></label></div>'
+    +'<label><span>SKUs not available <small>(one per line)</small></span><textarea data-f="skus" rows="3" class="pc-input" placeholder="e.g. Besan ladoo 400 g"'+dis+'>'+esc(v.skus)+'</textarea></label>'+(ro?'':'<div class="nso-skup"><input list="nsoSkuDl" data-skuq="1" class="pc-input" placeholder="Search your SKU list…"><button type="button" class="pro-btn sm" data-act="addsku">'+ICO.plus+'Add</button></div>')+'</div>'
     +'<div class="nso-sec"><div class="nso-sech">Observations</div><div class="nso-obs">'+findsHtml(v,'good',ro)+findsHtml(v,'bad',ro)+findsHtml(v,'imp',ro)+'</div></div>'
     +'<div class="nso-sec"><label>Remarks / action needed<textarea data-f="rem" rows="2" class="pc-input"'+dis+'>'+esc(v.rem)+'</textarea></label></div>'+(ro?'':'<div class="nso-sec nso-vsave"><button type="button" class="pro-btn primary" data-act="savev">'+ICO.save+'Save visit '+(i+1)+'</button><span class="nso-vsub">Saves this visit and closes it</span></div>')+'</div>';});
   h+=(ro?'':'<button type="button" class="pro-btn nso-addv" data-act="addv">'+ICO.plus+'Add outlet visit</button>')
@@ -11043,7 +11090,6 @@ function renderBook(){
     +'<div class="nso-actions"><div class="nso-ag">'+(ro?'':'<button type="button" class="pro-btn primary" data-act="save">'+ICO.save+'Save day book</button>')+'</div>'
     +'<div class="nso-ag"><span class="nso-agl">Share &amp; export</span>'
     +'<button type="button" class="pro-btn wa" data-act="wa">'+ICO.wa+'WhatsApp</button>'
-    +'<button type="button" class="pro-btn wa" data-act="waph">'+ICO.wa+'WhatsApp + photos</button>'
     +'<button type="button" class="pro-btn pdf" data-act="pdf">'+ICO.pdf+'PDF</button>'
     +'<button type="button" class="pro-btn pdf" data-act="sharepdf">'+ICO.share+'Share PDF</button>'
     +'<button type="button" class="pro-btn xls" data-act="xlsx">'+ICO.xls+'Excel</button></div></div>'
@@ -11072,7 +11118,8 @@ $('nsoBook').addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.data
 $('nsoBook').addEventListener('click',async e=>{
   const a=e.target.dataset.act; if(!a||!book)return; const vc=e.target.closest('[data-vi]'),fe=e.target.closest('.nso-f');
   if(!['openv','closev','save','savev','wa','waph','pdf','sharepdf','xlsx','view','sopatt','sopcam','photo','photocam','quick','pickout'].includes(a)){dirty=true;const vv=vc&&book.visits[+vc.dataset.vi];if(vv)dirtyV.add(vv.id);}
-  if(a==='addv'){book.visits.push(blankV());renderBook();setTimeout(()=>{const c=document.querySelectorAll('#nsoBook .nso-v[data-vi]');if(c.length)c[c.length-1].scrollIntoView({behavior:'smooth',block:'start'});},60);}
+  if(a==='addsku'){const inp=e.target.closest('.nso-skup').querySelector('input'),val=inp.value.trim(),v=visOf(e.target);if(!val)return;if(!skuList(v).some(x=>x.toLowerCase()===val.toLowerCase()))v.skus=(String(v.skus||'').replace(/\s+$/,'')?String(v.skus).replace(/\s+$/,'')+'\n':'')+val;const y=window.scrollY;renderBook();window.scrollTo(0,y);}
+  else if(a==='addv'){book.visits.push(blankV());renderBook();setTimeout(()=>{const c=document.querySelectorAll('#nsoBook .nso-v[data-vi]');if(c.length)c[c.length-1].scrollIntoView({behavior:'smooth',block:'start'});},60);}
   else if(a==='openv'){const v=visOf(e.target);closed.delete(v.id);justSaved.delete(v.id);renderBook();const c=document.querySelector('#nsoBook [data-vi="'+vc.dataset.vi+'"]');if(c)c.scrollIntoView({block:'nearest'});}
   else if(a==='closev'){closed.add(visOf(e.target).id);renderBook();}
   else if(a==='savev')saveBook(visOf(e.target).id);
@@ -11095,8 +11142,7 @@ $('nsoBook').addEventListener('click',async e=>{
   else if(a==='sop2bad'){const v=visOf(e.target),r=syncSop(v);openSop.add(v.id);const y=window.scrollY;renderBook();window.scrollTo(0,y);
     say(r.nb||r.ng?'✓ '+r.ng+' OK point'+(r.ng===1?'':'s')+' added to Good things · '+r.nb+' Not OK point'+(r.nb===1?'':'s')+' added to Bad things (photos included).':'Nothing new to add — Good / Bad things already match the SOP ticks.',true);}
   else if(a==='save')saveBook();
-  else if(a==='wa')window.open('https://wa.me/?text='+encodeURIComponent(bookText(book)),'_blank');
-  else if(a==='waph')waPhotos();
+  else if(a==='wa'||a==='waph')waPhotos();
   else if(a==='pdf'||a==='sharepdf'){const any=book.visits.some(v=>{const c=sopCount(v);return c.ok+c.no+c.na>0;}),m=any?await askSopMode():'all';if(m)runBusy(()=>bookPdf(book,a==='sharepdf',m));}
   else if(a==='xlsx')runBusy(()=>bookXlsx(book));
 });
@@ -11138,6 +11184,7 @@ async function saveBook0(one){   // one = id of a single visit ("Save visit"), o
   try{
     await BolasImg.flush(pay.flatMap(vIds));
     await db.collection('nso_daybook').doc(currentUser.uid+'_'+date).set({uid:currentUser.uid,name:myName(),date,visits:pay,summary:book.summary||'',updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+    try{if(window.nsoCovSync)window.nsoCovSync(date,pay.map(x=>({outlet:x.outlet,rem:x.rem||'',nd:(x.imp||[]).map(f=>f.t.trim()).filter(Boolean),sk:skuList(x),bad:manual(x,'bad').map(f=>f.t.trim()).filter(Boolean)})));}catch(e){console.warn(e);}
     logActivity('save_daybook',19,'NSO Day Book · '+dmy(date)+' · '+names(book).length+' outlets');
     const np=pay.reduce((a,x)=>a+KS.reduce((s,k)=>s+x[k].filter(f=>!f.p.length&&!(k==='good'&&f.t.startsWith('OK — '))).length,0),0);
     justSaved.clear(); pay.forEach(x=>{savedIds.add(x.id);dirtyV.delete(x.id);}); dirty=one?book.visits.some(x=>!pay.some(p=>p.id===x.id)&&(x.outlet.trim()||x.work.trim()||x.rem.trim())):false;
@@ -11148,13 +11195,23 @@ async function saveBook0(one){   // one = id of a single visit ("Save visit"), o
   }catch(e){say(e.code==='permission-denied'?'Firestore rules don’t allow “nso_daybook” / “app_images” yet — add nso_firestore_rules.txt.':esc(e.message),false);}
 }
 function bookText(b){
-  let t='*NSO DAY BOOK — '+dmy(b.date)+'*\n👤 '+(b.name||'')+'\n📍 Outlets visited: '+names(b).length+'\n'+(dayPct(b)!==null?'📊 SOP score: '+dayPct(b)+'%\n':'');
-  b.visits.forEach((v,i)=>{t+='\n*'+(i+1)+'. '+(v.outlet||'Outlet')+'*'+(v.inT||v.outT?' ('+(v.inT||'?')+' – '+(v.outT||'?')+')':'')+'\n';
-    if(v.work)t+='Work done: '+v.work+'\n';
-    {const sc=sopCount(v);if(sc.ok+sc.no)t+='📋 SOP checklist: ✔ '+sc.ok+' · ✘ '+sc.no+(sc.na?' · N/A '+sc.na:'')+(sopPct(sc)!==null?' · Score '+sopPct(sc)+'%':'')+'\n';const no=sopAll(v).filter(x=>x.s==='no');if(no.length)t+='🚩 Issues found:\n'+no.map(x=>' • '+x.iss).join('\n')+'\n';const sk=skuList(v);if(sk.length)t+='📦 SKUs not available:\n'+sk.map(x=>' • '+x).join('\n')+'\n';}
-    [['good','✅ Good things'],['bad','⚠️ Bad things'],['imp','🔧 Improvement needed']].forEach(([k,l])=>{const a=k==='imp'?v[k].filter(f=>f.t.trim()||f.p.length):manual(v,k);if(a.length){t+=l+':\n'+a.map(f=>' • '+(f.t.trim()||'(photo)')+(f.p.length?' 📷'+f.p.length:'')).join('\n')+'\n';}});
-    if(v.rem)t+='Remarks: '+v.rem+'\n';});
-  if(b.summary)t+='\n*Summary:* '+b.summary+'\n'; return t;
+  // WhatsApp message in the NSO's own style: Store Visit - outlet / Main Issues / SKU Out of stock / Store Maintenance (/ Good Things)
+  const ph=f=>f.t.trim()||'(see photo)', bl=a=>a.map(x=>'• '+x).join('\n'), INFRA='Infrastructure & maintenance';
+  const blocks=(b.visits||[]).map(v=>{
+    const all=sopAll(v).filter(x=>x.s==='no');
+    const main=all.filter(x=>x.cat!==INFRA&&!(x.k==='s1'&&skuList(v).length)).map(x=>x.iss).concat(manual(v,'bad').map(ph));
+    const maint=all.filter(x=>x.cat===INFRA).map(x=>x.iss).concat(v.imp.filter(f=>f.t.trim()||f.p.length).map(ph));
+    const good=manual(v,'good').map(ph), sku=skuList(v);
+    let t='Store Visit - '+(v.outlet||'Outlet');
+    if(main.length)t+='\n\nMain Issues -\n'+bl(main);
+    if(sku.length)t+='\n\nSKU Out of stock -\n'+bl(sku);
+    if(maint.length)t+='\n\nStore Maintenance -\n'+bl(maint);
+    if(good.length)t+='\n\nGood Things -\n'+bl(good);
+    if(v.rem&&v.rem.trim())t+='\n\nRemarks - '+v.rem.trim();
+    return t;});
+  let t=blocks.join('\n\n————————————\n\n');
+  if(b.summary&&b.summary.trim())t+='\n\nSummary - '+b.summary.trim();
+  return t;
 }
 async function waPhotos(){
   say('Preparing photos…'); const files=[];
@@ -11164,6 +11221,7 @@ async function waPhotos(){
   const text=bookText(book);
   if(files.length&&navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files,text});say('');return;}catch(e){if(e&&e.name==='AbortError'){say('');return;}}}
   window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');
+  if(!files.length){say('');return;}
   say('This browser cannot send photos straight to WhatsApp — the text was opened in WhatsApp. Use <b>Share PDF</b> or <b>⬇ PDF</b> to send the photos.',false);
 }
 async function bookPdf(b,share,mode){   // mode 'all' = SOP OK points under Good things + issues under Bad things · 'no' = only the issues
@@ -12530,20 +12588,23 @@ const say=(m,bad)=>{const e=$('skuMsg');if(e){e.textContent=m||'';e.style.color=
 function draw(){
  if(!$('skuTbl'))return;const L=cache||[],f=q.toLowerCase(),sh=L.filter(m=>!f||String(m.sku).toLowerCase().indexOf(f)>=0||String(m.name||'').toLowerCase().indexOf(f)>=0);
  $('skuCount').textContent=L.length+' SKUs · '+L.filter(m=>m.discounted).length+' discounted · '+L.filter(m=>m.unavailable).length+' temporarily unavailable';
- $('skuTbl').innerHTML='<div style="overflow-x:auto;max-height:340px;overflow-y:auto"><table style="width:100%;border-collapse:collapse;font-size:12.5px"><tr><th style="text-align:left;padding:6px">SKU</th><th style="text-align:left;padding:6px">Name</th><th>Discounted</th><th>Disc %</th><th>Temporarily unavailable</th><th></th></tr>'
- +sh.slice(0,150).map(m=>'<tr style="border-top:1px solid var(--border)"><td style="padding:6px">'+E(m.sku)+'</td><td style="padding:6px">'+E(m.name||'')+'</td><td style="text-align:center"><input type="checkbox" '+(m.discounted?'checked':'')+' onchange="SKU.flag(\''+m.id+'\',\'discounted\',this.checked)"></td><td style="text-align:center"><input type="number" min="0" max="100" style="width:60px" value="'+(m.disc||'')+'" '+(m.discounted?'':'disabled')+' onchange="SKU.disc(\''+m.id+'\',this.value)"></td><td style="text-align:center"><input type="checkbox" '+(m.unavailable?'checked':'')+' onchange="SKU.flag(\''+m.id+'\',\'unavailable\',this.checked)"></td><td><button class="mini-btn" onclick="SKU.del(\''+m.id+'\')">Delete</button></td></tr>').join('')
- +(sh.length>150?'<tr><td colspan="6" style="padding:6px;color:var(--muted)">Showing 150 of '+sh.length+' — type in the search box to narrow.</td></tr>':'')+(sh.length?'':'<tr><td colspan="6" style="padding:10px;color:var(--muted)">No SKUs yet — upload your Excel above.</td></tr>')+'</table></div>';
+ const own=(typeof isOwner!=='undefined'&&isOwner),yn=v=>v?'Yes':'No';
+ $('skuTbl').innerHTML='<div style="overflow-x:auto;max-height:340px;overflow-y:auto"><table style="width:100%;border-collapse:collapse;font-size:12.5px"><tr><th style="text-align:left;padding:6px">SKU</th><th style="text-align:left;padding:6px">Name</th><th>Discounted</th><th>Disc %</th><th>Temporarily unavailable</th>'+(own?'<th></th>':'')+'</tr>'
+ +sh.slice(0,150).map(m=>'<tr style="border-top:1px solid var(--border)"><td style="padding:6px">'+E(m.sku)+'</td><td style="padding:6px">'+E(m.name||'')+'</td>'
+  +(own?'<td style="text-align:center"><input type="checkbox" '+(m.discounted?'checked':'')+' onchange="SKU.flag(\''+m.id+'\',\'discounted\',this.checked)"></td><td style="text-align:center"><input type="number" min="0" max="100" style="width:60px" value="'+(m.disc||'')+'" '+(m.discounted?'':'disabled')+' onchange="SKU.disc(\''+m.id+'\',this.value)"></td><td style="text-align:center"><input type="checkbox" '+(m.unavailable?'checked':'')+' onchange="SKU.flag(\''+m.id+'\',\'unavailable\',this.checked)"></td><td><button class="mini-btn" onclick="SKU.del(\''+m.id+'\')">Delete</button></td>'
+      :'<td style="text-align:center">'+yn(m.discounted)+'</td><td style="text-align:center">'+(m.discounted&&m.disc?m.disc+'%':'')+'</td><td style="text-align:center">'+yn(m.unavailable)+'</td>')+'</tr>').join('')
+ +(sh.length>150?'<tr><td colspan="6" style="padding:6px;color:var(--muted)">Showing 150 of '+sh.length+' — type in the search box to narrow.</td></tr>':'')+(sh.length?'':'<tr><td colspan="6" style="padding:10px;color:var(--muted)">No SKUs yet.</td></tr>')+'</table></div>';
 }
-async function show(){const c=$('skuCard');if(!c)return;c.style.display=(typeof isOwner!=='undefined'&&isOwner)?'':'none';if(c.style.display==='none')return;try{await skuLoad(true);draw();}catch(e){say('Could not load the SKU list: '+(e.message||e),1);}}
+async function show(force){const c=$('skuCard');if(!c)return;c.style.display='';const ed=$('skuEdit');if(ed)ed.style.display=(typeof isOwner!=='undefined'&&isOwner)?'':'none';try{await skuLoad(!!force);draw();}catch(e){say('Could not load the SKU list: '+(e.message||e),1);}}
 const SKU=window.SKU={
  search(v){q=v;draw();},
- async flag(id,f,v){try{await col().doc(id).set({[f]:!!v},{merge:true});const m=cache.find(x=>x.id===id);if(m)m[f]=!!v;draw();}catch(e){say(e.message,1);}},
- async disc(id,v){try{await col().doc(id).set({disc:Number(v)||0},{merge:true});const m=cache.find(x=>x.id===id);if(m)m.disc=Number(v)||0;}catch(e){say(e.message,1);}},
- async del(id){if(!confirm('Delete this SKU from the list?'))return;try{await col().doc(id).delete();cache=cache.filter(x=>x.id!==id);draw();}catch(e){say(e.message,1);}},
+ async flag(id,f,v){if(typeof isOwner==='undefined'||!isOwner)return say('Only the owner can change the SKU list.',1);try{await col().doc(id).set({[f]:!!v},{merge:true});const m=cache.find(x=>x.id===id);if(m)m[f]=!!v;draw();}catch(e){say(e.message,1);}},
+ async disc(id,v){if(typeof isOwner==='undefined'||!isOwner)return say('Only the owner can change the SKU list.',1);try{await col().doc(id).set({disc:Number(v)||0},{merge:true});const m=cache.find(x=>x.id===id);if(m)m.disc=Number(v)||0;}catch(e){say(e.message,1);}},
+ async del(id){if(typeof isOwner==='undefined'||!isOwner)return say('Only the owner can change the SKU list.',1);if(!confirm('Delete this SKU from the list?'))return;try{await col().doc(id).delete();cache=cache.filter(x=>x.id!==id);draw();}catch(e){say(e.message,1);}},
  async download(){try{const L=await skuLoad(true),rows=[['SKU','Name','Discounted','Discount %','Temporarily unavailable']].concat(L.map(m=>[m.sku,m.name||'','' +(m.discounted?'Yes':'No'),m.disc||'',m.unavailable?'Yes':'No']));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'SKU List');XLSX.writeFile(wb,'SKU_List_'+new Date().toISOString().slice(0,10)+'.xlsx');say(L.length+' SKUs downloaded.');}catch(e){say('Could not download: '+(e.message||e),1);}},
- async add(){const s=$('skuNewSku').value.trim(),n=$('skuNewName').value.trim();if(!s&&!n)return say('Type the SKU first.',1);const key=k(s||n).slice(0,150);if(!key)return say('That SKU has no letters or numbers.',1);
+ async add(){if(typeof isOwner==='undefined'||!isOwner)return say('Only the owner can change the SKU list.',1);const s=$('skuNewSku').value.trim(),n=$('skuNewName').value.trim();if(!s&&!n)return say('Type the SKU first.',1);const key=k(s||n).slice(0,150);if(!key)return say('That SKU has no letters or numbers.',1);
   try{await col().doc(key).set({sku:s||n,name:s?n:'',key:key,upd:Date.now()},{merge:true});$('skuNewSku').value='';$('skuNewName').value='';await skuLoad(true);draw();say('SKU added.');}catch(e){say(e.message,1);}},
- async file(inp){const f=inp.files&&inp.files[0];inp.value='';if(!f||busy)return;busy=true;say('Reading Excel…');
+ async file(inp){if(typeof isOwner==='undefined'||!isOwner)return say('Only the owner can change the SKU list.',1);const f=inp.files&&inp.files[0];inp.value='';if(!f||busy)return;busy=true;say('Reading Excel…');
   try{const wb=XLSX.read(await f.arrayBuffer(),{type:'array'}),raw=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});
    let h=-1,cs=0,cn=-1,fd=-1,fp=-1,fu=-1;for(let i=0;i<Math.min(raw.length,10);i++){const r=raw[i].map(c=>String(c).toLowerCase().trim()),a=r.findIndex(c=>/sku|item code|code|package|product|item|name/.test(c));if(a>=0&&r.some(c=>c)&&isNaN(Number(r[a]))){h=i;cs=a;cn=r.findIndex((c,j)=>j!==a&&/name|description|product|package|item/.test(c));fd=r.findIndex(c=>/^discounted/.test(c));fp=r.findIndex(c=>/disc(ount)?\s*%/.test(c));fu=r.findIndex(c=>/unavailable/.test(c));break;}}
    if(h<0&&raw[0]&&raw[0].length>1)cn=1;const m=new Map();
@@ -12593,8 +12654,298 @@ window.p3AddSkuSheet=async function(wb,ws2,H){
  extra.forEach((x,i)=>put([i+1,x.shortCode||'',x.pkgName,'Not on SKU list',x.closing],C.DARK,i%2?C.EVEN:C.ODD));
  if(note)note.textContent='SKU check: '+missing.length+' of '+active.length+' SKUs on your list were not found in this stock report'+(unav.length?' ('+unav.length+' temporarily unavailable skipped)':'')+'. See the Missing SKUs sheet in the downloaded Excel.';
 };
-const pa=applyAccessTabs;applyAccessTabs=function(){pa.apply(this,arguments);show();};
-const ps=switchTab;switchTab=function(n){ps(n);if(n===3)show();};
+const pa=applyAccessTabs;applyAccessTabs=function(){pa.apply(this,arguments);show(false);};
+const ps=switchTab;switchTab=function(n){ps(n);if(n===3)show(true);};
+})();
+</script>
+<script>
+// ══ INSTALL AS A PHONE APP (PWA): registers the service worker and shows a small "Install" bar ══
+(function(){
+ if(!('serviceWorker' in navigator))return;
+ window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(e){console.warn('Service worker not registered:',e);});});
+ if((window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone)return;   // already installed
+ var ev=null,KEY='bolasInstallHiddenAt',bar=null;
+ function hidden(){try{return Date.now()-Number(localStorage.getItem(KEY)||0)<7*864e5;}catch(e){return false;}}
+ function hide(save){if(bar){bar.remove();bar=null;}if(save){try{localStorage.setItem(KEY,String(Date.now()));}catch(e){}}}
+ function show(ios){
+  if(bar||hidden())return;
+  bar=document.createElement('div');
+  bar.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:99998;display:flex;align-items:center;gap:10px;padding:12px 14px;background:#1C222D;color:#fff;border:1px solid #FFE600;border-radius:14px;box-shadow:0 8px 30px #000a;font:14px/1.35 system-ui,sans-serif';
+  bar.innerHTML='<span style="font-size:22px">📲</span><span style="flex:1">'+(ios?'Install Bolas: tap <b>Share</b> <span style="font-size:16px">⬆︎</span> then <b>Add to Home Screen</b>':'<b>Install Bolas</b> on your phone for one-tap opening')+'</span>'
+   +(ios?'':'<button id="bolasInstallBtn" style="background:#FFE600;color:#111;border:0;border-radius:10px;padding:10px 14px;font-weight:700;font-size:14px">Install</button>')
+   +'<button id="bolasInstallX" aria-label="Close" style="background:none;border:0;color:#9aa4b2;font-size:20px;padding:4px 8px">✕</button>';
+  document.body.appendChild(bar);
+  var x=document.getElementById('bolasInstallX');if(x)x.onclick=function(){hide(true);};
+  var b=document.getElementById('bolasInstallBtn');if(b)b.onclick=function(){if(!ev)return;ev.prompt();ev.userChoice.then(function(){ev=null;hide(false);});};
+ }
+ window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();ev=e;show(false);});
+ window.addEventListener('appinstalled',function(){hide(false);});
+ if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream)setTimeout(function(){show(true);},3000);   // iPhone Safari has no install prompt, so we show the steps
+})();
+</script>
+<script>
+// ══ NSO COVERAGE — outlets are divided by CLUSTER MANAGER; the OWNER decides which NSO manager visits which cluster manager's outlets.
+//    Data: nso_coverage/{storeCode} (visits) · app_config/nso_setup (NSO managers + cluster assignment, owner only) · app_config/store_master ══
+(function(){
+const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const STORE=[[14,"014 Bolas Factory Outlet (Bangalore)","Harish","Bangalore"],[49,"049 Bolas Factory Outlet (Bangalore TC Palya)","Harish","Bangalore"],[50,"050 Bolas Factory Outlet (Bangalore Sampige Road)","Manjunath","Bangalore"],[52,"052 Bolas Factory Outlet (Vidyaranyapura)","Manjunath","Bangalore"],[53,"053 Bolas Factory Outlet (Bangalore Vijayanagara)","Manjunath","Bangalore"],[54,"054 Bolas Factory Outlet (Mathikere)","Manjunath","Bangalore"],[55,"055 Bolas Factory Outlet (Nelamangala)","Manjunath","Bangalore"],[56,"056 Bolas Factory Outlet (Basaveshwaranagar)","Manjunath","Bangalore"],[57,"057 Bolas Factory Outlet (Basavanagudi)","Harish","Bangalore"],[58,"058 Bolas Factory Outlet (Banaswadi)","Harish","Bangalore"],[59,"059 Bolas Factory Outlet (Uttarahalli)","Harish","Bangalore"],[60,"060 Bolas Factory Outlet (Banashankari)","Harish","Bangalore"],[61,"061 Bolas Factory Outlet (Haralur)","Harish","Bangalore"],[62,"062 Bolas Factory Outlet (HSR Layout)","Harish","Bangalore"],[63,"063 Bolas Factory Outlet (Bangalore Jayanagara)","Harish","Bangalore"],[64,"064 Bolas Factory Outlet (Bangalore RT Nagar)","Harish","Bangalore"],[65,"065 Bolas Factory Outlet (Bangalore Sarjapur)","Harish","Bangalore"],[66,"066 Bolas Factory Outlet (Thippasandara)","Harish","Bangalore"],[67,"067 Bolas Factory Outlet (Wilson Garden)","Harish","Bangalore"],[70,"070 Bolas Factory Outlet (Kengeri)","Manjunath","Bangalore"],[71,"071 Bolas Factory Outlet (BTM Layout Bangalore)","Harish","Bangalore"],[79,"079 Bolas Factory Outlet (Nagarbhavi )","Manjunath","Bangalore"],[88,"088 Bolas Factory Outlet (BEML RR Nagar Bangalore)","Manjunath","Bangalore"],[92,"092 Bolas Factory Outlet (Girinagar Bangalore )","Manjunath","Bangalore"],[94,"094 Bolas Factory Outlet (Kempapura Banaglore)","Manjunath","Bangalore"],[95,"095 Bolas Factory Outlet (Dr Rajkumar Road Bangalore)","Manjunath","Bangalore"],[82,"082 Bolas Factory Outlet (Chikkaballapur)","Manjunath","Bangalore"],[104,"104 Bolas Factory Outlet (Kolar)","Manjunath","Bangalore"],[39,"039 Bolas Factory Outlet (Chikmagalur)","Madivallappa","Central Karnataka"],[43,"043 Bolas Factory Outlet (Chitradurga)","Madivallappa","Central Karnataka"],[107,"107 Bolas Factory Outlet (Hiriyur)","Madivallappa","Central Karnataka"],[13,"013 Prasad Agencies (Davanagere)","Madivallappa","Central Karnataka"],[45,"045 Bolas Factory Outlet (Hassan)","Veeraswamy","Mysore"],[101,"101 Bolas Factory Outlet (Bhadravathi)","Madivallappa","Central Karnataka"],[69,"069 Bolas Factory Outlet (Sagara)","Madivallappa","Central Karnataka"],[23,"023 Sridevi Stores (Shivamogga)","Madivallappa","Central Karnataka"],[68,"068 Bolas Factory Outlet (Sirsi)","Hasansab","Coastal Karnataka"],[4,"004 Nature Vitamins (Bejai)","Sukesh Poojari","Coastal Karnataka"],[35,"035 Bolas Factory Outlet (Belthangady)","Madivallappa","Coastal Karnataka"],[48,"048 Bolas Factory Outlet (Chilimbi)","Sukesh Poojari","Coastal Karnataka"],[102,"102 Bolas Factory Outlet (Kalladka)","Sukesh Poojari","Coastal Karnataka"],[76,"076 Bolas Factory Outlet (Kankanady)","Sukesh Poojari","Coastal Karnataka"],[42,"042 Bolas Factory Outlet (Baikampady)","Sukesh Poojari","Coastal Karnataka"],[73,"073 Bolas Factory Outlet (BC Road)","Madivallappa","Coastal Karnataka"],[103,"103 Bolas Factory Outlet (Bikarnakatte)","Sukesh Poojari","Coastal Karnataka"],[89,"089 Bolas Factory Outlet (Moodbidri)","Sukesh Poojari","Coastal Karnataka"],[5,"005 Bolas Factory Outlet (Pandeshwar)","Sukesh Poojari","Coastal Karnataka"],[72,"072 Sridevi Stores (Puttur)","Sukesh Poojari","Coastal Karnataka"],[38,"038 Bolas Factory Outlet (Sullia)","Sukesh Poojari","Coastal Karnataka"],[2,"002 Siri Associates (Surathkal)","Sukesh Poojari","Coastal Karnataka"],[75,"075 Bolas Factory Outlet (Valencia )","Sukesh Poojari","Coastal Karnataka"],[40,"040 Nature Vitamins (Yeyyadi)","Sukesh Poojari","Coastal Karnataka"],[100,"100 Bolas Factory Outlet (Brahmavara)","Sukesh Poojari","Coastal Karnataka"],[47,"047 Bolas Factory Outlet (Carstreet)","Sukesh Poojari","Coastal Karnataka"],[7,"007 Mattikar Traders (Karkala)","Sukesh Poojari","Coastal Karnataka"],[80,"080 Bolas Factory Outlet (Kaup)","Sukesh Poojari","Coastal Karnataka"],[1,"001 Kedinje Retail Outlet","Sukesh Poojari","Coastal Karnataka"],[3,"003 Pattabhi Industries (Kundapura)","Sukesh Poojari","Coastal Karnataka"],[87,"087 Bolas Factory Outlet ( Manipal)","Sukesh Poojari","Coastal Karnataka"],[9,"009 Mithila Traders (Bannanje Udupi)","Sukesh Poojari","Coastal Karnataka"],[34,"034 Mithila Traders (Court Road Udupi)","Sukesh Poojari","Coastal Karnataka"],[8,"008 Bolas Swaruchi (Margao)","To be assigned","Goa&MH"],[24,"024 Bolas Factory Outlet (Ballari)","Madivallappa","Central Karnataka"],[91,"091 Bolas Factory Outlet (Bidar)","Hasansab","Hyderabad Karnataka"],[12,"012 Bolas Factory Outlet (Kalaburgi)","Hasansab","Hyderabad Karnataka"],[17,"017 Sri Krishna Sweets (New) (Gangavathi)","Hasansab","Hyderabad Karnataka"],[36,"036 Bolas Factory Outlet (Raichur)","Hasansab","Hyderabad Karnataka"],[11,"011 Bolas Factory Outlet (Hospete)","Madivallappa","Central Karnataka"],[84,"084 Bolas Factory Outlet ( Vijayapura)","Hasansab","Kittur Karnataka"],[108,"108 Bolas Factory Outlet (Vijayapura 2)","Hasansab","Kittur Karnataka"],[90,"090 Bolas Factory Outlet (Yadagiri)","Hasansab","Hyderabad Karnataka"],[25,"025 Shri Balaji Enterprises (Bagalkote)","Hasansab","Kittur Karnataka"],[21,"021 Suryadeep Ventures Private Limited (Belagavi)","Hasansab","Kittur Karnataka"],[97,"097 Bolas Factory Outlet (Chikodi)","Hasansab","Kittur Karnataka"],[96,"096 Bolas Factory Outlet (Gokak)","Hasansab","Kittur Karnataka"],[98,"098 Bolas Factory Outlet (Nipani)","Hasansab","Kittur Karnataka"],[33,"033 SRT Enterprises Dharwad","Hasansab","Kittur Karnataka"],[109,"109 SRT Enterprises Dharwad","Hasansab","Kittur Karnataka"],[18,"018 Bolas Factory Outlet (Koppikar Road Hubli)","Hasansab","Kittur Karnataka"],[22,"022 Bolas Factory Outlet (Vidyanagar Hubli)","Hasansab","Kittur Karnataka"],[99,"099 Suryadeep Ventures Private Limited(Belagavi College Road)","Hasansab","Kittur Karnataka"],[74,"074 Bolas Factory Outlet (Gadag)","Hasansab","Kittur Karnataka"],[20,"020 Mangala Traders (Haveri)","Madivallappa","Central Karnataka"],[44,"044 Bolas Factory Outlet (Ranebennur)","Madivallappa","Central Karnataka"],[51,"051 Shambhavi Syndicate (Hosur)","Harish","Bangalore"],[30,"030 Bolas Factory Outlet (Bhatkal)","Hasansab","Coastal Karnataka"],[31,"031 Geeta Sales Corporation (Karwar)","Hasansab","Coastal Karnataka"],[86,"086 Bolas Factory Outlet ( Kumta)","Hasansab","Coastal Karnataka"],[15,"015 Maharashtra BAPL Retail Outlet (Vashi)","To be assigned","Goa&MH"],[105,"105 Bolas Factory Outlet (Chamarajanagar)","Veeraswamy","Mysore"],[78,"078 Bolas Factory Outlet (Kushalnagara)","Veeraswamy","Mysore"],[77,"077 Bolas Factory Outlet (Madikeri)","Veeraswamy","Mysore"],[93,"093 Bolas Factory Outlet (Virajpet)","Veeraswamy","Mysore"],[32,"032 Bolas Factory Outlet (Mandya)","Veeraswamy","Mysore"],[19,"019 Bolas The Factory Outlet Mysore","Veeraswamy","Mysore"],[26,"026 Bolas Factory Outlet (Saraswathipuram)","Veeraswamy","Mysore"],[28,"028 Bolas Factory Outlet (Vijayanagar)","Veeraswamy","Mysore"],[29,"029 Bolas The Factory Outlet Mysore (Kalidasa)","Veeraswamy","Mysore"],[41,"041 Bolas Factory Outlet (Rajkumar Road)","Veeraswamy","Mysore"],[85,"085 Bolas Factory Outlet (Mysore Vidyaranyapuram)","Veeraswamy","Mysore"],[27,"027 Bolas Factory Outlet (Metagalli)","Veeraswamy","Mysore"],[83,"083 Bolas factory Outlet ( Periyapatna)","Veeraswamy","Mysore"],[6,"006 Sri Mahadeshwara Dry Fruits (Chennapatna)","Veeraswamy","Mysore"],[37,"037 Bolas Factory Outlet (Kanakapura)","Veeraswamy","Mysore"],[106,"106 Bolas Factory Outlet (Ramanagara)","Harish","Bangalore"],[46,"046 Bolas Factory Outlet (Tumkur)","Madivallappa","Central Karnataka"],[81,"081 Bolas Factory Outlet (Tumkur BH Road)","Madivallappa","Central Karnataka"]];   // [store code, outlet name, cluster manager, region] — from your Store Master Excel (the owner can upload a newer one)
+const canUse=()=>typeof canUseNsoEvent==='function'&&canUseNsoEvent();
+const FV=firebase.firestore.FieldValue,myName=()=>currentUser?(currentUser.displayName||currentUser.email):'';
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+const dmy=s=>s?String(s).split('-').reverse().join('-'):'',sn=n=>String(n||'').split(/[ @]/)[0]||'Manager';
+const mk=a=>({code:String(parseInt(a[0],10)),name:String(a[1]),cm:String(a[2]||''),region:String(a[3]||'')});
+let master=STORE.map(mk),cov={},team=[],cfg={managers:[],assign:{}},hasCfg=false,loaded=false,err='',ym=today().slice(0,7),allTime=false,cmF='',showF='all',q='',vdate=today(),stamp=0;
+let setup=null;   // owner's "set NSO managers" screen: {users:[{uid,name}],sel:{uid:true},assign:{cm:uid}}
+const inP=d=>allTime||String(d).slice(0,7)===ym;
+const dates=(code,uid)=>((((cov[code]||{}).v||{})[uid]||{}).d||[]).filter(inP);
+const visitors=code=>Object.keys((cov[code]||{}).v||{}).filter(u=>dates(code,u).length);
+const members=()=>{
+ if(hasCfg)return cfg.managers.map(m=>({uid:m.uid,name:m.name||'Manager'}));
+ const ids=new Set(),L=[];team.forEach(t=>{if(isOwner&&currentUser&&t.uid===currentUser.uid)return;ids.add(t.uid);L.push({uid:t.uid,name:t.name||'Manager'});});
+ Object.keys(cov).forEach(c=>{const v=cov[c].v||{};Object.keys(v).forEach(u=>{if(!ids.has(u)){ids.add(u);L.push({uid:u,name:v[u].n||'User'});}});});
+ L.sort((a,b)=>String(a.name).localeCompare(String(b.name)));return L;};
+const nameOf=uid=>{const m=members().find(x=>x.uid===uid);if(m)return m.name;for(const c in cov){const v=(cov[c].v||{})[uid];if(v&&v.n)return v.n;}return 'Manager';};
+const ownerOf=o=>hasCfg?(cfg.assign[o.cm]||''):'';
+const status=(o,M)=>{if(hasCfg)return visitors(o.code).length?'both':'none';const k=M.filter(m=>dates(o.code,m.uid).length).length;return k===0?'none':(M.length&&k===M.length?'both':'part');};
+const nrm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+function matchOutlet(t){t=String(t||'').trim();if(!t)return null;
+ const mc=t.match(/^\s*0*(\d{1,3})(?!\d)/);if(mc){const h=master.find(x=>x.code===String(parseInt(mc[1],10)));if(h)return h;}
+ const n=nrm(t);if(n.length<4)return null;const ex=master.filter(x=>nrm(x.name)===n);if(ex.length===1)return ex[0];
+ const p=master.filter(x=>{const y=nrm(x.name);return y.includes(n)||n.includes(y);});return p.length===1?p[0]:null;}
+async function load(){
+ if(!currentUser||!canUse())return;err='';
+ try{
+  const r=await Promise.all([db.collection('nso_coverage').get(),db.collection('nso_team').get().catch(()=>({docs:[]})),db.collection('app_config').doc('store_master').get().catch(()=>null),db.collection('app_config').doc('nso_setup').get().catch(()=>null)]);
+  cov={};r[0].docs.forEach(d=>{cov[d.id]=d.data();});team=r[1].docs.map(d=>({uid:d.id,name:d.data().name||''}));
+  const m=r[2];if(m&&m.exists&&Array.isArray(m.data().list)&&m.data().list.length)master=m.data().list.map(mk);
+  const c=r[3];hasCfg=!!(c&&c.exists&&Array.isArray(c.data().managers)&&c.data().managers.length);cfg=hasCfg?{managers:c.data().managers,assign:c.data().assign||{}}:{managers:[],assign:{}};
+  if(!hasCfg&&!isOwner&&!team.some(t=>t.uid===currentUser.uid)){await db.collection('nso_team').doc(currentUser.uid).set({name:myName(),at:Date.now()},{merge:true}).catch(()=>{});team.push({uid:currentUser.uid,name:myName()});}
+  loaded=true;stamp=Date.now();
+ }catch(e){err=e.code==='permission-denied'?'Firestore rules do not allow “nso_coverage” yet — publish the new rules file.':(e.message||String(e));}
+ render();
+}
+function stats(M){
+ const per={};M.forEach(m=>{per[m.uid]={n:0,d:0};});let none=0,seen=0,un={n:0,d:0};
+ master.forEach(o=>{const v=visitors(o.code).length>0;if(v)seen++;else none++;
+  if(hasCfg){const ow=ownerOf(o);if(ow&&per[ow]){per[ow].n++;if(v)per[ow].d++;}else{un.n++;if(v)un.d++;}}
+  else M.forEach(m=>{per[m.uid].n++;if(dates(o.code,m.uid).length)per[m.uid].d++;});});
+ let all=0;if(!hasCfg&&M.length)master.forEach(o=>{if(M.every(m=>dates(o.code,m.uid).length))all++;});
+ return{tot:master.length,per:per,none:none,seen:seen,all:all,un:un};
+}
+function filtered(M){const f=q.toLowerCase();return master.filter(o=>{if(cmF&&o.cm!==cmF)return false;if(f&&(o.name+' '+o.cm+' '+o.region).toLowerCase().indexOf(f)<0)return false;
+ const st=status(o,M);if(showF==='none')return st==='none';if(showF==='both')return st==='both';if(showF==='part')return st==='part';
+ if(showF.indexOf('m:')===0){const u=showF.slice(2);return hasCfg?(ownerOf(o)===u&&st==='none'):!dates(o.code,u).length;}return true;}).sort((a,b)=>{const o={none:0,part:1,both:2};return o[status(a,M)]-o[status(b,M)]||parseInt(a.code,10)-parseInt(b.code,10);});}
+const numL=a=>'<ol style="margin:2px 0 6px 18px;padding:0">'+a.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>';
+function card(o,M){
+ const st=status(o,M),lab=hasCfg?{both:'Visited',none:'Not visited'}[st]:{both:'Visited by all',part:'Partly visited',none:'Not visited'}[st],ow=ownerOf(o),me=currentUser&&currentUser.uid;
+ const ids=[];const add=u=>{if(u&&ids.indexOf(u)<0)ids.push(u);};
+ if(hasCfg){add(ow);if(M.some(m=>m.uid===me))add(me);visitors(o.code).forEach(add);}else{M.forEach(m=>add(m.uid));visitors(o.code).forEach(add);}
+ const chips=ids.map(u=>{const ds=dates(o.code,u).slice().sort(),mine=u===me&&(M.some(m=>m.uid===u)||!hasCfg);
+  return '<button type="button" class="cv-chip'+(ds.length?' on':'')+'" '+(mine?'data-act="tick" data-code="'+o.code+'" title="Tap to tick / untick your visit on the chosen date"':'disabled')+'>'+(ds.length?'✔ ':'○ ')+esc(sn(nameOf(u)))+(u===ow?' (NSO)':'')+(u===me?' (you)':'')+(ds.length?' · '+dmy(ds[ds.length-1])+(ds.length>1?' ×'+ds.length:''):' · pending')+'</button>';}).join('');
+ const canMark=M.some(m=>m.uid===me)||!hasCfg;
+ const det=ids.map(u=>{const l=(((cov[o.code]||{}).v||{})[u]||{}).last;if(!l||!inP(l.d||''))return '';
+  const parts=[];if(l.sk&&l.sk.length)parts.push('<b>SKU not available</b>'+numL(l.sk));if(l.ot&&l.ot.length)parts.push('<b>Other points</b>'+numL(l.ot));if(l.nd&&l.nd.length)parts.push('<b>Needy</b>'+numL(l.nd));if(l.r)parts.push('<b>Remarks:</b> '+esc(l.r));
+  return parts.length?'<div style="margin:6px 0"><span style="color:var(--muted)">'+esc(sn(nameOf(u)))+' · '+dmy(l.d)+'</span>'+parts.join('')+'</div>':'';}).join('');
+ return '<div class="cv-row"><div class="cv-top"><b>'+esc(o.name)+'</b><span class="cv-st '+st+'">'+lab+'</span></div><div style="font-size:12px;color:var(--muted)">'+esc(o.region)+(hasCfg&&ow?' · NSO: <b style="color:var(--text)">'+esc(sn(nameOf(ow)))+'</b>':'')+'</div>'
+  +'<div class="cv-chips">'+chips+(canMark&&currentUser?'<button type="button" class="cv-chip" data-act="remark" data-code="'+o.code+'">💬 Remark</button>':'')+'</div>'+(det?'<details><summary style="cursor:pointer;font-size:12.5px;color:var(--t1,#6ea8ff)">Remarks &amp; findings</summary>'+det+'</details>':'')+'</div>';
+}
+function listHtml(){
+ const M=members(),L=filtered(M),g={};L.forEach(o=>{const k=o.cm||'To be assigned';(g[k]=g[k]||[]).push(o);});
+ const op=!!(cmF||q||showF!=='all');
+ return '<div style="font-size:12.5px;color:var(--muted);margin:0 0 8px">Showing '+L.length+' of '+master.length+' outlets, divided by cluster manager</div>'
+ +(Object.keys(g).sort().map(k=>{const all=master.filter(o=>(o.cm||'To be assigned')===k),vis=all.filter(o=>visitors(o.code).length).length,ow=hasCfg?(cfg.assign[all[0]?all[0].cm:k]||''):'';
+  return '<details class="cv-grp"'+(op?' open':'')+'><summary><b>'+esc(k)+'</b>'+(hasCfg?'<span class="cv-n">NSO: '+(ow?esc(sn(nameOf(ow))):'<i>not set</i>')+'</span>':'')+'<span class="cv-n">'+all.length+' outlets · '+vis+' visited · <b>'+(all.length-vis)+' remaining</b></span></summary>'+g[k].map(o=>card(o,M)).join('')+'</details>';}).join('')||'<div class="nso-note">No outlets match.</div>');
+}
+function setupHtml(){
+ const S=setup,sel=S.users.filter(u=>S.sel[u.uid]),cms={};master.forEach(o=>{const k=o.cm||'To be assigned';cms[k]=(cms[k]||0)+1;});
+ return '<div class="nso-card"><h3 style="margin:0 0 6px">Set NSO managers and divide the outlets</h3>'
+ +'<p style="font-size:13px;color:var(--muted);margin:0 0 10px"><b>Step 1.</b> Tick the NSO managers. Only people with <b>NSO &amp; Events: ON</b> in the Owner Dashboard are listed.</p>'
+ +(S.users.length?S.users.map(u=>'<label style="flex-direction:row;align-items:center;gap:8px;margin:4px 0"><input type="checkbox" data-sel="'+esc(u.uid)+'"'+(S.sel[u.uid]?' checked':'')+'> '+esc(u.name)+'</label>').join(''):'<div class="nso-note">No one has “NSO &amp; Events” switched on yet. Switch it on for your NSO managers in the Owner Dashboard first.</div>')
+ +'<p style="font-size:13px;color:var(--muted);margin:14px 0 6px"><b>Step 2.</b> For each cluster manager, choose the NSO manager who visits his outlets.</p>'
+ +'<div style="overflow-x:auto"><table class="cv-t"><tr><th>Cluster manager</th><th>Outlets</th><th>NSO manager</th></tr>'
+ +Object.keys(cms).sort().map(c=>'<tr><td>'+esc(c)+'</td><td>'+cms[c]+'</td><td><select class="pc-input" data-asg="'+esc(c)+'"><option value="">— not set —</option>'+sel.map(u=>'<option value="'+esc(u.uid)+'"'+(S.assign[c]===u.uid?' selected':'')+'>'+esc(u.name)+'</option>').join('')+'</select></td></tr>').join('')+'</table></div>'
+ +'<div class="nso-actions" style="margin-top:12px"><div class="nso-ag"><button type="button" class="pro-btn primary" data-act="savecfg">Save</button><button type="button" class="pro-btn" data-act="cancelcfg">Cancel</button>'+(hasCfg?'<button type="button" class="pro-btn" data-act="clearcfg">Remove setup</button>':'')+'</div></div><div id="cvMsg" style="font-size:12.5px;margin:8px 0 0"></div></div>';
+}
+function render(){
+ const box=$('nsoCov');if(!box)return;
+ if(err){box.innerHTML='<div class="nso-note" style="color:#F29A9A">'+esc(err)+'</div><button type="button" class="pro-btn" data-act="refresh">Try again</button>';return;}
+ if(!loaded){box.innerHTML='<p style="color:var(--muted)">Loading outlets…</p>';return;}
+ if(setup){box.innerHTML=setupHtml();return;}
+ const M=members(),S=stats(M),cms={};master.forEach(o=>{const k=o.cm||'To be assigned';(cms[k]=cms[k]||{n:0,v:0});cms[k].n++;if(visitors(o.code).length)cms[k].v++;});
+ const cmOpts=Object.keys(cms).sort().map(c=>'<option value="'+esc(c)+'"'+(cmF===c?' selected':'')+'>'+esc(c)+' ('+cms[c].n+')</option>').join('');
+ const kp=M.map(m=>{const p=S.per[m.uid]||{n:0,d:0};return '<div class="nso-kpi good"><span>'+esc(sn(m.name))+(hasCfg?' — assigned outlets visited':' — outlets visited')+'</span><b>'+p.d+' <small>/ '+p.n+'</small></b><div class="cv-bar"><i style="width:'+Math.round(100*p.d/Math.max(1,p.n))+'%"></i></div><span style="margin-top:4px">Remaining: '+(p.n-p.d)+'</span></div>';}).join('');
+ box.innerHTML='<div class="nso-toolbar">'
+  +'<label>Month<input type="month" id="cvMonth" class="pc-input" value="'+esc(ym)+'"'+(allTime?' disabled':'')+'></label>'
+  +'<label>Tick date<input type="date" id="cvDate" class="pc-input" value="'+esc(vdate)+'"></label>'
+  +'<label>Cluster manager<select id="cvCm" class="pc-input"><option value="">All ('+master.length+' outlets)</option>'+cmOpts+'</select></label>'
+  +'<label>Show<select id="cvShow" class="pc-input"><option value="all">All outlets</option><option value="none"'+(showF==='none'?' selected':'')+'>Not visited (remaining)</option>'+(hasCfg?'':'<option value="part"'+(showF==='part'?' selected':'')+'>Partly visited</option>')+'<option value="both"'+(showF==='both'?' selected':'')+'>'+(hasCfg?'Visited':'Visited by all')+'</option>'+M.map(m=>'<option value="m:'+esc(m.uid)+'"'+(showF==='m:'+m.uid?' selected':'')+'>Remaining for '+esc(sn(m.name))+'</option>').join('')+'</select></label>'
+  +'<label>Search<input id="cvQ" class="pc-input" placeholder="Outlet / cluster manager" value="'+esc(q)+'"></label></div>'
+  +'<label style="flex-direction:row;align-items:center;gap:8px;margin:0 0 12px"><input type="checkbox" id="cvAll"'+(allTime?' checked':'')+'> Count visits from all time (not just this month)</label>'
+  +'<div class="nso-kpis"><div class="nso-kpi who"><span>Total outlets</span><b>'+S.tot+'</b></div>'+kp
+  +(hasCfg?'':(M.length>1?'<div class="nso-kpi good"><span>Visited by all '+M.length+'</span><b>'+S.all+'</b></div>':''))
+  +(hasCfg&&S.un.n?'<div class="nso-kpi imp"><span>No NSO manager set</span><b>'+S.un.n+' <small>outlets</small></b></div>':'')
+  +'<div class="nso-kpi good"><span>Visited (anyone)</span><b>'+S.seen+'</b></div><div class="nso-kpi bad"><span>Not visited by anyone</span><b>'+S.none+'</b></div></div>'
+  +(hasCfg?'':'<div class="nso-note">'+(isOwner?'The NSO managers are not set yet. Tap <b>⚙ Set NSO managers</b> to choose them and divide the outlets by cluster manager.':'The owner has not set the NSO managers yet — every outlet is shown for everyone until then.')+'</div>')
+  +'<details style="margin:0 0 12px"><summary style="cursor:pointer;font-weight:700">By cluster manager</summary><div style="overflow-x:auto"><table class="cv-t"><tr><th>Cluster manager</th>'+(hasCfg?'<th>NSO manager</th>':'')+'<th>Outlets</th><th>Visited</th><th>Remaining</th></tr>'
+  +Object.keys(cms).sort().map(c=>{const ow=hasCfg?(cfg.assign[c]||''):'';return '<tr><td>'+esc(c)+'</td>'+(hasCfg?'<td>'+(ow?esc(sn(nameOf(ow))):'<i>not set</i>')+'</td>':'')+'<td>'+cms[c].n+'</td><td>'+cms[c].v+'</td><td><b>'+(cms[c].n-cms[c].v)+'</b></td></tr>';}).join('')+'</table></div></details>'
+  +'<div class="nso-actions" style="margin:0 0 12px"><div class="nso-ag"><button type="button" class="pro-btn" data-act="refresh">⟳ Refresh</button><button type="button" class="pro-btn" data-act="xls">⬇ Excel</button>'+(isOwner?'<button type="button" class="pro-btn primary" data-act="cfg">⚙ Set NSO managers</button><button type="button" class="pro-btn" data-act="upl">⬆ Upload Store Master</button><input type="file" id="cvFile" accept=".xlsx,.xls,.csv" style="display:none">':'')+'</div></div>'
+  +'<div id="cvMsg" style="font-size:12.5px;margin:0 0 8px"></div><div id="cvList">'+listHtml()+'</div>';
+}
+const msg=(t,ok)=>{const m=$('cvMsg');if(m){m.style.color=ok?'#3FB874':'#E15C5C';m.textContent=t||'';}};
+async function put(code,patch){const o=master.find(x=>x.code===code);const uid=currentUser.uid;
+ await db.collection('nso_coverage').doc(code).set({code:code,name:o?o.name:code,v:{[uid]:Object.assign({n:myName()},patch)}},{merge:true});}
+async function tick(code){
+ const uid=currentUser.uid,d=vdate||today(),cur=((((cov[code]||{}).v||{})[uid]||{}).d||[]),has=cur.indexOf(d)>=0;
+ try{await put(code,{d:has?FV.arrayRemove(d):FV.arrayUnion(d)});
+  cov[code]=cov[code]||{code:code,v:{}};cov[code].v=cov[code].v||{};cov[code].v[uid]=Object.assign({},cov[code].v[uid],{n:myName(),d:has?cur.filter(x=>x!==d):cur.concat(d)});
+  render();msg(has?'Visit on '+dmy(d)+' removed.':'Visit on '+dmy(d)+' ticked.',true);
+ }catch(e){msg(e.code==='permission-denied'?'Not allowed by the Firestore rules yet.':(e.message||String(e)));}
+}
+async function remark(code){
+ const o=master.find(x=>x.code===code),t=prompt('Remark for '+(o?o.name:code)+' (visit on '+dmy(vdate)+')','');if(t===null)return;
+ try{await put(code,{d:FV.arrayUnion(vdate||today()),last:{d:vdate||today(),r:t.slice(0,400)}});await load();msg('Remark saved and the visit ticked.',true);}catch(e){msg(e.message||String(e));}
+}
+// called by the Day Book every time a day book is saved: each outlet visit found there is ticked automatically
+window.nsoCovSync=async function(date,items){
+ if(!currentUser)return;
+ for(const it of (items||[])){const m=matchOutlet(it.outlet);if(!m)continue;
+  const last={d:date,r:String(it.rem||'').slice(0,400),nd:(it.nd||[]).slice(0,10).map(x=>String(x).slice(0,160)),sk:(it.sk||[]).slice(0,40).map(x=>String(x).slice(0,80)),ot:(it.bad||[]).slice(0,10).map(x=>String(x).slice(0,160))};
+  try{await db.collection('nso_coverage').doc(m.code).set({code:m.code,name:m.name,v:{[currentUser.uid]:{n:myName(),d:FV.arrayUnion(date),last:last}}},{merge:true});}catch(e){console.warn('coverage not updated',e);}}
+ if(!isOwner)db.collection('nso_team').doc(currentUser.uid).set({name:myName(),at:Date.now()},{merge:true}).catch(()=>{});
+ loaded=false;
+};
+function excel(){
+ const M=members(),H=['Store code','Outlet','Region','Cluster manager'];if(hasCfg)H.push('NSO manager');M.forEach(m=>{H.push(sn(m.name)+' — visited on','Visits');});H.push('Status','Remarks / findings');
+ const rows=[['NSO coverage — '+(allTime?'all time':ym)],H];
+ master.slice().sort((a,b)=>(a.cm||'').localeCompare(b.cm||'')||parseInt(a.code,10)-parseInt(b.code,10)).forEach(o=>{const st=status(o,M),r=[parseInt(o.code,10),o.name,o.region,o.cm];if(hasCfg)r.push(ownerOf(o)?sn(nameOf(ownerOf(o))):'');
+  M.forEach(m=>{const ds=dates(o.code,m.uid).slice().sort();r.push(ds.map(dmy).join(', '),ds.length);});
+  const rm=visitors(o.code).map(u=>{const l=(((cov[o.code]||{}).v||{})[u]||{}).last;if(!l||!inP(l.d||''))return '';const p=[];if(l.sk&&l.sk.length)p.push('SKU not available: '+l.sk.join(', '));if(l.ot&&l.ot.length)p.push('Other points: '+l.ot.join('; '));if(l.nd&&l.nd.length)p.push('Needy: '+l.nd.join('; '));if(l.r)p.push('Remarks: '+l.r);return p.length?sn(nameOf(u))+' ('+dmy(l.d)+') — '+p.join(' | '):'';}).filter(Boolean).join('\n');
+  r.push({both:hasCfg?'Visited':'Visited by all',part:'Partly visited',none:'NOT VISITED'}[st],rm);rows.push(r);});
+ const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:10},{wch:46},{wch:18},{wch:18}].concat(hasCfg?[{wch:16}]:[],M.flatMap(()=>[{wch:22},{wch:8}]),[{wch:16},{wch:70}]);
+ XLSX.utils.book_append_sheet(wb,ws,'Coverage');XLSX.writeFile(wb,'NSO_Coverage_'+(allTime?'all':ym)+'.xlsx');
+}
+async function upload(f){
+ if(!isOwner)return;msg('Reading Store Master…',true);
+ try{const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});let list=[];
+  for(const n of wb.SheetNames){const raw=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:''});let h=-1,c={};
+   for(let i=0;i<Math.min(raw.length,8);i++){const r=raw[i].map(x=>String(x).toLowerCase().trim());const a=r.findIndex(x=>/store code|^code$/.test(x)),b=r.findIndex(x=>/outlet name|store name/.test(x));if(a>=0&&b>=0){h=i;c={a:a,b:b,c:r.findIndex(x=>/cluster/.test(x)),d:r.findIndex(x=>/^region/.test(x))};break;}}
+   if(h<0)continue;for(let i=h+1;i<raw.length;i++){const r=raw[i];const code=parseInt(r[c.a],10),name=String(r[c.b]||'').trim();if(!isFinite(code)||!name)continue;list.push([code,name,c.c>=0?String(r[c.c]||'').trim():'',c.d>=0?String(r[c.d]||'').trim():'']);}
+   if(list.length)break;}
+  if(!list.length)throw new Error('No outlets found. The sheet needs columns “Store Code” and “Outlet Name” (and optionally “Cluster manager”, “Region”).');
+  if(!confirm('Save '+list.length+' outlets as the Store Master? (Visits already ticked are kept.)'))return msg('');
+  await db.collection('app_config').doc('store_master').set({list:list,at:Date.now(),by:currentUser.email});master=list.map(mk);msg(list.length+' outlets saved.',true);render();
+ }catch(e){msg('Upload failed: '+(e.message||e));}
+}
+async function openSetup(){
+ if(!isOwner)return;
+ try{const s=await db.collection('users').get(),users=[];
+  s.docs.forEach(d=>{const x=d.data();if(x.nsoAccess===true&&(x.status||'')==='approved')users.push({uid:d.id,name:x.name||x.email||'User'});});
+  users.sort((a,b)=>a.name.localeCompare(b.name));
+  const sel={};if(hasCfg)cfg.managers.forEach(m=>{sel[m.uid]=true;if(!users.some(u=>u.uid===m.uid))users.push({uid:m.uid,name:m.name||'Manager'});});
+  setup={users:users,sel:sel,assign:Object.assign({},hasCfg?cfg.assign:{})};render();
+ }catch(e){msg('Could not load the people list: '+(e.message||e));}
+}
+async function saveSetup(){
+ const S=setup,sel=S.users.filter(u=>S.sel[u.uid]);if(!sel.length)return msg('Tick at least one NSO manager.');
+ const assign={};Object.keys(S.assign).forEach(c=>{if(S.assign[c]&&S.sel[S.assign[c]])assign[c]=S.assign[c];});
+ try{await db.collection('app_config').doc('nso_setup').set({managers:sel.map(u=>({uid:u.uid,name:u.name})),assign:assign,at:Date.now(),by:currentUser.email});
+  setup=null;loaded=false;render();await load();msg('NSO managers saved.',true);}catch(e){msg('Could not save: '+(e.message||e));}
+}
+// ── wiring ──
+function init(){
+ const box=$('nsoCov'),btn=$('nsoCovBtn'),sub=$('nsoSub');if(!box||!btn||!sub)return;
+ btn.addEventListener('click',()=>{if(!canUse())return;$('nsoBook').style.display='none';$('nsoExp').style.display='none';box.style.display='';sub.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===btn));
+  if(!loaded||Date.now()-stamp>120000){loaded=false;render();load();}else render();});
+ sub.addEventListener('click',e=>{if(e.target.closest('button[data-v]'))box.style.display='none';},true);
+ box.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+  if(a==='tick')tick(b.dataset.code);else if(a==='remark')remark(b.dataset.code);else if(a==='refresh'){loaded=false;setup=null;render();load();}
+  else if(a==='xls'){try{excel();}catch(x){msg(x.message);}}else if(a==='upl'){const f=$('cvFile');if(f)f.click();}
+  else if(a==='cfg')openSetup();else if(a==='cancelcfg'){setup=null;render();}else if(a==='savecfg')saveSetup();
+  else if(a==='clearcfg'){if(!confirm('Remove the NSO manager setup? The board goes back to showing every outlet for everyone.'))return;try{await db.collection('app_config').doc('nso_setup').delete();setup=null;loaded=false;render();load();}catch(x){msg(x.message||String(x));}}});
+ box.addEventListener('change',e=>{const t=e.target,id=t.id;
+  if(t.dataset&&t.dataset.sel!==undefined&&setup){setup.sel[t.dataset.sel]=t.checked;Object.keys(setup.assign).forEach(c=>{if(setup.assign[c]===t.dataset.sel&&!t.checked)delete setup.assign[c];});render();return;}
+  if(t.dataset&&t.dataset.asg!==undefined&&setup){setup.assign[t.dataset.asg]=t.value;return;}
+  if(id==='cvMonth'){ym=t.value||ym;render();}else if(id==='cvAll'){allTime=t.checked;render();}else if(id==='cvDate'){vdate=t.value||today();}
+  else if(id==='cvCm'){cmF=t.value;render();}else if(id==='cvShow'){showF=t.value;render();}
+  else if(id==='cvFile'){const f=t.files&&t.files[0];t.value='';if(f)upload(f);}});
+ box.addEventListener('input',e=>{if(e.target.id==='cvQ'){q=e.target.value;const l=$('cvList');if(l)l.innerHTML=listHtml();}});
+ const _s=switchTab;switchTab=function(n){_s(n);if(n===19){box.style.display='none';fillSku();}};
+}
+// SKU search list for the "SKUs not available" box of every visit
+async function fillSku(){const dl=$('nsoSkuDl');if(!dl||dl.dataset.f==='1'||typeof skuLoad!=='function'||!canUse())return;try{const L=await skuLoad();dl.innerHTML=L.filter(x=>!x.unavailable).map(x=>'<option value="'+esc(x.sku)+'">').join('');dl.dataset.f='1';}catch(e){}}
+init();
+})();
+</script>
+<script>
+// ══ SALES DASHBOARD — shows the Bolas sales dashboard inside the app. The OWNER uploads the dashboard HTML file (page + data); it is stored privately in Firestore
+//    (sales_dash/*) and only the owner and people with "Sales: ON" can open it. Phones keep a saved copy and re-download only when the owner uploads a newer file. ══
+(function(){
+const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const canSales=()=>!!(isOwner||salesAccess), col=()=>db.collection('sales_dash'), CH=800000, MARK='<!--BOLAS_DATA-->';
+let blobUrl='',busy=false;
+const say=(t,bad)=>{const m=$('slMsg');if(m){m.style.color=bad?'#E15C5C':'var(--muted)';m.textContent=t||'';}};
+const b64=u8=>{let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s);};
+const gz=async t=>b64(new Uint8Array(await new Response(new Blob([t]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()));
+const gunzip=async s=>new Response(new Blob([Uint8Array.from(atob(s),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+// phone-side saved copy
+const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open('bolas_sales',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});
+const idbGet=async k=>{const d=await idb();return new Promise((ok,no)=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});};
+const idbSet=async(k,v)=>{const d=await idb();return new Promise((ok,no)=>{const q=d.transaction('kv','readwrite').objectStore('kv').put(v,k);q.onsuccess=()=>ok();q.onerror=()=>no(q.error);});};
+const idbDel=async k=>{const d=await idb();return new Promise(ok=>{const q=d.transaction('kv','readwrite').objectStore('kv').delete(k);q.onsuccess=()=>ok();q.onerror=()=>ok();});};
+// split the dashboard file into: page (without data) + the data blocks
+window.slSplit=function(html){
+ const re=/<script type="text\/x-data" data-id="([^"]+)" data-format="([^"]+)">([\s\S]*?)<\/script>/g,parts=[];let m,tpl='',last=0;
+ while((m=re.exec(html))){tpl+=html.slice(last,m.index)+(parts.length?'':MARK);last=re.lastIndex;parts.push({id:m[1],fmt:m[2],b:m[3].trim()});}
+ tpl+=html.slice(last);return{tpl:tpl,parts:parts};
+};
+window.slAssemble=function(tpl,parts){return tpl.replace(MARK,()=>parts.map(p=>'<script type="text/x-data" data-id="'+p.id+'" data-format="'+p.fmt+'">'+p.b+'<\/script>').join('\n'));};
+async function writeChunks(id,str){const n=Math.max(1,Math.ceil(str.length/CH));for(let i=0;i<n;i++)await col().doc(id+'_'+i).set({s:str.slice(i*CH,(i+1)*CH)});return n;}
+async function upload(f){
+ if(!isOwner||busy)return;busy=true;
+ try{
+  say('Reading the file…');const html=await f.text(),sp=window.slSplit(html);
+  if(!sp.parts.some(p=>p.id==='daily')||!sp.parts.some(p=>p.id==='stores'))throw new Error('This is not the Bolas sales dashboard file (the sales data is missing).');
+  const prev=await col().doc('meta').get().catch(()=>null),pm=prev&&prev.exists?prev.data():null;
+  const tm=html.match(/<title>([^<]*)<\/title>/),am=html.match(/Data up to <b>([^<]+)<\/b>/);
+  say('Saving the page…');const tplN=await writeChunks('tpl',await gz(sp.tpl)),parts=[];
+  for(const p of sp.parts){say('Saving data '+(parts.length+1)+' of '+sp.parts.length+' ('+p.id+')…');parts.push({id:p.id,fmt:p.fmt,n:await writeChunks(p.id,p.b)});}
+  await col().doc('meta').set({ver:Date.now(),asOf:am?am[1]:(tm?tm[1]:''),title:tm?tm[1]:'',uploadedAt:Date.now(),by:currentUser.email,tplN:tplN,parts:parts});
+  if(pm){   // remove saved pieces the new file no longer needs
+   const keep={tpl:tplN};parts.forEach(p=>{keep[p.id]=p.n;});const old=[{id:'tpl',n:pm.tplN||0}].concat(pm.parts||[]);
+   for(const o of old){for(let i=(keep[o.id]||0);i<(o.n||0);i++)await col().doc(o.id+'_'+i).delete().catch(()=>{});}}
+  await idbDel('pack').catch(()=>{});say('Saved. Opening the dashboard…');busy=false;await view(true);
+ }catch(e){busy=false;say('Upload failed: '+(e.code==='permission-denied'?'Firestore rules do not allow “sales_dash” yet — publish the new rules file.':(e.message||e)),true);}
+}
+async function fetchPack(meta){
+ const get=async(id,n)=>{const ds=await Promise.all(Array.from({length:n},(_,i)=>col().doc(id+'_'+i).get()));return ds.map((d,i)=>{if(!d.exists)throw new Error('A saved part is missing ('+id+'_'+i+'). Ask the owner to upload the file again.');return d.data().s;}).join('');};
+ let done=0;const tick=()=>say('Downloading the latest data… '+(++done)+' / '+(meta.parts.length+1));
+ const tpl=await get('tpl',meta.tplN).then(async s=>{tick();return gunzip(s);});
+ const parts=await Promise.all(meta.parts.map(async p=>{const b=await get(p.id,p.n);tick();return{id:p.id,fmt:p.fmt,b:b};}));
+ return{ver:meta.ver,tpl:tpl,parts:parts};
+}
+async function view(force){
+ const fr=$('slFrame'),info=$('slInfo');if(!fr||!canSales())return;
+ try{
+  say('Checking for new data…');const mm=await col().doc('meta').get();
+  if(!mm.exists){fr.style.display='none';info.textContent=isOwner?'No dashboard uploaded yet.':'The dashboard is not available yet.';say(isOwner?'Tap “⬆ Upload dashboard file” and choose your Bolas_Sales_Dashboard HTML file.':'Please ask the owner to upload it.');return;}
+  const meta=mm.data();let pack=force?null:await idbGet('pack').catch(()=>null);
+  if(!pack||pack.ver!==meta.ver){pack=await fetchPack(meta);await idbSet('pack',pack).catch(()=>{});}
+  if(blobUrl)URL.revokeObjectURL(blobUrl);
+  blobUrl=URL.createObjectURL(new Blob([window.slAssemble(pack.tpl,pack.parts)],{type:'text/html'}));
+  fr.src=blobUrl;fr.style.display='';info.innerHTML='Data up to <b>'+esc(meta.asOf||'—')+'</b> · updated '+new Date(meta.uploadedAt).toLocaleDateString('en-GB')+(isOwner?' by '+esc(meta.by||''):'');say('');
+ }catch(e){say(e.code==='permission-denied'?'You do not have access to the sales dashboard. Ask the owner to switch “Sales” on for you.':'Could not open the dashboard: '+(e.message||e),true);}
+}
+function bar(){const b=$('slBar');if(!b||b.dataset.f)return;b.dataset.f='1';
+ b.innerHTML='<button type="button" class="btn-dl" id="slRef">⟳ Refresh</button><button type="button" class="btn-dl" id="slFull">⛶ Full screen</button>'+(isOwner?'<button type="button" class="btn-dl" id="slUp">⬆ Upload dashboard file</button><input type="file" id="slFile" accept=".html,.htm" style="display:none">':'');
+ $('slRef').onclick=()=>view(true);$('slFull').onclick=()=>{if(blobUrl)window.open(blobUrl,'_blank');};
+ if(isOwner){$('slUp').onclick=()=>$('slFile').click();$('slFile').onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f)upload(f);};}}
+// tab + access
+const only=()=>!!(currentUser&&typeof emailToCompany==='function'&&emailToCompany(currentUser.email));
+const pa=applyAccessTabs;applyAccessTabs=function(){pa.apply(this,arguments);const ok=canSales()&&!only(),t=document.querySelector('.tab[data-tab="21"]');if(t)t.style.display=ok?'':'none';
+ if(!ok&&$('panel21')&&$('panel21').classList.contains('active'))switchTab(5);};
+const ps=switchTab;switchTab=function(n){if(n===21&&(!canSales()||only()))return;ps(n);if(n===21){bar();view(false);}};
+if(typeof PANEL_NAMES!=='undefined')PANEL_NAMES[21]='Sales Dashboard';
+firebase.auth().onAuthStateChanged(u=>{if(!u){idbDel('pack').catch(()=>{});if(blobUrl){URL.revokeObjectURL(blobUrl);blobUrl='';}const f=$('slFrame');if(f){f.removeAttribute('src');f.style.display='none';}}});
 })();
 </script>
 </body>
