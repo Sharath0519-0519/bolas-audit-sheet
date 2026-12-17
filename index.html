@@ -1554,7 +1554,7 @@ textarea.ml-in{min-height:170px;resize:vertical;font-family:'DM Mono',monospace;
   <div class="setup-card" style="margin:18px 0 6px;max-width:780px">
     <div class="setup-card-hdr"><div class="setup-num" style="background:#E8710A">3</div><h3>Upload the lists — image, PDF or Excel</h3></div>
     <p class="pro-lead">Upload the <strong>Items taken</strong>, <strong>Items returned</strong> and <strong>Items invoiced</strong> lists — a photo, a PDF or an Excel file for each. Balances are worked out automatically.</p>
-    <details class="pro-help"><summary>How the uploads are processed</summary><p>Upload <strong>Items taken</strong>, <strong>Items returned</strong> and <strong>Items invoiced</strong> (a photo, a PDF or an Excel file each). The balance is worked out for you. For the <strong>Invoice Analysis</strong> Excel you first tick the customers who were invoiced at the event (type “vija” to filter; each customer + invoice shows once), then the <strong>No.Of Packs</strong> of every <strong>Pack Unit</strong> is totalled into the <strong>Invoice</strong> column. Invoice and returned uploads only fill the rows you already have — they never add, move or rename a row. If one item is sold on 5 invoice lines, all 5 are added together into its one row. An item that is missing? Add it with <strong>+ Add item</strong> below.</p></details>
+    <details class="pro-help"><summary>How the uploads are processed</summary><p>Upload <strong>Items taken</strong>, <strong>Items returned</strong> and <strong>Items invoiced</strong> (a photo, a PDF or an Excel file each). The balance is worked out for you. For the <strong>Invoice Analysis</strong> Excel you first tick the customers who were invoiced at the event (type “vija” to filter; each customer + invoice shows once), then the <strong>No.Of Packs</strong> of every <strong>Pack Unit</strong> is totalled into the <strong>Invoice</strong> column. Invoice and returned uploads only fill the rows you already have — they never add, move or rename a row. If one item is sold on 5 invoice lines, all 5 are added together into its one row. An item that is missing? Add it with <strong>+ Add item</strong> below. Item names are matched to the built-in <strong>SKU list</strong> (all 34 SKUs) and written with the <strong>full SKU name</strong> — “pepper cashew 25 g” becomes <strong>Bolas Pepper Cashews Pack Of 25 G</strong>. If a name could be more than one SKU, or is not in the list, it is kept as written and you are told.</p></details>
     <input type="file" id="evImpFile" accept=".xlsx,.xls,.csv,.pdf,image/*" style="display:none">
     <button class="download-btn ev-btn" onclick="evImportPick('taken')"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>Upload items taken</button>
     <button class="download-btn ev-btn" onclick="evImportPick('ret')"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>Upload items returned</button>
@@ -9893,7 +9893,11 @@ function rateStatus(fn){
   else if(n)st.innerHTML='✓ Using the '+n+' saved Rate Manager prices (upload a file here to override).';
   else{st.style.color='var(--muted)';st.textContent='No price list yet — upload a PDF / Excel, or type the prices.';}
 }
-function fillList(){$('evItemList').innerHTML=pool().slice(0,3000).map(v=>'<option value="'+esc(v.name)+'">').join('');}
+function fillList(){   // the Item box suggests the full SKU names first, then the names from the price list
+  const seen=new Set(),o=[]; EV_SKUS.forEach(k=>{seen.add(k.name.toLowerCase());o.push(k.name);});
+  pool().slice(0,3000).forEach(v=>{const n=String(v.name||''),l=n.toLowerCase();if(n&&!seen.has(l)){seen.add(l);o.push(n);}});
+  $('evItemList').innerHTML=o.map(n=>'<option value="'+esc(n)+'">').join('');
+}
 
 // ── table ──
 const blank=()=>({name:'',own:'',other:'',from:'',price:'',ret:'',d:[],pm:false,pa:false,mn:''});
@@ -9979,7 +9983,7 @@ function outletFull(v){
 $('evBody').addEventListener('change',e=>{
   const f=e.target.dataset.f, r=rows[+e.target.closest('tr').dataset.i];
   if(f==='from'){const full=outletFull(e.target.value); if(full!==e.target.value){e.target.value=full;} r.from=full; return;}
-  if(f!=='name')return; r.unm=false; r.pm=false; autoPrice(r); render();
+  if(f!=='name')return; const sk=skuResolve(r.name); if(sk.sku)r.name=sk.sku; r.unm=false; r.pm=false; autoPrice(r); render();
 });
 $('evOutlet').addEventListener('change',e=>{e.target.value=outletFull(e.target.value);});
 const focusRow=i=>{const n=document.querySelectorAll('#evBody tr')[i];const f=n&&n.querySelector('.ev-in');if(f)f.focus();};
@@ -10024,6 +10028,66 @@ function headerQx(t,kind){
   if(c<0||t[c].x==null||!isFinite(t[c].x))return null;
   return (t[c].x+(t[c].x1!=null?t[c].x1:t[c].x))/2;
 }
+// header row → left / right edge of the item-name column (the columns are the groups of header words that have a wide gap between them)
+function nameColumn(h,maxX){
+  if(h.some(t=>t.x1==null||!isFinite(t.x)||!isFinite(t.x1)))return null;
+  const g=Math.max(8,maxX*0.035),cells=[];
+  h.slice().sort((a,b)=>a.x-b.x).forEach(t=>{const e=cells[cells.length-1];if(e&&t.x-e.x1<=g){e.x1=Math.max(e.x1,t.x1);e.s+=' '+t.s;}else cells.push({x0:t.x,x1:t.x1,s:t.s});});
+  const i=cells.findIndex(c=>/item|product|particular|descr|sku|name/i.test(c.s)&&!/code|categ|group|hsn|barcode|\bno\b/i.test(c.s));
+  if(i<0)return null;
+  return{l:i>0?(cells[i-1].x1+cells[i].x0)/2:-Infinity,r:i<cells.length-1?cells[i+1].x0-maxX*0.012:Infinity};
+}
+// Table with a header: the item name is read ONLY from the item-name column (category / Sample-Sell / row-number columns are ignored) and a name that
+// wraps onto a second line (“Bolas Smoked Almond” + “Pack Of 200 G”) is joined back into one full name. The quantity is read from the quantity column,
+// whether it sits on the first or on the second line of the row. null → this layout is not recognised, the older reader is used instead.
+function parseTable(L,from,nc,qx,tol){
+  const mid=t=>(t.x+(t.x1!=null?t.x1:t.x))/2, lines=[];
+  for(let i=from;i<L.length;i++){
+    const t=L[i], nums=[]; t.forEach((x,j)=>{if(isFinite(mid(x))&&Math.abs(mid(x)-qx)<=tol&&qtyAt(t,j)!=null)nums.push({x,j});});
+    const pick=nums.length?nums.reduce((a,c)=>Math.abs(mid(c.x)-qx)<Math.abs(mid(a.x)-qx)?c:a):null;
+    let nt=t.filter(x=>isFinite(mid(x))&&mid(x)>=nc.l&&mid(x)<=nc.r&&!(pick&&x===pick.x));
+    if(nc.l===-Infinity&&nt.length>1&&/^\d{1,3}$/.test(nt[0].s)&&!PACK_U.test(nt[1].s))nt=nt.slice(1);   // row number in front
+    const text=nt.map(x=>x.s).join(' ').replace(/[|]/g,' ').replace(/\s+/g,' ').trim();
+    if(!text&&!pick)continue; lines.push({text,q:pick?qtyAt(t,pick.j):null});
+  }
+  // brand / first word that starts most rows (e.g. “Bolas”): a line that does not start with it continues the row above
+  const fw=new Map(), first=s=>{const m=/^[A-Za-z]{3,}/.exec(s);return m?m[0].toLowerCase():'';}; let nl=0;
+  lines.forEach(l=>{if(!l.text)return;nl++;const w=first(l.text);if(w)fw.set(w,(fw.get(w)||0)+1);});
+  let starter=null,sc=0; fw.forEach((c,w)=>{if(c>sc){sc=c;starter=w;}}); if(sc<3||sc<nl*0.25)starter=null;
+  const recs=[]; let R=null;
+  lines.forEach(l=>{
+    if(!l.text){if(R&&R.q==null)R.q=l.q;return;}
+    const w=first(l.text), cont=starter&&R&&R.n<3&&!(w&&(w===starter||sameW(w,starter)))&&(R.q==null||l.q==null);
+    if(cont){R.text+=' '+l.text;R.n++;if(R.q==null&&l.q!=null)R.q=l.q;return;}
+    R={text:l.text,q:l.q,n:1};recs.push(R);
+  });
+  const out=[];
+  recs.forEach(r=>{
+    const name=r.text.replace(/[|:;,\-–]+$/,'').replace(/\s+/g,' ').trim();
+    if(name.length<3||!/[A-Za-z]{3}/.test(name)||/^(sub\s*total|grand\s*total|total)\b/i.test(name))return;
+    if(r.q!=null&&r.q>0)out.push({name,q:r.q});
+    else if(skuResolve(name).sku)out.push({name,q:0,noq:true});   // a SKU was read but its quantity was not seen — the row is still created
+  });
+  return out;
+}
+// No header row (cropped screenshot): find the quantity column (numbers lined up on the right) and the item-name column
+// (the left edge where most words start, up to the first wide empty gap) from the positions of the words themselves.
+function guessColumns(L,maxX){
+  const toks=[]; L.forEach(l=>l.forEach(t=>{if(isFinite(t.x)&&t.x1!=null&&isFinite(t.x1))toks.push(t);})); if(toks.length<12)return null;
+  const mid=t=>(t.x+t.x1)/2, g=Math.max(8,maxX*0.035), w=maxX*0.012;
+  const qc=[]; L.forEach(l=>l.forEach((t,j)=>{if(isFinite(t.x1)&&mid(t)>maxX*0.55&&qtyAt(l,j)!=null)qc.push(mid(t));})); qc.sort((a,b)=>a-b);
+  let best=[],cur=[]; qc.forEach(c=>{if(cur.length&&c-cur[cur.length-1]>maxX*0.05){if(cur.length>best.length)best=cur;cur=[];}cur.push(c);}); if(cur.length>best.length)best=cur;
+  if(best.length<3)return null; const qx=best[best.length>>1];
+  const al=toks.filter(t=>/[A-Za-z]{2}/.test(t.s)&&mid(t)<qx-maxX*0.05); if(al.length<6)return null;
+  let lx=null,lc=0; al.forEach(a=>{const c=al.filter(b=>Math.abs(b.x-a.x)<=w).length;if(c>lc){lc=c;lx=a.x;}}); if(lc<4)return null;
+  const l=lx-w*1.5, iv=toks.filter(t=>t.x>=l&&mid(t)<qx-maxX*0.05).sort((a,b)=>a.x-b.x); if(!iv.length)return null;
+  // how many words cover each x position: the name column ends where it falls (almost) to zero for a wide stretch — a stray mark in the gap cannot bridge it
+  const bw=Math.max(2,w/2),n=Math.ceil(maxX/bw)+2,cov=new Array(n).fill(0);
+  iv.forEach(t=>{for(let b=Math.floor(t.x/bw);b<=Math.floor(t.x1/bw)&&b<n;b++)cov[b]++;});
+  const b0=Math.max(0,Math.floor(lx/bw)),th=Math.max(2,Math.max(...cov.slice(b0))*0.08); let end=b0,run=0;
+  for(let b=b0;b<n;b++){if(cov[b]>=th){end=b;run=0;}else{run++;if(run*bw>=g)break;}}
+  return{nc:{l,r:Math.min((end+1)*bw+w,qx-maxX*0.06)},qx};
+}
 // lines from a PDF / photo → [{name,q}]
 function parseLines(lines,kind){
   const L=lines.map(splitToks).filter(l=>l.length); let hdr=-1,qx=null;
@@ -10048,6 +10112,11 @@ function parseLines(lines,kind){
     if(!q||q<=0||name.length<3||!/[A-Za-z]{3}/.test(name)||SKIP_TXT.test(name))continue;
     out.push({name,q});
   }
+  // second reader (item-name column + wrapped names joined) — used when it finds at least as many real SKUs as the simple reader above
+  let T=null;
+  if(hdr>=0&&qx!=null){const nc=nameColumn(L[hdr],maxX);if(nc)T=parseTable(L,hdr+1,nc,qx,tol);}
+  else{const G=guessColumns(L,maxX);if(G)T=parseTable(L,0,G.nc,G.qx,tol);}
+  if(T&&T.length){const sc=a=>a.filter(i=>skuResolve(i.name).sku).length,a=sc(T),b=sc(out);if(a>b||(a===b&&a>0)||!out.length)return T;}
   return out;
 }
 async function pdfTextLines(file){
@@ -10201,6 +10270,80 @@ function sim(A,B){
 }
 function bestOf(Ps,list){let b=null,bs=0;list.forEach(c=>{const s=Math.max(...Ps.map(P=>sim(P,c.P)));if(s>bs){bs=s;b=c;}});return bs>=.75?b:null;}
 const r3=v=>Math.round(v*1000)/1000;
+// ══ FULL SKU LIST (from the “Soul Sante Products and Props” sheet → Products tab) ══
+// Whatever is written in an uploaded image / PDF / Excel (or typed) — “pepper cashew 25 g”, “smoked almond 200g” — is matched to
+// this list and the row gets the FULL SKU name, e.g. “Bolas Pepper Cashews Pack Of 25 G”. Not sure → the name is kept as written.
+const EV_SKUS=[
+  ['GOURMET SNACKS','Bolas Smoked Almond Pack Of 200 G'],
+  ['GOURMET SNACKS','Bolas Wood Fired Cashews Pack Of 200 G'],
+  ['GOURMET SNACKS','Bolas Coastal Masala Cashew Fried Pack 200 G'],
+  ['GOURMET SNACKS','Bolas Honey Roasted Cashew Pack Of 200 G'],
+  ['GOURMET SNACKS','Bolas Cashew Pepper Dry Roasted Pack Of 200 G'],
+  ['GOURMET SNACKS','Bolas Pistachio Dry Roasted And Salted 200 G'],
+  ['STAPLE','Bolas Walnut Kernel Pack Of 200 G'],
+  ['EXOTIC','Bolas American Pecan Roasted And Salted 200 G'],
+  ['EXOTIC','Bolas Turkish Hazelnut Roasted and Salted 50G'],
+  ['EXOTIC','Bolas Roasted And Salted Macadamia Nuts 200 G'],
+  ['EXOTIC','Bolas Raw Brazil Nuts Pack Of 200 G'],
+  ['EXOTIC','Bolas Gourmet Trail Mix Pack Of 200 G'],
+  ['DATES','Bolas Jumbo Medjool Dates Pack Of 500 G'],
+  ['DATES','Bolas Safawi Dates Pack Of 250 G'],
+  ['DATES','Bolas Seedless Tunisian Dates Jar Of 400 G'],
+  ['SWEETS','Bolas Coffee Kaju Katli Pack Of 100 G'],
+  ['SWEETS','Bolas Jaggery Kaju Katli Pack Of 200 G'],
+  ['SWEETS','Bolas Kaju Mysore Pak Pack Of 250 G'],
+  ['SWEETS','Bolas Anjeer Dry Fruits Barfi Pack Of 250 G'],
+  ['SWEETS','Bolas Dryfruits Laddoo Pack Of 150 G'],
+  ['SNACK PACKS','Bolas Dry Roasted Salted Cashew Pack Of 25 G'],
+  ['SNACK PACKS','Bolas Dry Roasted Salted Almond Pack Of 25 G'],
+  ['SNACK PACKS','Bolas Pepper Cashews Pack Of 25 G'],
+  ['SNACK PACKS','Bolas Dry Roasted Salted Pista Pack Of 25 G'],
+  ['SNACK PACKS','Bolas Roasted Salted Pumpkin Seeds Pack 25 G'],
+  ['SNACK PACKS','Bolas Roasted Peri Peri Sunflower Seed 25 G'],
+  ['SNACK PACKS','Bolas Daily Trail Mix Pack Of 30 G'],
+  ['SNACK PACKS','Bolas Peri Peri Trail Mix Pack Of 30 G'],
+  ['SNACK PACKS','Bolas Roasted Seeds Mix Pack Of 30 G'],
+  ['SNACK PACKS','Bolas Salted Party Nuts Pack Of 28 G'],
+  ['MAKHANA','Bolas Makhana Peri Peri Pack Of 50 G'],
+  ['MAKHANA','Bolas Makhana Korean Kimchi Pack Of 50 G'],
+  ['MAKHANA','Bolas Makhana Salt And Pepper Pack Of 50 G'],
+  ['MAKHANA','Bolas Makhana Roasted And Salted Pack Of 50 G']
+].map(a=>({cat:a[0],name:a[1]}));
+const SK_AL={pista:'pistachio',badam:'almond',akhrot:'walnut',anjir:'anjeer',laddu:'laddoo',ladoo:'laddoo',laddo:'laddoo',piri:'peri',kathli:'katli',khatli:'katli',kimchee:'kimchi',mejdool:'medjool'};
+const SK_NOISE=new Set(['sample','sell','sale','free','qty','nos','no','new','pouch','tin','bag','tub']);   // table words / packaging — never decide which SKU it is
+// weight written in the name → grams (null when no weight is written)
+function skSize(s){
+  const m=/(\d+(?:\.\d+)?)\s*(kgs?|kilograms?|gms?|grams?|g)\b/i.exec(String(s||'')); if(!m)return null;
+  const v=parseFloat(m[1]); return Math.round(/^k/i.test(m[2])?v*1000:v);
+}
+function skPrep(raw){
+  const s=String(raw||'').toLowerCase().replace(/dry\s*fruits?/g,'dryfruit').replace(/(peri|piri)\s*(peri|piri)/g,'peri peri').replace(/mysore\s*pak/g,'mysore pak').replace(/kaju\s*(katli|kathli|khatli)/g,'kaju katli');
+  const t=tok(s).map(x=>SK_AL[x]||x), nums=t.filter(isN).map(parseFloat);
+  const w=[...new Set(t.filter(x=>!isN(x)&&!GEN.has(x)&&!SK_NOISE.has(x)))], size=skSize(s);
+  return{w,size,hint:size==null&&nums.length===1?nums[0]:null};
+}
+function levd(a,b){const m=a.length,n=b.length;let d=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){let p=d[0];d[0]=i;for(let j=1;j<=n;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t;}}return d[n];}
+// a = word written by the person, b = word in the SKU name (typo-tolerant: macadamia/macademia, hazelnut/hazlenut, pista → pistachio)
+const skSame=(a,b)=>a===b||(a.length>=4&&b.length>=4&&(levd(a,b)<=(a.length>=7&&b.length>=7?2:1)))||(a.length>=5&&b.length>a.length&&b.startsWith(a));
+const EV_SKU_P=EV_SKUS.map(k=>Object.assign({},k,skPrep(k.name)));
+// → {sku:'Bolas …'} when sure, {amb:[…]} when more than one SKU fits, {} when nothing in the list fits
+function skuResolve(raw){
+  const U=skPrep(raw); if(!U.w.length)return{};
+  const sc=[];
+  EV_SKU_P.forEach(S=>{
+    if(U.size!=null&&S.size!=null&&U.size!==S.size)return;                      // 25 g and 200 g are different SKUs
+    const cov=U.w.filter(x=>S.w.some(y=>skSame(x,y))).length/U.w.length;          // how much of what was written is in this SKU
+    if(cov<1&&!(U.w.length>=4&&cov>=.75))return;
+    const rec=S.w.filter(y=>U.w.some(x=>skSame(x,y))).length/S.w.length;          // how much of this SKU was written
+    const sz=(U.size!=null&&U.size===S.size)||(U.hint!=null&&U.hint===S.size)?.1:0;
+    sc.push({S,s:cov*.7+rec*.3+sz,ex:cov===1&&rec===1});
+  });
+  if(!sc.length)return{};
+  sc.sort((a,b)=>b.s-a.s); const a=sc[0],b=sc[1];
+  if(a.ex&&!(b&&b.ex))return{sku:a.S.name};
+  if(!b||a.s-b.s>=.1)return{sku:a.S.name};
+  return{amb:sc.filter(x=>a.s-x.s<.1).slice(0,4).map(x=>x.S.name)};
+}
 let pend=null;   // invoiced / returned items that are not in the Taken rows (never added unless you press the button)
 
 // Taken list → creates the rows.  Invoiced / Returned → ONLY fills the rows that already exist (nothing is added, moved or renamed).
@@ -10208,11 +10351,22 @@ function applyImport(items,kind){
   const add=(($('evImpMode')||{}).value==='add'); pend=null;
   if(kind==='taken')rows=rows.filter(r=>r.name||num(r.own)||num(r.other)||num(r.ret)||(r.d||[]).some(x=>x&&(num(x.add)||num(x.smp)||num(x.inv))));   // only the empty placeholder rows go
   const cand=rows.filter(r=>String(r.name).trim()).map(r=>({r,P:prep(r.name)})), hits=new Map(), miss=[], fresh=[], byDay=new Map();
+  const fixed=[], unk=[], amb=[], noq=[], freshSet=new Set(), nz=x=>String(x==null?'':x).toLowerCase().replace(/\s+/g,' ').trim();
   let total=0,filled=0,matched=0;
   items.forEach(it=>{
-    const Ps=[prep(it.name)]; if(it.alt)Ps.push(prep(it.alt)); const day=(kind==='inv'&&it.day!=null)?it.day:cur; total+=it.q;
+    // what is written (“pepper cashew 25 g”) → the FULL SKU name from the SKU list (“Bolas Pepper Cashews Pack Of 25 G”)
+    let sk=skuResolve(it.name); if(!sk.sku&&it.alt){const s2=skuResolve(it.alt);if(s2.sku)sk=s2;}
+    const nm=sk.sku||it.name;
+    if(sk.sku){if(nz(sk.sku)!==nz(it.name))fixed.push([it.name,sk.sku]);}
+    else if(kind==='taken'){if(sk.amb)amb.push({name:it.name,opts:sk.amb});else unk.push(it.name);}
+    const Ps=[prep(nm)]; if(nm!==it.name)Ps.push(prep(it.name)); if(it.alt)Ps.push(prep(it.alt)); const day=(kind==='inv'&&it.day!=null)?it.day:cur; total+=it.q;
+    if(it.noq){   // the name was read but no quantity was seen
+      let c=bestOf(Ps,cand);
+      if(!c&&kind==='taken'){const r=blank();r.name=nm;rows.push(r);c={r,P:Ps[0]};cand.push(c);fresh.push(nm);freshSet.add(r);}
+      noq.push(c?c.r.name:nm); return;
+    }
     let c=bestOf(Ps,cand);
-    if(!c&&kind==='taken'){const r=blank();r.name=it.name;rows.push(r);c={r,P:Ps[0]};cand.push(c);fresh.push(r.name);}
+    if(!c&&kind==='taken'){const r=blank();r.name=nm;rows.push(r);c={r,P:Ps[0]};cand.push(c);fresh.push(r.name);freshSet.add(r);}
     if(c){matched++;filled+=it.q;const m=hits.get(c.r)||new Map();m.set(day,(m.get(day)||0)+it.q);hits.set(c.r,m);byDay.set(day,(byDay.get(day)||0)+it.q);return;}
     let u=bestOf(Ps,miss); if(!u){u={name:it.name,P:Ps[0],q:0,days:new Map()};miss.push(u);}
     u.q+=it.q; u.days.set(day,(u.days.get(day)||0)+it.q);
@@ -10230,7 +10384,7 @@ function applyImport(items,kind){
   if(kind==='ret'&&hits.size)cur=nDays()-1;   // “Taken back to Store” is on the last day — show it
   if(miss.length)pend={kind,miss};
   render();
-  return{lines:items.length,matched,rowsHit:hits.size,fresh,miss,total:r3(total),filled:r3(filled),byDay};
+  return{lines:items.length,matched,rowsHit:hits.size,freshHit:[...hits.keys()].filter(r=>freshSet.has(r)).length,fresh,miss,total:r3(total),filled:r3(filled),byDay,fixed,unk,amb,noq};
 }
 // the button in the message: only when YOU decide the not-found items should become rows
 window.evAddMissing=()=>{
@@ -10253,8 +10407,12 @@ $('evImpFile').addEventListener('change',async e=>{
     if(!items.length)throw new Error('No item + quantity found in “'+file.name+'”. Make sure the item names and the quantity column are clearly visible — or add the items yourself with “+ Add item”.');
     const s=applyImport(items,kind), nd=nDays(), pk=n=>fmt(n)+' pack'+(n===1?'':'s');
     let h='✓ <strong>'+IMP_LABEL[kind]+'</strong>: '+(ex.invoices?ex.invoices+' invoice'+(ex.invoices===1?'':'s')+' selected · ':'')+'read '+s.lines+' line'+(s.lines===1?'':'s')+' from '+esc(file.name)+'.';
-    if(kind==='taken')h+=' '+(s.rowsHit-s.fresh.length)+' existing row'+(s.rowsHit-s.fresh.length===1?'':'s')+' updated, '+s.fresh.length+' new item'+(s.fresh.length===1?'':'s')+' added.';
+    if(kind==='taken')h+=' '+(s.rowsHit-s.freshHit)+' existing row'+(s.rowsHit-s.freshHit===1?'':'s')+' updated, '+s.fresh.length+' new item'+(s.fresh.length===1?'':'s')+' added.';
     else h+=' <strong>'+pk(s.filled)+'</strong> filled into '+s.rowsHit+' of your Taken rows'+(s.matched>s.rowsHit?' (the lines of the same item were added together into its one row)':'')+'.';
+    if(s.fixed.length)h+='<br>✓ <strong>'+s.fixed.length+'</strong> name'+(s.fixed.length===1?'':'s')+' matched to the SKU list and written with the full SKU name'+(kind==='taken'?'':' (to find the row)')+' — e.g. “'+esc(s.fixed[0][0])+'” → <strong>'+esc(s.fixed[0][1])+'</strong>.';
+    if(s.noq.length)h+='<br><span style="color:#D6923B">⚠ '+(kind==='taken'?'Quantity not seen for '+s.noq.length+' item'+(s.noq.length===1?'':'s')+' — the row'+(s.noq.length===1?' is':'s are')+' added, please type the quantity: ':s.noq.length+' item'+(s.noq.length===1?'':'s')+' read without a quantity (skipped): ')+s.noq.slice(0,5).map(esc).join(', ')+(s.noq.length>5?' …':'')+'</span>';
+    if(kind==='taken'&&s.amb.length)h+='<br><span style="color:#D6923B">⚠ '+s.amb.length+' name'+(s.amb.length===1?'':'s')+' could be more than one SKU — kept as written, please pick the right one from the Item box: '+s.amb.slice(0,3).map(a=>'“'+esc(a.name)+'” ('+a.opts.slice(0,3).map(esc).join(' / ')+')').join('; ')+(s.amb.length>3?' …':'')+'</span>';
+    if(kind==='taken'&&s.unk.length)h+='<br><span style="color:#D6923B">⚠ '+s.unk.length+' item'+(s.unk.length===1?' is':'s are')+' not in the SKU list — kept as written: '+s.unk.slice(0,6).map(esc).join(', ')+(s.unk.length>6?' …':'')+'</span>';
     if(kind!=='taken'&&s.miss.length){
       const mp=s.total-s.filled;
       h+='<br><span style="color:#D6923B">⚠ '+s.miss.length+' item'+(s.miss.length===1?' is':'s are')+' not in your Taken rows ('+pk(mp)+') — <strong>not filled, your rows are unchanged</strong>: '+s.miss.slice(0,6).map(u=>esc(u.name)+' ('+fmt(u.q)+')').join(', ')+(s.miss.length>6?' …':'')+'. Add them yourself with “+ Add item”, or <button class="mini-btn" onclick="evAddMissing()" style="border:1px solid #D6923B;color:#D6923B;margin-left:4px">＋ add these '+s.miss.length+' as new rows</button></span>';
