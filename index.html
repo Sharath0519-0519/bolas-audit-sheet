@@ -615,7 +615,7 @@ textarea.ml-in{min-height:170px;resize:vertical;font-family:'DM Mono',monospace;
 <body>
 
 <!-- ══ OWNER LOGIN GATE — shown until someone signs in with Google ══ -->
-<div id="authGate">
+<div id="authGate" style="display:none">
   <div class="auth-card">
     <div class="suite-icon"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.5C5 6 3.5 9 4 12.5c.5 3.5 3 6 6.5 6.8 3.7.8 7-.8 8.5-4 1.3-2.8.7-5.8-1.5-7.8"/><path d="M15.5 4.5c1 1.5 1.2 3 .5 4.5"/></svg></div>
     <h1>Bolas <span>Stock Suite</span></h1>
@@ -1753,6 +1753,116 @@ textarea.ml-in{min-height:170px;resize:vertical;font-family:'DM Mono',monospace;
     #panel19 .nso-actions,#panel19 .nso-ag{width:100%}
     #panel19 .nso-ag .pro-btn{flex:1 1 130px}
     #panel19 .nso-agl{flex:0 0 100%;margin:0 0 2px}
+  }
+  /* ══ NSO polish — spacing, cards, KPI tiles, compact phone layout. Looks only; nothing about how the screen works is changed. ══ */
+  #panel19{max-width:1100px;margin:0 auto;padding:24px 24px 72px}
+  #panel19 .section-head{padding:18px 20px;margin:0 0 18px;border:1px solid rgba(110,142,243,.24);border-radius:16px;background:linear-gradient(135deg,rgba(110,142,243,.18),rgba(110,142,243,.04) 62%,transparent)}
+  #panel19 .pro-hico{width:46px;height:46px;border-radius:13px;border:0;background:linear-gradient(135deg,#7C9AF6,#4F6FD8);color:#fff;box-shadow:0 6px 16px rgba(80,110,220,.38)}
+  #panel19 .section-head h2{font-size:22px}
+  /* tabs */
+  #panel19 .nso-tabs{display:flex;width:100%;gap:6px;padding:5px;margin:0 0 18px;background:var(--surface);border:1px solid var(--border);border-radius:14px}
+  #panel19 .nso-tabs button{flex:1 1 0;justify-content:center;padding:11px 12px;border-radius:10px;font-size:14px;white-space:nowrap;transition:background .15s,color .15s}
+  #panel19 .nso-tabs button.on{background:linear-gradient(135deg,#7C9AF6,#5B7FE0);box-shadow:0 4px 14px rgba(91,127,224,.4)}
+  /* date / filter bar */
+  #panel19 .nso-toolbar{border-radius:14px;background:linear-gradient(180deg,var(--surface2),var(--surface))}
+  /* KPI tiles */
+  #panel19 .nso-kpis{grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:10px;margin-bottom:18px}
+  #panel19 .nso-kpi{padding:14px 14px 12px;border:1px solid var(--border);border-top:1px solid var(--border);border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.01))}
+  #panel19 .nso-kpi span{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase}
+  #panel19 .nso-kpi b{margin-top:6px;font-size:26px;font-variant-numeric:tabular-nums}
+  #panel19 .nso-kpi.good{border-color:rgba(76,201,131,.38);background:linear-gradient(180deg,rgba(76,201,131,.15),rgba(76,201,131,.03))}
+  #panel19 .nso-kpi.bad{border-color:rgba(242,118,118,.38);background:linear-gradient(180deg,rgba(242,118,118,.15),rgba(242,118,118,.03))}
+  #panel19 .nso-kpi.imp{border-color:rgba(232,169,79,.4);background:linear-gradient(180deg,rgba(232,169,79,.16),rgba(232,169,79,.03))}
+  #panel19 .nso-kpi.who{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;border-color:rgba(110,142,243,.45);background:linear-gradient(135deg,rgba(110,142,243,.22),rgba(110,142,243,.05))}
+  #panel19 .nso-kpi.who b{margin:0;font-size:22px;text-align:right}
+  #panel19 .nso-kpi.who b small{font-size:16px;font-weight:700}
+  /* visit cards */
+  #panel19 .nso-v{margin-bottom:18px;border-radius:16px;box-shadow:0 2px 12px rgba(0,0,0,.3)}
+  #panel19 .nso-vh{padding:14px 18px;background:linear-gradient(135deg,rgba(110,142,243,.15),rgba(110,142,243,.04))}
+  #panel19 .nso-vn{width:36px;height:36px;border-radius:50%;font-size:15px;background:linear-gradient(135deg,#7C9AF6,#4F6FD8);box-shadow:0 3px 10px rgba(80,110,220,.45)}
+  #panel19 .nso-vtitle{font-size:16px}
+  #panel19 .nso-v.closed{border-left:4px solid var(--t1);margin-bottom:12px}
+  #panel19 .nso-sec{padding:18px 20px}
+  #panel19 .nso-sech{display:flex;align-items:center;gap:9px;font-size:12px;color:#B8C2D6}
+  #panel19 .nso-sech::before{content:'';flex:none;width:4px;height:14px;border-radius:3px;background:var(--t1)}
+  /* SOP checklist */
+  #panel19 .nso-sop{border-radius:14px;background:var(--surface)}
+  #panel19 .nso-sop>summary{padding:13px 16px}
+  #panel19 .nso-sh{margin:18px 0 6px;padding:7px 10px;border-radius:8px;background:rgba(110,142,243,.08);color:#A9BBF8}
+  #panel19 .nso-sr{padding:11px 4px}
+  #panel19 .nso-sr.no{padding:11px 10px;border-radius:10px;margin:3px 0}
+  #panel19 .nso-tk{height:34px}
+  #panel19 .nso-sh .pro-btn{flex:none;white-space:nowrap}
+  /* observations: good / bad / improvement */
+  #panel19 .nso-fs{padding:0 12px 12px;border:1px solid var(--border);border-radius:14px;overflow:hidden;background:var(--surface)}
+  #panel19 .nso-fh{margin:0 -12px 12px;padding:14px 14px 11px;background:var(--cb)}
+  #panel19 .nso-fh .ic{width:18px;height:18px}
+  #panel19 .nso-f{padding:12px;border-radius:12px;background:var(--surface2)}
+  #panel19 .nso-ph img{height:64px;border-radius:9px}
+  /* buttons + empty state + actions */
+  #panel19 .pro-btn.nso-addv{min-height:50px;border-radius:14px!important;background:rgba(110,142,243,.07)!important}
+  #panel19 .pro-btn.nso-addv:hover{background:rgba(110,142,243,.14)!important}
+  #panel19 .nso-card{border-radius:16px}
+  #panel19 .nso-actions{padding:16px 18px;border-radius:16px;background:linear-gradient(180deg,var(--surface2),var(--surface))}
+  #panel19 .nso-empty{padding:40px 18px;border:1px dashed #3A4355;border-radius:16px;background:rgba(255,255,255,.02)}
+  #panel19 .nso-chip{padding:6px 13px}
+  #panel19 .table-wrap{border-radius:14px;overflow:hidden}
+  #panel19 .table-wrap tbody tr:nth-child(even) td{background:rgba(255,255,255,.02)}
+  #panel19 .table-wrap td.nso-amt{font-weight:700;font-variant-numeric:tabular-nums}
+  #panel19 .table-wrap td[data-l="Date"]{white-space:nowrap}
+  #panel19 #nsoCov .cv-row,#panel19 #nsoCov .cv-grp{border-radius:14px}
+
+  @media(max-width:700px){
+    #panel19{padding:16px 14px 56px}
+    #panel19 .section-head{padding:14px;gap:12px;margin-bottom:14px}
+    #panel19 .pro-hico{width:40px;height:40px;border-radius:11px}
+    #panel19 .section-head h2{font-size:19px}
+    #panel19 .section-head p{font-size:12.5px;line-height:1.5}
+    #panel19 .nso-tabs{gap:4px;padding:4px;margin-bottom:14px}
+    #panel19 .nso-tabs button{flex-direction:column;gap:4px;padding:9px 4px;font-size:12px;line-height:1.2}
+    #panel19 .nso-tabs button .ic{width:20px;height:20px}
+    #panel19 .nso-toolbar{padding:12px 14px}
+    #panel19 .nso-kpis{grid-template-columns:repeat(3,1fr);gap:8px}
+    #panel19 .nso-kpi{padding:11px 10px 10px}
+    #panel19 .nso-kpi span{font-size:10px;letter-spacing:.05em}
+    #panel19 .nso-kpi b{font-size:22px}
+    #panel19 .nso-sec{padding:16px 14px}
+    #panel19 .nso-vh{padding:12px 14px;flex-wrap:wrap}
+    #panel19 .nso-vt{flex:1 1 100%}
+    #panel19 .nso-vtitle{white-space:normal}
+    #panel19 .nso-vb{flex:1 1 100%;justify-content:flex-start}
+    #panel19 .nso-vb .pro-btn{flex:1}
+    #panel19 .nso-v.closed .nso-vh{flex-wrap:nowrap}
+    #panel19 .nso-v.closed .nso-vt{flex:1 1 auto;min-width:0}
+    #panel19 .nso-v.closed .nso-vb{flex:none}
+    #panel19 .nso-v.closed .nso-vb .pro-btn{flex:none}
+    #panel19 .pc-input{font-size:16px;min-height:46px}
+    #panel19 .nso-q{font-size:15px;min-height:40px}
+    #panel19 .pro-btn.sm{min-height:36px}
+    #panel19 .nso-seg{display:flex;width:100%}
+    #panel19 .nso-tk{flex:1;height:40px;min-width:0}
+    #panel19 .nso-pa{width:100%}
+    #panel19 .nso-pa .pro-btn{flex:1}
+    #panel19 .nso-fs{padding:0 10px 10px}
+    #panel19 .nso-fh{margin:0 -10px 10px}
+    #panel19 .nso-fa .pro-btn{flex:1 1 auto}
+    /* expenses: one card per expense instead of a wide table */
+    #panel19 .table-wrap{background:none;border:0;overflow:visible}
+    #panel19 .table-wrap .table-scroll{overflow:visible}
+    #panel19 .table-wrap table,#panel19 .table-wrap tbody,#panel19 .table-wrap tr,#panel19 .table-wrap td{display:block;width:100%;min-width:0}
+    #panel19 .table-wrap thead{display:none}
+    #panel19 .table-wrap tbody tr{margin:0 0 10px;padding:8px 14px;background:var(--surface);border:1px solid var(--border);border-radius:14px}
+    #panel19 .table-wrap tbody td{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:7px 0;border:0;background:none!important;text-align:right!important;font-size:13.5px}
+    #panel19 .table-wrap tbody td::before{content:attr(data-l);flex:none;color:var(--muted);font-size:12px;font-weight:600;text-align:left}
+    #panel19 .table-wrap tbody tr{display:grid;grid-template-columns:1fr auto;column-gap:12px;padding:6px 14px 8px}
+    #panel19 .table-wrap tbody td{grid-column:1/-1;padding:5px 0;font-size:13px}
+    #panel19 .table-wrap tbody td[data-l="Date"],#panel19 .table-wrap tbody td[data-l="Amount ₹"]{grid-row:1;padding:8px 0 10px;margin-bottom:4px;border-bottom:1px solid var(--border)}
+    #panel19 .table-wrap tbody td[data-l="Date"]{grid-column:1;font-size:14px;font-weight:700}
+    #panel19 .table-wrap tbody td[data-l="Amount ₹"]{grid-column:2;font-size:18px;color:#9DB2F7}
+    #panel19 .table-wrap tbody td[data-l="Date"]::before,#panel19 .table-wrap tbody td[data-l="Amount ₹"]::before{content:none}
+    #panel19 .table-wrap tbody td.nso-act{justify-content:flex-end;gap:8px;padding-top:10px;margin-top:4px;border-top:1px solid var(--border)}
+    #panel19 .table-wrap tbody td.nso-act::before{content:none}
+    #panel19 .table-wrap tbody td:empty{display:none}
   }
   </style>
   <div class="section-head">
@@ -4587,6 +4697,11 @@ const firebaseConfig = {
 
 firebase.initializeApp(firebaseConfig);
 const fbAuth = firebase.auth();
+// Keep the person signed in when they leave the app / switch tabs and come back (the browser may reload the page)
+fbAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(e => console.warn('persistence', e));
+// Don't flash the login screen while the saved session is being restored; if Firebase is slow/offline, show it after 8s
+setTimeout(() => { const ag = document.getElementById('authGate'), sh = document.getElementById('appShell'), pg = document.getElementById('pendingGate'), og = document.getElementById('outletGate');
+  if (!currentUser && ag && ag.style.display === 'none' && sh.style.display !== 'block' && (!pg || pg.style.display !== 'flex') && (!og || og.style.display !== 'flex')) ag.style.display = 'flex'; }, 8000);
 const db = firebase.firestore();
 let currentUser = null;
 let p14MyOpt = false;   // owner-granted: this cluster manager gets “★ My assigned outlets” in the Sales Report Type list
@@ -10960,11 +11075,40 @@ $('evExpFile').addEventListener('change',async e=>{
 // ── opening the tab ──
 const today=()=>typeof localDateKey==='function'?localDateKey(new Date()):new Date().toISOString().slice(0,10);
 function lockOutlet(){const o=$('evOutlet');if(isStaffUser()&&myOutletName){o.value=myOutletName;o.readOnly=true;}else o.readOnly=false;}
+// ── keep the unsaved event work on this device, so leaving for 30+ minutes (or the page reloading) loses nothing ──
+const DRAFT_F=['evOutlet','evName','evDate','evDateTo','evLoc','evStaff','evRemarks'];
+let draftReady=false, draftTried=false, draftT=null;
+const draftKey=()=>currentUser?'bolasEvDraft_'+currentUser.uid:null;
+function saveDraft(){
+  const k=draftKey(); if(!k||!draftReady)return;
+  try{
+    const f={}; DRAFT_F.forEach(i=>{f[i]=$(i).value;});
+    const has=rows.some(r=>String(r.name||'').trim()||r.own||r.other||r.ret)||exps.length||f.evName||f.evLoc||f.evStaff||f.evRemarks;
+    if(!has){localStorage.removeItem(k);return;}
+    localStorage.setItem(k,JSON.stringify({evId:evId,f:f,rows:rows,cur:cur,exps:exps,ts:Date.now()}));
+  }catch(e){}
+}
+function saveDraftSoon(){clearTimeout(draftT);draftT=setTimeout(saveDraft,400);}
+function restoreDraft(){
+  const k=draftKey(); if(!k)return false;
+  try{
+    const raw=localStorage.getItem(k); if(!raw)return false;
+    const d=JSON.parse(raw); if(!d||!Array.isArray(d.rows))return false;
+    evId=d.evId||null; DRAFT_F.forEach(i=>{if(d.f&&d.f[i]!=null)$(i).value=d.f[i];});
+    rows=d.rows.length?d.rows:[blank()]; exps=Array.isArray(d.exps)?d.exps:[]; cur=Math.min(d.cur||0,Math.max(0,nDays()-1));
+    return true;
+  }catch(e){return false;}
+}
+['input','change','click'].forEach(t=>document.addEventListener(t,e=>{if(e.target.closest&&e.target.closest('#panel17'))saveDraftSoon();},true));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveDraft();});
+window.addEventListener('pagehide',saveDraft);
 async function open(){
+  let restoredDraft=false; if(!draftTried){draftTried=true;restoredDraft=restoreDraft();}
   if(!rows.length)rows=[blank()]; if(!$('evDate').value)$('evDate').value=today(); lockOutlet();
   if(typeof p3LoadOutletDatalist==='function')try{p3LoadOutletDatalist();}catch(e){}
   if(typeof p3LoadPersistedRates==='function')await p3LoadPersistedRates();
   cands=null; rows.forEach(r=>{if(!r.price)autoPrice(r);}); fillList(); rateStatus(); render(); renderExp(); loadHist();
+  draftReady=true; if(restoredDraft)msg('Your unsaved work was restored — press Save when done.',true);
 }
 const prev=switchTab; switchTab=function(n){prev(n); if(n===17&&typeof canUseNsoEvent==='function'&&canUseNsoEvent())open();};
 })();
@@ -11202,13 +11346,40 @@ const pts=(b,k)=>(b.visits||[]).reduce((a,v)=>a+(v[k]||[]).filter(f=>String(f.t|
 const vIds=v=>[...new Set(KS.flatMap(k=>(v[k]||[]).flatMap(f=>f.p||[])).concat(sopAll(v).filter(x=>x.s==='no').flatMap(x=>x.p||[])))];
 const nph=b=>(b.visits||[]).reduce((a,v)=>a+vIds(v).length,0);
 const normB=(x,uid)=>{const b=Object.assign({uid,name:uid===currentUser.uid?myName():'',date,visits:[],summary:''},x||{});b.visits=(b.visits||[]).map(v=>Object.assign(blankV(),v,{good:(v.good||[]).map(f=>f.a?{t:f.t||'',p:f.p||[],a:true}:{t:f.t||'',p:f.p||[]}),bad:(v.bad||[]).map(f=>f.a?{t:f.t||'',p:f.p||[],a:true}:{t:f.t||'',p:f.p||[]}),imp:(v.imp||[]).map(f=>({t:f.t||'',p:f.p||[]})),chk:v.chk||{},chkP:v.chkP||{},dis:v.dis||[],cust:(v.cust||[]).map(c=>({t:c.t||'',s:c.s||'',n:c.n||'',p:c.p||[]})),skus:v.skus||''}));return b;};
+// ── keep unsaved Day Book + expense-form work on this device (put back after a reload) ──
+const NK=()=>currentUser?'bolasNsoDraft_'+currentUser.uid+'_'+date:null, EK=()=>currentUser?'bolasNsoExp_'+currentUser.uid:null;
+function nsoDraftNow(){
+  try{
+    const k=NK();
+    if(k&&book&&book.uid===currentUser.uid&&book.date===date){
+      if(dirty)localStorage.setItem(k,JSON.stringify({b:{visits:book.visits,summary:book.summary||''},dv:[...dirtyV],cl:[...closed]}));
+      else localStorage.removeItem(k);
+    }
+    const e=EK();
+    if(e&&draft&&!edit&&(draft.cat||draft.amt||draft.to||draft.det||draft.place||draft.bid))localStorage.setItem(e,JSON.stringify(draft));
+    else if(e&&!edit&&draft)localStorage.removeItem(e);
+  }catch(x){}
+}
+let nsoDT=null; const nsoDraftSoon=()=>{clearTimeout(nsoDT);nsoDT=setTimeout(nsoDraftNow,400);};
+['input','change','click'].forEach(t=>document.addEventListener(t,e=>{if(e.target.closest&&e.target.closest('#panel19'))nsoDraftSoon();},true));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)nsoDraftNow();});
+window.addEventListener('pagehide',nsoDraftNow);
+function nsoRestore(uid){
+  try{
+    if(!currentUser||uid!==currentUser.uid)return false;
+    const raw=localStorage.getItem(NK()); if(!raw)return false; const d=JSON.parse(raw); if(!d||!d.b)return false;
+    const b=normB(Object.assign({},book,{visits:d.b.visits||[],summary:d.b.summary||''}),uid); b.date=date; book=b; dirty=true;
+    dirtyV.clear(); (d.dv||[]).forEach(x=>dirtyV.add(x)); closed.clear(); (d.cl||[]).forEach(x=>closed.add(x));
+    return true;
+  }catch(x){return false;}
+}
 async function loadBook(uid){
   const seq=++loadSeq;
   $('nsoBook').innerHTML='<p style="color:var(--muted);font-size:12px">Loading…</p>';
   try{
     const d=await db.collection('nso_daybook').doc(uid+'_'+date).get(); if(seq!==loadSeq)return; book=normB(d.exists?d.data():null,uid); book.date=date; closed.clear(); savedIds.clear(); justSaved.clear(); dirtyV.clear(); dirty=false; book.visits.forEach(v=>{closed.add(v.id);savedIds.add(v.id);});
     if(isOwner){const q=await db.collection('nso_daybook').where('date','==',date).get(); others=q.docs.map(x=>x.data()).filter(x=>x.uid!==currentUser.uid).map(x=>({uid:x.uid,name:x.name||x.uid,n:(x.visits||[]).length}));}else others=[];
-    if(seq!==loadSeq)return; renderBook();
+    if(seq!==loadSeq)return; const rsd=nsoRestore(uid); renderBook(); if(rsd)say('Your unsaved Day Book was restored — press Save when done.',true);
   }catch(e){if(seq!==loadSeq)return;$('nsoBook').innerHTML='<p style="color:#E15C5C;font-size:12px">'+(e.code==='permission-denied'?'Firestore rules don’t allow “nso_daybook” yet — add the rules from nso_firestore_rules.txt, then reload.':esc(e.message))+'</p>';}
 }
 function statHtml(){const b=book;
@@ -11348,7 +11519,7 @@ async function saveBook0(one){   // one = id of a single visit ("Save visit"), o
     justSaved.clear(); pay.forEach(x=>{savedIds.add(x.id);dirtyV.delete(x.id);}); dirty=one?book.visits.some(x=>!pay.some(p=>p.id===x.id)&&(x.outlet.trim()||x.work.trim()||x.rem.trim())):false;
     if(one){const ix=book.visits.findIndex(x=>x.id===one);book.visits[ix]=pay.find(x=>x.id===one);closed.add(one);justSaved.add(one);}
     else{book.visits=pay;pay.forEach(x=>{closed.add(x.id);justSaved.add(x.id);});}
-    renderBook(); say('✓ '+(one?'Visit saved.':'Day book saved.')+(np?' <span style="color:#D6923B">'+np+' point'+(np===1?'':'s')+' without a photo.</span>':''),true);
+    renderBook(); nsoDraftNow(); say('✓ '+(one?'Visit saved.':'Day book saved.')+(np?' <span style="color:#D6923B">'+np+' point'+(np===1?'':'s')+' without a photo.</span>':''),true);
     if(one){const c=document.querySelector('#nsoBook [data-vi="'+book.visits.findIndex(x=>x.id===one)+'"]');if(c)c.scrollIntoView({behavior:'smooth',block:'nearest'});}
   }catch(e){say(e.code==='permission-denied'?'Firestore rules don’t allow “nso_daybook” / “app_images” yet — add nso_firestore_rules.txt.':esc(e.message),false);}
 }
@@ -11436,7 +11607,7 @@ function issuesOf(x){
   return o;
 }
 async function loadExp(){
-  if(!draft)draft=newDraft(); $('nsoExp').innerHTML='<p style="color:var(--muted);font-size:12px">Loading…</p>';
+  if(!draft){draft=newDraft();try{const r=localStorage.getItem(EK());if(r)Object.assign(draft,JSON.parse(r),{id:''});}catch(x){}} $('nsoExp').innerHTML='<p style="color:var(--muted);font-size:12px">Loading…</p>';
   try{
     const q=isOwner?db.collection('nso_expenses').orderBy('date','desc').limit(800):db.collection('nso_expenses').where('uid','==',currentUser.uid);
     exps=(await q.get()).docs.map(d=>Object.assign({id:d.id},d.data())); renderExp();
@@ -11463,9 +11634,9 @@ function renderExp(){
     +'<div class="nso-kpis">'+kp('Total spent','₹'+fmt(tot),'who')+kp('Expenses',L.length)+kp('With bill',L.length-nb.length,'good')+kp('No bill',nb.length+' <small>· ₹'+fmt(nb.reduce((a,x)=>a+num(x.amt),0))+'</small>','imp')+'</div>'
     +(Object.keys(byC).length?'<div class="nso-cats"><span class="nso-agl">By category</span>'+Object.entries(byC).map(([c,v])=>'<span class="nso-chip">'+esc(c)+'<b>₹'+fmt(v)+'</b></span>').join('')+'</div>':'');
   h+=L.length?'<div class="table-wrap"><div class="table-scroll"><table><thead><tr><th>Date</th>'+(isOwner?'<th>Manager</th>':'')+'<th>Category</th><th>Given to</th><th>Details</th><th>Amount ₹</th><th>Bill</th><th></th></tr></thead><tbody>'
-    +L.slice().reverse().map(x=>'<tr data-id="'+esc(x.id)+'"><td>'+esc(dmy(x.date))+'</td>'+(isOwner?'<td style="text-align:left">'+esc(x.name||'')+'</td>':'')+'<td style="text-align:left">'+esc(x.cat)+'</td><td style="text-align:left">'+esc(x.to||'')+'</td><td style="text-align:left">'+esc((x.det||'')+(x.place?' · '+x.place:''))+'</td><td>'+fmt(num(x.amt))+'</td>'
-      +'<td>'+(x.mode==='bill'?'<button type="button" class="pro-btn sm" data-act="viewbill" data-bid="'+esc(x.bid)+'">'+ICO.clip+'View</button>':'<span class="nso-warn">No bill'+(x.nb?' — '+esc(x.nb):'')+'</span>')+'</td>'
-      +'<td style="white-space:nowrap">'+((isOwner||x.uid===currentUser.uid)?'<button type="button" class="pro-btn sm" data-act="editexp">Edit</button> <button type="button" class="pro-btn sm danger" data-act="delexp">Delete</button>':'')+'</td></tr>').join('')+'</tbody></table></div></div>'
+    +L.slice().reverse().map(x=>'<tr data-id="'+esc(x.id)+'"><td data-l="Date">'+esc(dmy(x.date))+'</td>'+(isOwner?'<td data-l="Manager" style="text-align:left">'+esc(x.name||'')+'</td>':'')+'<td data-l="Category" style="text-align:left">'+esc(x.cat)+'</td><td data-l="Given to" style="text-align:left">'+esc(x.to||'')+'</td><td data-l="Details" style="text-align:left">'+esc((x.det||'')+(x.place?' · '+x.place:''))+'</td><td data-l="Amount ₹" class="nso-amt">'+fmt(num(x.amt))+'</td>'
+      +'<td data-l="Bill">'+(x.mode==='bill'?'<button type="button" class="pro-btn sm" data-act="viewbill" data-bid="'+esc(x.bid)+'">'+ICO.clip+'View</button>':'<span class="nso-warn">No bill'+(x.nb?' — '+esc(x.nb):'')+'</span>')+'</td>'
+      +'<td class="nso-act" style="white-space:nowrap">'+((isOwner||x.uid===currentUser.uid)?'<button type="button" class="pro-btn sm" data-act="editexp">Edit</button> <button type="button" class="pro-btn sm danger" data-act="delexp">Delete</button>':'')+'</td></tr>').join('')+'</tbody></table></div></div>'
     :'<div class="nso-empty"><b>No expenses in this month</b><span>Expenses you add above will appear here.</span></div>';
   h+='<div class="nso-actions"><div class="nso-ag"><span class="nso-agl">Share &amp; export</span><button type="button" class="pro-btn wa" data-act="waexp">'+ICO.wa+'WhatsApp</button><button type="button" class="pro-btn pdf" data-act="pdfexp">'+ICO.pdf+'PDF</button><button type="button" class="pro-btn xls" data-act="xlsxexp">'+ICO.xls+'Excel</button></div></div><div id="nsoMsg3" class="nso-msg"></div>';
   $('nsoExp').innerHTML=h; $('nsoExp').querySelectorAll('img[data-bid]').forEach(im=>BolasImg.get(im.dataset.bid).then(u=>{if(u)im.src=u;}));
@@ -11497,7 +11668,7 @@ async function saveExp(){
     if(rec.bid)await BolasImg.flush([rec.bid]);
     const ref=edit?db.collection('nso_expenses').doc(edit):db.collection('nso_expenses').doc(); await ref.set(rec,{merge:false});
     logActivity('save_expense',19,'Expense · '+rec.cat+' · ₹'+rec.amt); const keep=rec.date;
-    edit=null; draft=newDraft(); draft.date=keep; if(!String(rec.date).startsWith(month))month=String(rec.date).slice(0,7); await loadExp(); say('✓ Expense saved.',true,'nsoMsg2');
+    edit=null; draft=newDraft(); draft.date=keep; try{localStorage.removeItem(EK());}catch(x){} if(!String(rec.date).startsWith(month))month=String(rec.date).slice(0,7); await loadExp(); say('✓ Expense saved.',true,'nsoMsg2');
   }catch(e){say(e.code==='permission-denied'?'Firestore rules don’t allow “nso_expenses” / “app_images” yet — add nso_firestore_rules.txt.':esc(e.message),false,'nsoMsg2');}
 }
 const periodName=()=>{const [y,m]=month.split('-');return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m-1]+' '+y;};
@@ -12521,6 +12692,7 @@ async function load(){
   const r=await Promise.all([col('items').orderBy('name').get(),cd().get(),col('invoices').orderBy('no','desc').limit(50).get(),col('transfers').orderBy('at','desc').limit(20).get(),col('customers').orderBy('name').get().catch(()=>({docs:[]})),col('purchases').orderBy('at','desc').limit(10).get().catch(()=>({docs:[]}))]);
   items=r[0].docs.map(x=>Object.assign({id:x.id},x.data()));biz=r[1].exists?r[1].data():{};locs=biz.locations&&biz.locations.length?biz.locations:['Main Store'];
   invs=r[2].docs.map(x=>Object.assign({id:x.id},x.data()));trs=r[3].docs.map(x=>x.data());cus=r[4].docs.map(x=>Object.assign({id:x.id},x.data()));pur=r[5].docs.map(x=>x.data());if(locs.indexOf(loc)<0)loc=locs[0];
+  if(!bdDone){bdDone=true;try{const raw=localStorage.getItem(bdKey());if(raw&&!cart.length){const d=JSON.parse(raw);if(d&&Array.isArray(d.cart)&&d.cart.length||d&&d.cust&&(d.cust.n||d.cust.p)){cart=d.cart||[];cust=Object.assign(cust,d.cust||{});if(d.loc&&locs.indexOf(d.loc)>=0)loc=d.loc;step=cart.length?(d.step||1):1;sub='bill';say('Your unfinished bill was restored.');}}}catch(e){}}
  }catch(e){say(e.code==='permission-denied'?'Firebase rules do not allow Billing yet — add the rules for companies/{company}.':'Could not load: '+(e.message||e),1);}
  render();
 }
@@ -12643,7 +12815,19 @@ function vInv(){
  return '<div class="bl-r">'+szSel()+'</div><div class="cards">'
  +(invs.map(v=>{const x=v.status==='cancelled';return '<div class="cd"><div class="tp"><b>'+E(v.num)+'</b><b>'+R(v.total)+'</b></div><div style="font-size:12px;color:var(--muted)">'+new Date(v.at).toLocaleString()+' · '+E(v.cust||'Walk-in')+' · '+E(v.loc)+'</div><div style="margin:6px 0">'+(x?'<span class="chip lo">Cancelled</span>':(num(v.due)>0?'<span class="chip" style="border-color:#E3A21A;color:#E3A21A">Due '+R(v.due)+'</span>':'<span class="chip">Paid'+(v.mode?' · '+E(v.mode):'')+'</span>'))+'</div><div class="bl-r" style="margin:0"><button class="mini-btn" data-id="'+v.id+'" onclick="BL.print(this.dataset.id)">🖨 Print</button><button class="mini-btn" data-id="'+v.id+'" onclick="BL.wa(this.dataset.id)">WhatsApp</button>'+(x?'':'<button class="mini-btn" data-id="'+v.id+'" onclick="BL.cancel(this.dataset.id)">Cancel bill</button>')+'</div></div>';}).join('')||'<p style="color:var(--muted)">No invoices yet.</p>')+'</div>';
 }
+const bdKey=()=>currentUser?'bolasBillDraft_'+currentUser.uid+'_'+co():null; let bdDone=false;
+function bdSave(){
+  try{
+    const k=bdKey(); if(!k||!bdDone)return;
+    const c=Object.assign({},cust); if($('blCust'))c.n=$('blCust').value; if($('blPh'))c.p=$('blPh').value; if($('blDisc'))c.d=num($('blDisc').value); if($('blMode'))c.m=$('blMode').value; if($('blPaid'))c.a=$('blPaid').value;
+    if(cart.length||String(c.n||'').trim()||String(c.p||'').trim())localStorage.setItem(k,JSON.stringify({cart:cart,cust:c,loc:loc,step:step}));
+    else localStorage.removeItem(k);
+  }catch(e){}
+}
+let bdT=null; ['input','change','click'].forEach(t=>document.addEventListener(t,e=>{if(e.target.closest&&e.target.closest('#panel20')){clearTimeout(bdT);bdT=setTimeout(bdSave,400);}},true));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)bdSave();}); window.addEventListener('pagehide',bdSave);
 function render(){
+ bdSave();
  if(!$('blBody'))return;$('blCo').innerHTML='Company: <b>'+E(co().toUpperCase())+'</b> · stock reduces automatically when a bill is saved'+(isOwner?' &nbsp;|&nbsp; Owner: open company <input class="bl-in" id="blOv" placeholder="company code" style="width:130px" value="'+E(ovr)+'"> <button class="mini-btn" onclick="BL.ov()">Go</button> <button class="mini-btn" onclick="BL.ov(1)">My own</button>':'');
  $('blTabs').innerHTML=T.map(t=>'<button class="'+(sub===t[0]?'on':'')+'" onclick="BL.go(\''+t[0]+'\')">'+t[1]+'</button>').join('');
  $('blBody').innerHTML='<div id="blMsg">'+msg+'</div>'+({bill:vBill,stock:vStock,transfer:vTr,inv:vInv,cust:vCust}[sub])();
@@ -12695,7 +12879,7 @@ const BL=window.BL={
     sn.forEach((s,k)=>{if(!s.exists)throw new Error('An item was deleted.');if(cq(s.data(),loc)<need[ids[k]])throw new Error('Not enough '+s.data().name+' at '+loc+' (only '+cq(s.data(),loc)+').');});
     const n=(cs.exists?num(cs.data().n):0)+1,v={no:n,num:'INV-'+String(n).padStart(4,'0'),at:Date.now(),loc:loc,cust:cust.n.trim(),phone:cust.p.trim(),lines:lines.map(l=>({id:l.id,name:l.name,qty:num(l.qty),rate:num(l.rate),gst:num(l.gst)})),sub:c.s,tax:c.t,disc:num(cust.d),total:c.tot,mode:cust.m,paid:pp.paid,due:pp.due,ck:ck,status:'paid',by:currentUser.email};
     ids.forEach(i=>tx.set(col('items').doc(i),{stock:{[loc]:FV.increment(-need[i])}},{merge:true}));tx.set(cn,{n:n});tx.set(col('invoices').doc(),v);if(ck)tx.set(col('customers').doc(ck),{name:cust.n.trim()||ck,phone:cust.p.trim(),due:FV.increment(pp.due),at:Date.now()},{merge:true});return v;});
-   cart=[];step=1;cust={n:'',p:'',d:0,s:'',m:'Cash',a:''};await load();say('Saved '+inv.num+' — stock reduced.');BL.printObj(inv);}catch(e){say(e.message,1);}},
+   cart=[];step=1;cust={n:'',p:'',d:0,s:'',m:'Cash',a:''};try{localStorage.removeItem(bdKey());}catch(e){}await load();say('Saved '+inv.num+' — stock reduced.');BL.printObj(inv);}catch(e){say(e.message,1);}},
  async cancel(id){if(!confirm('Cancel this invoice and put the stock back?'))return;
   try{await db.runTransaction(async tx=>{const r=col('invoices').doc(id),s=await tx.get(r);if(!s.exists||s.data().status==='cancelled')throw new Error('Already cancelled.');const v=s.data(),back={};v.lines.forEach(l=>back[l.id]=(back[l.id]||0)+l.qty);
    const ids=Object.keys(back);await Promise.all(ids.map(i=>tx.get(col('items').doc(i))));ids.forEach(i=>tx.set(col('items').doc(i),{stock:{[v.loc]:FV.increment(back[i])}},{merge:true}));if(v.ck&&num(v.due)>0)tx.set(col('customers').doc(v.ck),{due:FV.increment(-num(v.due))},{merge:true});tx.update(r,{status:'cancelled'});});
@@ -13104,6 +13288,115 @@ const pa=applyAccessTabs;applyAccessTabs=function(){pa.apply(this,arguments);con
 const ps=switchTab;switchTab=function(n){if(n===21&&(!canSales()||only()))return;ps(n);if(n===21){bar();view(false);}};
 if(typeof PANEL_NAMES!=='undefined')PANEL_NAMES[21]='Sales Dashboard';
 firebase.auth().onAuthStateChanged(u=>{if(!u){idbDel('pack').catch(()=>{});if(blobUrl){URL.revokeObjectURL(blobUrl);blobUrl='';}const f=$('slFrame');if(f){f.removeAttribute('src');f.style.display='none';}}});
+})();
+</script>
+<script>
+/* Remember the last tab and reopen it after the app reloads / you sign back in */
+(function(){
+  var KEY='bolasLastTab', userClicked=false, restored=false;
+  document.addEventListener('click',function(e){
+    var t=e.target.closest&&e.target.closest('.tab[data-tab]'); if(!t)return;
+    userClicked=true; try{localStorage.setItem(KEY,t.getAttribute('data-tab'));}catch(_){}
+  },true);
+  var saved=null; try{saved=localStorage.getItem(KEY);}catch(_){}
+  if(!saved||saved==='5')return;
+  var tries=0, iv=setInterval(function(){
+    if(restored||userClicked||++tries>60){clearInterval(iv);return;}
+    var shell=document.getElementById('appShell'), tab=document.querySelector('.tab[data-tab="'+saved+'"]');
+    if(shell&&shell.style.display==='block'&&tab&&tab.style.display!=='none'){
+      restored=true; clearInterval(iv); try{switchTab(parseInt(saved,10));}catch(_){}
+    }
+  },500);
+})();
+</script>
+<script>
+/* Keep unsaved Petty Cash + Cleanliness work on this device, and put it back after the page reloads */
+(function(){
+  var $=function(i){return document.getElementById(i);};
+  var uid=function(){return (typeof currentUser!=='undefined'&&currentUser)?currentUser.uid:null;};
+  var KP='bolasPcDraft_', KC='bolasClDraft_', ready={pc:false,cl:false}, t=null;
+  var PCF=['pcOutletName','pcDate','pcOpening','pcReceived','pcDeposited','pcRemarks','pcVerifiedBy'];
+  var CLF=['clOutletName','clRemarks','clVerifiedBy'];
+  function snapPc(){
+    var f={},d={},ex=[],any=false;
+    PCF.forEach(function(i){var e=$(i);f[i]=e?e.value:'';if(i!=='pcDate'&&f[i])any=true;});
+    document.querySelectorAll('.pc-expense-row').forEach(function(r){var a=r.querySelectorAll('input');ex.push([a[0].value,a[1].value]);if(a[0].value||a[1].value)any=true;});
+    PC_DENOMS.forEach(function(v){var e=$('pcDenom'+v);d[v]=e?e.value:'';if(d[v])any=true;});
+    return any?{f:f,ex:ex,d:d}:null;
+  }
+  function snapCl(){
+    var f={},any=false;
+    CLF.forEach(function(i){var e=$(i);f[i]=e?e.value:'';if(f[i])any=true;});
+    if(Object.keys(clRatings).length)any=true;
+    return any?{f:f,r:JSON.parse(JSON.stringify(clRatings))}:null;
+  }
+  function save(){
+    var u=uid(); if(!u)return;
+    try{
+      if(ready.pc){var a=snapPc();if(a)localStorage.setItem(KP+u,JSON.stringify(a));else localStorage.removeItem(KP+u);}
+      if(ready.cl){var b=snapCl();if(b)localStorage.setItem(KC+u,JSON.stringify(b));else localStorage.removeItem(KC+u);}
+    }catch(e){}
+  }
+  function soon(){clearTimeout(t);t=setTimeout(save,400);}
+  ['input','change','click'].forEach(function(ev){document.addEventListener(ev,function(e){
+    if(e.target.closest&&e.target.closest('#panel11,#panel12'))soon();},true);});
+  document.addEventListener('visibilitychange',function(){if(document.hidden)save();});
+  window.addEventListener('pagehide',save);
+  function note(id){var m=$(id);if(m){m.style.color='#3FB874';m.textContent='Your unsaved work was restored — press Save when done.';}}
+  var origPc=window.pcInit;
+  window.pcInit=function(){
+    var first=!pcInitDone; origPc.apply(this,arguments);
+    if(first){
+      try{
+        var raw=uid()&&localStorage.getItem(KP+uid());
+        if(raw){
+          var d=JSON.parse(raw);
+          PCF.forEach(function(i){if(d.f&&d.f[i]!=null&&$(i))$(i).value=d.f[i];});
+          document.querySelectorAll('.pc-expense-row').forEach(function(r){r.remove();});
+          (d.ex&&d.ex.length?d.ex:[['','']]).forEach(function(x){pcAddExpenseRow();var rs=document.querySelectorAll('.pc-expense-row'),a=rs[rs.length-1].querySelectorAll('input');a[0].value=x[0];a[1].value=x[1];});
+          PC_DENOMS.forEach(function(v){if(d.d&&d.d[v]!=null&&$('pcDenom'+v))$('pcDenom'+v).value=d.d[v];});
+          pcRecalc(); note('pcSaveMsg');
+        }
+      }catch(e){}
+    }
+    ready.pc=true;
+  };
+  var origCl=window.clInit;
+  window.clInit=function(){
+    var first=!clInitDone; origCl.apply(this,arguments);
+    if(first){
+      try{
+        var raw=uid()&&localStorage.getItem(KC+uid());
+        if(raw){
+          var d=JSON.parse(raw);
+          CLF.forEach(function(i){if(d.f&&d.f[i]!=null&&$(i))$(i).value=d.f[i];});
+          Object.keys(d.r||{}).forEach(function(area){
+            var g=[].slice.call(document.querySelectorAll('.cl-item-rating')).filter(function(x){return x.getAttribute('data-area')===area;})[0];
+            if(!g)return; var idx={good:0,average:1,poor:2}[d.r[area]], b=g.querySelectorAll('button')[idx];
+            if(b)clRate(area,d.r[area],b);
+          });
+          note('clSaveMsg');
+        }
+      }catch(e){}
+    }
+    ready.cl=true;
+  };
+})();
+</script>
+<script>
+/* Keep the half-typed "Add Outlet" fields (Outlet Documents) across a reload */
+(function(){
+  var F=['odNewNumber','odNewName'], K=function(){return (typeof currentUser!=='undefined'&&currentUser)?'bolasOdDraft_'+currentUser.uid:null;}, done=false;
+  function save(){var k=K();if(!k||!done)return;try{var o={},any=false;F.forEach(function(i){var e=document.getElementById(i);o[i]=e?e.value:'';if(o[i])any=true;});if(any)localStorage.setItem(k,JSON.stringify(o));else localStorage.removeItem(k);}catch(e){}}
+  ['input','change'].forEach(function(t){document.addEventListener(t,function(e){if(e.target&&F.indexOf(e.target.id)>=0)save();},true);});
+  window.addEventListener('pagehide',save);
+  var iv=setInterval(function(){
+    var k=K(), a=document.getElementById('odNewNumber'), sh=document.getElementById('appShell');
+    if(!k||!a||!sh||sh.style.display!=='block')return;
+    clearInterval(iv);
+    try{var raw=localStorage.getItem(k);if(raw){var o=JSON.parse(raw);F.forEach(function(i){var e=document.getElementById(i);if(e&&!e.value&&o[i])e.value=o[i];});}}catch(e){}
+    done=true;
+  },700);
 })();
 </script>
 </body>
