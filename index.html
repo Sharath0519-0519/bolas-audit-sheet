@@ -10038,18 +10038,41 @@ const calc=r=>{const D=run(r),L=D[D.length-1],p=num(r.price),d=num(r.ret)-L.clos
 const dCell=d=>d===0?'<span style="color:#3FB874">✓</span>':d<0?'<strong style="color:#E15C5C">'+fmt(d)+' Loss</strong>':'<strong style="color:#D6923B">+'+fmt(d)+' Excess</strong>';
 // loss / excess totals of a saved event, worked out from its rows (works for events saved before this change too)
 function evBal(x){
-  const rs=(x&&x.rows)||[]; const o={pending:!rs.some(r=>num(r.ret)>0),loss:0,lossV:0,excess:0,excessV:0};
+  const rs=(x&&x.rows)||[]; const o={pending:!rs.some(r=>num(r.ret)>0),loss:0,lossV:0,excess:0,excessV:0}; let smpQ=0,invQ=0,left=false;
   rs.forEach(r=>{const ds=Array.isArray(r.d)&&r.d.length?r.d:[{add:0,smp:0,inv:r.inv||0}];
-    let c=num(r.own)+num(r.other); ds.forEach((q,k)=>{c+=(k?num(q.add):0)-num(q.smp)-num(q.inv);});
+    let c=num(r.own)+num(r.other); ds.forEach((q,k)=>{c+=(k?num(q.add):0)-num(q.smp)-num(q.inv);smpQ+=num(q.smp);invQ+=num(q.inv);}); if(Math.abs(c)>1e-6)left=true;
     const d=num(r.ret)-c,pr=num(r.price); if(d<0){o.loss+=-d;o.lossV+=-d*pr;}else if(d>0){o.excess+=d;o.excessV+=d*pr;}});
+  if(!left&&(smpQ||invQ)){o.pending=false;o.used=!invQ?'All sampled':!smpQ?'All invoiced':'All used (sample + invoice)';}
   return o;
 }
 function evBalHtml(b){
+  if(b.used&&!b.loss&&!b.excess)return '<span style="color:#3FB874">'+b.used+'</span>';
   if(b.pending)return '<span style="color:var(--muted);font-weight:400">Taken back not entered yet</span>';
   if(!b.loss&&!b.excess)return '<span style="color:#3FB874">No loss / excess</span>';
   return (b.loss?'<div style="color:#E15C5C">Loss '+fmt(b.loss)+' · ₹'+fmt(b.lossV)+'</div>':'')+(b.excess?'<div style="color:#D6923B">Excess '+fmt(b.excess)+' · ₹'+fmt(b.excessV)+'</div>':'');
 }
 const cCell=c=>c<0?'<strong style="color:#E15C5C">'+fmt(c)+'</strong>':fmt(c);
+const COLS={'Other outlet':['From Other Outlet','Other Outlet Name'],'Additional stock':['Additional Stock'],'Sample':['Sample'],'Selling price':['Selling Price ₹'],'Sample amount':['Sample Amt ₹'],'Invoiced':['Invoice'],'Invoice amount':['Invoice Amt ₹'],'Closing balance':['Closing Balance'],'Taken back':['Taken back to Store'],'Loss / Excess':['Balance (− Loss / + Excess)','Balance Value ₹']};
+let hidCols=new Set(); try{hidCols=new Set(JSON.parse(localStorage.getItem('evHidCols'))||[]);}catch(e){}
+function applyCols(){
+  let bar=$('evColBar');
+  if(!bar){
+    bar=document.createElement('div'); bar.id='evColBar'; bar.style.cssText='display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0';
+    $('evTable').closest('.table-wrap').before(bar);
+    bar.addEventListener('click',e=>{const g=e.target.dataset.col;if(g===undefined)return;if(!g)hidCols.clear();else if(!hidCols.delete(g))hidCols.add(g);try{localStorage.setItem('evHidCols',JSON.stringify([...hidCols]));}catch(x){}paint();});
+  }
+  bar.innerHTML='<span style="font-size:12px;color:var(--muted)">Show / hide:</span>'+Object.keys(COLS).map(g=>'<button type="button" class="mini-btn" data-col="'+g+'" style="'+(hidCols.has(g)?'opacity:.5;text-decoration:line-through':'')+'">'+(hidCols.has(g)?'＋ ':'✓ ')+g+'</button>').join('')+'<button type="button" class="mini-btn" data-col="">Show all</button>';
+  const names=new Set([...hidCols].flatMap(g=>COLS[g]||[]));
+  const heads=[...$('evHead').querySelectorAll('th')].map(t=>t.textContent);
+  $('evTable').querySelectorAll('tr').forEach(tr=>{
+    let c=0;
+    [...tr.cells].forEach(td=>{
+      const span=td.colSpan; let vis=0;
+      for(let j=c;j<c+span;j++)if(!names.has(heads[j]))vis++;
+      c+=span; td.style.display=vis?'':'none'; if(span>1&&vis)td.colSpan=vis;
+    });
+  });
+}
 function render(){
   const nd=nDays(); if(cur>=nd)cur=nd-1; const k=cur,last=k===nd-1;
   $('evDays').innerHTML=nd>1?Array.from({length:nd},(_,j)=>'<button class="ev-day'+(j===k?' on':'')+'" data-day="'+j+'">Day '+(j+1)+'<span>'+esc(dmy(dayDate(j)).slice(0,5))+'</span></button>').join('')
@@ -10085,11 +10108,21 @@ function paint(){
   $('evFoot').innerHTML='<tr style="background:var(--surface2);font-weight:700"><td colspan="'+(k===0?5:2)+'" style="text-align:right;color:var(--text)">TOTAL</td>'
     +(k===0?td(fmt(T)):td(fmt(O))+td(fmt(Ad))+td(fmt(T)))+td(fmt(S))+'<td></td>'+td(fmt(SA))+td(fmt(I))+td(fmt(IA))+td(cCell(C))
     +(last?td(fmt(R))+'<td>'+dCell(D)+'</td>'+td(fmt(V)):'')+'<td></td></tr>';
+  applyCols();
 }
 $('evBody').addEventListener('input',e=>{
   const f=e.target.dataset.f,df=e.target.dataset.d,tr=e.target.closest('tr'); if((!f&&!df)||!tr)return; const r=rows[+tr.dataset.i];
   if(df){dayObj(r,cur)[df]=e.target.value; paint(); return;}
   r[f]=e.target.value; if(f==='price'){r.pm=true;r.pa=false;e.target.classList.remove('auto');} paint();
+});
+// mouse scroll must never change a typed quantity
+$('panel17').addEventListener('wheel',e=>{const t=e.target;if(t.type==='number'&&t===document.activeElement)t.blur();},{passive:true});
+// Enter → same column, next row (Shift+Enter → previous row)
+$('evBody').addEventListener('keydown',e=>{
+  const t=e.target,key=t.dataset.d?'[data-d="'+t.dataset.d+'"]':t.dataset.f&&t.dataset.f!=='name'?'[data-f="'+t.dataset.f+'"]':'';
+  if(e.key!=='Enter'||!key)return; e.preventDefault();
+  const tr=e.shiftKey?t.closest('tr').previousElementSibling:t.closest('tr').nextElementSibling, n=tr&&tr.querySelector(key);
+  if(n){n.focus();n.select();}
 });
 $('evDays').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(!b)return;cur=+b.dataset.day;render();});
 // typing just an outlet number ("53" / "053") becomes the full outlet name from the master list
@@ -10579,7 +10612,7 @@ window.evSave=async()=>{
 async function loadHist(){
   const w=$('evHistory'); if(!currentUser){w.innerHTML='';return;}
   try{
-    const docs=await scopedDocs('event_details',30); hist={}; docs.forEach(d=>hist[d.id]=d.data());
+    const docs=(await scopedDocs('event_details',30)).slice().sort((a,b)=>String(b.data().eventDate||'').localeCompare(String(a.data().eventDate||''))); hist={}; docs.forEach(d=>hist[d.id]=d.data());
     w.innerHTML=docs.length?docs.map(d=>{const x=d.data(),b=evBal(x);
       return '<div class="sc" style="text-align:left;display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><div style="flex:1;min-width:180px"><div style="font-weight:700;font-size:13px">'+esc(x.eventName)+'</div><div style="color:var(--muted);font-size:11px;font-family:\'DM Mono\',monospace">'+esc(x.outletName)+' · '+esc(dateText(x.eventDate,x.eventDateTo)||'—')+' · '+(x.rows||[]).length+' items</div></div>'
         +'<div style="font-size:12px;font-weight:700;text-align:right">'+evBalHtml(b)+'</div>'
