@@ -4648,7 +4648,7 @@ async function p3HandleRatePdf(file) {
     // Persist to Firestore so the next visit doesn't need this PDF re-uploaded
     // (shared with the whole team, same as Outlet Manager). Best-effort —
     // never blocks the rates from being usable this session even if it fails.
-    if (typeof p3SavePersistedRates === 'function') p3SavePersistedRates();
+    if (typeof isOwner !== 'undefined' && isOwner) window._rateSave = p3SavePersistedRates(); else window._rateLocal = true;
 
     // If the audit sheet was already generated once (e.g. PDF uploaded after
     // clicking "Generate"), refresh it now so these rates apply right away —
@@ -6438,7 +6438,7 @@ async function p3SavePersistedRates(){
     await db.collection('rates').doc('_meta').set({
       count: window.p3RateMap.size, updatedAt: firebase.firestore.FieldValue.serverTimestamp(), updatedBy: currentUser.displayName||currentUser.email
     });
-  }catch(e){ console.warn('p3SavePersistedRates failed:', e); }
+  }catch(e){ console.warn('p3SavePersistedRates failed:', e); return false; }
 }
 async function p3LoadPersistedRates(){
   if(window.p3RateMap && window.p3RateMap.size) return; // this session's own upload takes priority
@@ -13410,7 +13410,7 @@ const SKU=window.SKU={
 // SKU names are matched by meaning, not by exact spelling: "Pack Of 200 G" = "200g", "Almond" = "Almonds", 1 kg = 1000 g. A different weight never matches.
 const STOP=new Set(['pack','packs','of','pkt','packet','pouch','the','and','pc','pcs','piece','pieces','each','net','wt','weight','bolas']);
 const UN={g:'g',gm:'g',gms:'g',gr:'g',gram:'g',grams:'g',kg:'k',kgs:'k',kilo:'k',kilogram:'k',kilograms:'k',ml:'m',mls:'m',l:'l',ltr:'l',ltrs:'l',litre:'l',litres:'l',liter:'l',liters:'l'};
-function canon(s){const t=String(s==null?'':s).toLowerCase().replace(/(\d)\s*([a-z])/g,'$1 $2').replace(/([a-z])(\d)/g,'$1 $2').replace(/[^a-z0-9. ]+/g,' ').replace(/\s\.+|\.+\s/g,' ').replace(/\s+/g,' ').trim().split(' ').filter(Boolean),w=[],wt=[];
+function canon(s){const t=String(s==null?'':s).replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase().replace(/pistachios?/g,'pista').replace(/\bgrms?\b/g,'g').replace(/(\d)\s*([a-z])/g,'$1 $2').replace(/([a-z])(\d)/g,'$1 $2').replace(/[^a-z0-9. ]+/g,' ').replace(/\s\.+|\.+\s/g,' ').replace(/\s+/g,' ').trim().split(' ').filter(Boolean),w=[],wt=[];
  for(let i=0;i<t.length;i++){const x=t[i];if(/^\d+(\.\d+)?$/.test(x)&&UN[t[i+1]]){const u=UN[t[i+1]],n=Number(x);wt.push(u==='g'?n+'g':u==='k'?n*1000+'g':u==='m'?n+'ml':n*1000+'ml');i++;}else if(!STOP.has(x)&&!UN[x])w.push(x);}
  return{w:w,wt:wt.sort().join(',')};}
 const ed1=(a,b)=>{if(Math.abs(a.length-b.length)>1)return 9;const d=[];for(let i=0;i<=a.length;i++)d[i]=[i];for(let j=1;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length];};
@@ -13418,6 +13418,12 @@ const sameW=(x,y)=>x===y||(x.length>=4&&y.length>=4&&(ed1(x,y)<=1||x.indexOf(y)=
 function simil(a,b){if(!a.w.length||!b.w.length)return{r:0,ok:false};const used={};let m=0;a.w.forEach(x=>{const j=b.w.findIndex((y,i)=>!used[i]&&sameW(x,y));if(j>=0){used[j]=1;m++;}});
  const mx=Math.max(a.w.length,b.w.length),r=m/mx,wOk=a.wt===b.wt||(!a.wt||!b.wt);
  return{r:wOk?r:r*0.5,ok:wOk&&r>=0.85&&mx-m<=1&&(a.wt===b.wt||r===1)};}
+// same product, different spelling (confirmed by the owner)
+const SAME={"bolasabjoshmunakaraisinspackof250g": ["Molsi's Abjosh Munakka Raisins Pack Of 250gms"], "bolasalmonddryroastedandsaltedpack200g": ["Bolas Almond Dry Roasted And Salted Pack 200g"], "bolasamericanpecandryroastedsalted50g": ["Bolas AmericanPecan DryRoasted And Salted 50g"], "bolasassortedkajukatlipackof400g": ["Bolas Assorted Kaju Katli Tin Pack Of 400g"], "bolasaustralianmacadamiaflavouredpack50g": ["Bolas Australian Macadamia Roasted Salted 50g"], "bolasbestwishesgiftpackof150g": ["Bolas Best Wishes Gift Pack 150g (Nos)"], "bolasblackdatesjarof400g": ["Bolas Black Dates 400g Plastic Bottle"], "bolascashewdryroastedandsaltedpack200g": ["Bolas Cashew Dry Roasted And Salted Pack 200g"], "bolascoconutoilpackof500ml": ["Bolas Coconut Oil Half Litre Pack"], "bolasdrydateskharikyellowpackof500g": ["Bolas Dry Dates Kharik Brown Pack Of 500g"], "bolasdryroastedsaltedalmondpackof25g": ["Bolas Roasted Salted Almonds Pack Of 25g"], "bolasdryroastedsaltedcashewpackof25g": ["Bolas Roasted Salted Cashews Pack Of 25g"], "bolasdryroastedsaltedpista25gpackof10": ["Bolas DryRoasted Salted Pista 25g Pack Of 10"], "bolasdryroastedsaltedpistapackof25g": ["Bolas Roasted Salted Pistachios Pack Of 25g"], "bolasdryfruitsladdoopackof150g": ["Bolas Dry Fruits Laddoo Pack Of 150g"], "bolasfestivalofjoygiftbox400g": ["Bolas Festival Of Joy Red Gift Box 400Gms"], "bolasgingellyoilbottleof500ml": ["Bolas Gingelly Oil Bottle Of 500ML"], "bolashoneyroastedcashewpackof200g": ["Bolas Honey Roasted Cashew Pack Of200g(50gX4)", "Molsi's Honey Roasted Cashew Pack Of 50g", "Bolas Honey Roasted Cashew Pack Of200g(50gX4)"], "bolaskajukatlimysorepakcombo400g": ["Bolas Kaju Katli Mysore Pak Tin Pack Of 400g"], "bolaskajukatlimysorepakcombotinof400g": ["Bolas Kaju Katli Mysore Pak Tin Pack Of 400g"], "bolasmazafatidatesjarof400g": ["Bolas Mazafati Dates 400g Plastic Bottle"], "bolasolivepomaceoilbottleof500ml": ["Bolas Olive Pomace Oil Bottle Of 500ML"], "bolaspeppercashewspackof25g": ["Bolas Roasted Pepper Cashews Pack Of 25g"], "bolaspittedprunespackof200g": ["Bolas Prunes Pack Of 200g"], "bolasroastedandsaltedmacadamianuts200g": ["Bolas Roasted And Salted Macadamia 200Grams"], "bolassaltedpartynutspackof28g": ["Bolas Salted Party Nut Mix Pack Of 28g"], "bolassatyanishthagiftbox525g": ["Bolas Satyanishtha Gift Box 525Grams"], "bolasseedlesstunisiandatesjarof400g": ["Bolas Seedless Tunisian Date 400g Plastic Jar"], "bolasseedlesstunisiandatespackof500g": ["Bolas Seedless Dates Pack Of 500g"], "bolassouthcanarasoanpapdi200g": ["Bolas Soan Papdi Pack Of 200g"], "bolassunfloweroilcanof5ltr": ["Bolas Sunflower Oil 4.5 kg Can ,"], "bolassunfloweroilpackof910g": ["Bolas Sunflower Oil Pack Of 1 Ltr"], "bolasturkishhazelnutroastedandsalted50g": ["Bolas Turkish Hazelnut Roasted And Salted 50g"], "molsispistakernelspackof100g": ["Bolas Pista Kernels Pack Of 100g"], "nandadeepadeepamoil45kgsjar": ["Nandadeepa Deepam Oil 4.55 Kgs Jar"], "nandadeepadeepamoilpackof450g": ["Nandadeepa Pack Of 455 Grms"], "nandadeepadeepamoilpackof910grams": ["Nandadeepa Deepam Oil Pack Of 900 Grams , (910 grams)"], "runutzcaliforniaalmonds1kg": ["Yellow Runutz Pack Of 1 KG"], "runutzcashew3201kg": ["320"], "runutzcashew8pieceswppackof1kg": ["SWP"], "runutzcashewbabybits500g": ["BB"], "runutzcashew4piece1kg": ["JK"], "runutzcashew6piece1kg": ["SK"], "runutzcashewbabybitsbb1kg": ["BB"], "runutzcashewsplits2piece1kg": ["JH"], "whitecarrybagsmall": ["White Paper Carry Bag Small"]};
+const aliases=m=>[].concat(SAME[k(m.sku)]||[],m.alias||[]);
+// Runutz packs: the same SKU only when BOTH the item code and the package name match (confirmed by the owner)
+const PAIRS=[['R U Nutz Cashew 320 1Kg','320','White Runutz Pack Of 1 KG'],['R U Nutz Cashew 8 Piece (SWP) Pack Of 1 Kg','SWP','Runutz Pack Of 1 Kg (Green)'],['R U Nutz Cashew Baby Bits 500g','BB','Green Runutz Pack Of 500 Grams'],['Runutz Cashew 4 Piece 1kg','JK','Runutz Pack Of 1 Kg (Green)'],['Runutz Cashew 6 Piece 1kg','SK','Runutz Pack Of 1 Kg (Green)'],['Runutz Cashew Baby Bits BB 1kg','BB','Runutz Pack Of 1 Kg (Green)'],['Runutz Cashew Splits 2 Piece 1kg','JH','Runutz Pack Of 1 Kg (Green)']].map(p=>p.map(k));
+const isPair=(r,p)=>k(r.shortCode)===p[1]&&k(r.pkgName)===p[2];
 window.p3AddSkuSheet=async function(wb,ws2,H){
  const note=$('skuAuditNote');let list=[];
  try{list=await skuLoad();}catch(e){if(note)note.textContent='SKU list could not be loaded — Missing SKUs sheet skipped.';return;}
@@ -13426,25 +13432,20 @@ window.p3AddSkuSheet=async function(wb,ws2,H){
  const codes=new Set();rows.forEach(r=>{if(r.shortCode&&r.shortCode!=='—')codes.add(k(r.shortCode));});
  const rc=rows.map(r=>({r:r,c:canon(r.pkgName)})),mcs=list.map(m=>[canon(m.sku)].concat(m.name?[canon(m.name)]:[])),ms=new Set(list.map(m=>k(m.sku)));
  const best=cs=>{let b=null,bs=0;rc.forEach(x=>cs.forEach(c=>{const q=simil(c,x.c);if(q.r>bs){bs=q.r;b=x.r;}}));return {r:b,s:bs};};
- const present=m=>{const cs=[canon(m.sku)].concat(m.name?[canon(m.name)]:[]);return rc.some(x=>cs.some(c=>simil(c,x.c).ok))||codes.has(k(m.sku));};
- const seen=new Set(),extra=[];rows.forEach(r=>{const key=k(r.pkgName);if(!key||seen.has(key))return;seen.add(key);const c=canon(r.pkgName);if(!(mcs.some(cs=>cs.some(x=>simil(x,c).ok))||(r.shortCode&&ms.has(k(r.shortCode)))))extra.push(r);});
+ const known=new Set();list.forEach(m=>[m.sku,m.name].concat(aliases(m)).forEach(n=>{if(k(n))known.add(k(n));}));
+ const present=m=>{const cs=[canon(m.sku)].concat(m.name?[canon(m.name)]:[]),ex=new Set([m.sku,m.name].concat(aliases(m)).map(k));return rc.some(x=>ex.has(k(x.r.pkgName))||cs.some(c=>simil(c,x.c).ok))||codes.has(k(m.sku))||PAIRS.some(p=>p[0]===k(m.sku)&&rc.some(x=>isPair(x.r,p)));};
+ const seen=new Set(),extra=[];rows.forEach(r=>{const key=k(r.pkgName);if(!key||seen.has(key)||PAIRS.some(p=>isPair(r,p)&&ms.has(p[0])))return;seen.add(key);const c=canon(r.pkgName);if(!(known.has(key)||mcs.some(cs=>cs.some(x=>simil(x,c).ok))||(r.shortCode&&ms.has(k(r.shortCode)))))extra.push(r);});
  const active=list.filter(m=>!m.unavailable),missing=active.filter(m=>!present(m)),unav=list.filter(m=>m.unavailable);
  const ws=wb.addWorksheet('Missing SKUs',{pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0}});
  if(!(window.p3RateMap&&window.p3RateMap.size>0))ws.orderNo=ws2.orderNo-0.5;
- ws.columns=[{width:7},{width:28},{width:46},{width:24},{width:16}];let r=1;
- const put=(vals,fg,bg,bold)=>{vals.forEach((v,i)=>{const c=ws.getCell(r,i+1);c.value=v;c.font=FN(fg,bold,10);c.fill=FL(bg);c.alignment=AL(i===1||i===2?'left':'center','middle',true);c.border=BD();});r++;};
- const title=(t,bg)=>{ws.mergeCells(r,1,r,5);const c=ws.getCell(r,1);c.value=t;c.font=FN(C.WHITE,true,12);c.fill=FL(bg);c.alignment=AL('left','middle');ws.getRow(r).height=22;r++;};
- const hdr=a=>put(a,C.WHITE,C.HDR,true);
- title('MISSING SKUs — on your SKU list but NOT in this stock report ('+missing.length+')',C.SSHORT);hdr(['S.No','SKU','Closest item in stock report (please check)','Status','Discount %']);
- if(!missing.length)put(['','All SKUs on your list were found ✓','','',''],C.EFG,C.EBG,true);
- missing.forEach((m,i)=>put([i+1,m.sku,(()=>{const q=best(mcs[list.indexOf(m)]);return q.r&&q.s>=0.5?'≈ '+q.r.pkgName:(m.name||'');})(),m.discounted?'DISCOUNTED':'Normal',m.discounted&&m.disc?m.disc+'%':''],C.DARK,m.discounted?'FFF3CD':(i%2?C.EVEN:C.ODD)));
- r+=2;title('TEMPORARILY UNAVAILABLE — not counted as missing ('+unav.length+')',C.STOT);hdr(['S.No','SKU','Product name','Status','Discount %']);
- if(!unav.length)put(['','None','','',''],C.DARK,C.ODD);
- unav.forEach((m,i)=>put([i+1,m.sku,m.name||'',present(m)?'In stock report anyway':'Not in stock report',m.discounted&&m.disc?m.disc+'%':''],C.DARK,i%2?C.EVEN:C.ODD));
- r+=2;title('IN THE STOCK REPORT but NOT on your SKU list ('+extra.length+') — add new ones in SKU List settings',C.EFG);hdr(['S.No','Item code','Package name','Status','Closing stock']);
- if(!extra.length)put(['','Every product in the stock report is on your SKU list ✓','','',''],C.EFG,C.EBG,true);
- extra.forEach((x,i)=>put([i+1,x.shortCode||'',x.pkgName,'Not on SKU list',x.closing],C.DARK,i%2?C.EVEN:C.ODD));
- if(note)note.textContent='SKU check: '+missing.length+' of '+active.length+' SKUs on your list were not found in this stock report'+(unav.length?' ('+unav.length+' temporarily unavailable skipped)':'')+'. See the Missing SKUs sheet in the downloaded Excel.';
+ ws.columns=[{width:64}];let r=1;
+ const put=(v,fg,bg,bold)=>{const c=ws.getCell(r,1);c.value=v;c.font=FN(fg,bold,11);c.fill=FL(bg);c.alignment=AL('left','middle',true);c.border=BD();r++;};
+ put('MISSING SKUs ('+missing.length+')',C.WHITE,C.SSHORT,true);
+ if(!missing.length)put('All SKUs on your list were found ✓',C.EFG,C.EBG,true);
+ missing.forEach((m,i)=>put(m.sku,C.DARK,i%2?C.EVEN:C.ODD));
+ // packages that are not on the SKU list → tell the owner
+ extra.forEach(x=>{const id=k(x.pkgName).slice(0,150);db.collection('sku_new').doc(id).set({name:String(x.pkgName).slice(0,200),by:currentUser.displayName||currentUser.email,at:Date.now()}).catch(()=>{});});
+ if(note)note.textContent='SKU check: '+missing.length+' of '+active.length+' SKUs are missing.'+(extra.length?' '+extra.length+' new item(s) sent to the owner.':'');
 };
 const pa=applyAccessTabs;applyAccessTabs=function(){pa.apply(this,arguments);show(false);};
 const ps=switchTab;switchTab=function(n){ps(n);if(n===3)show(true);};
@@ -13962,6 +13963,103 @@ $('sdSave').onclick=()=>{const html='<!doctype html><meta charset="utf-8"><meta 
 $('sdClear').onclick=async()=>{if($('sdClear').dataset.sure!=='1'){$('sdClear').dataset.sure='1';$('sdClear').textContent='Tap again to clear';return;}data={days:{},stores:{}};for(const k of ['d','l','p'])await idb('readwrite',s=>s.delete(k));$('sdClear').dataset.sure='';$('sdClear').textContent='Clear data';render();};
 idb('readonly',s=>s.get('d')).then(d=>{if(d)data=d;render();}).catch(()=>render());
 window.__sdTest=addSheet;
+})();
+</script>
+<script>
+(function(){
+const $=id=>document.getElementById(id), owner=()=>typeof isOwner!=='undefined'&&isOwner, cm=()=>typeof isClusterManager!=='undefined'&&isClusterManager;
+const normKey=s=>String(s||'').toLowerCase().replace(/\s+/g,''), num=v=>+String(v==null?'':v).replace(/[^0-9.]/g,'')||0;
+const refresh=async()=>{window._p3RateCands=null;window._p3RateMatchCache=null;if(typeof p3AuditRows!=='undefined'&&p3AuditRows.length)await p3RebuildExcel(true);};
+async function readExcel(file){
+  await loadLibs(); const wb=XLSX.read(await file.arrayBuffer(),{type:'array'}), map=new Map(), today=new Date().toLocaleDateString('en-GB'), sort=+new Date().toISOString().slice(0,10).replace(/-/g,'');
+  for(const n of wb.SheetNames){
+    const g=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:''}); let H,h,nc,sc,bc;
+    for(h=0;h<Math.min(g.length,30);h++){H=g[h].map(x=>String(x).toLowerCase());nc=H.findIndex(x=>/item|product|sku|name|description/.test(x));
+      bc=H.findIndex(x=>/billing|purchase|cost|wholesale/.test(x));sc=H.findIndex((x,i)=>i!==bc&&i!==nc&&/selling|retail|mrp|rate|price/.test(x));if(nc>=0&&(sc>=0||bc>=0))break;}
+    if(!(nc>=0&&(sc>=0||bc>=0)))continue;
+    g.slice(h+1).forEach(r=>{const name=String(r[nc]).trim(),s=sc>=0?num(r[sc]):0,b=bc>=0?num(r[bc]):0;if(!name||!(s||b))return;const k=normKey(name),old=(window.p3RateMap&&window.p3RateMap.get(k))||{};
+      map.set(k,{name,selling:s||old.selling||null,billing:b||old.billing||null,effDate:today,effDateSort:sort});});
+  }
+  if(!map.size)throw new Error('No Item + Price columns found in this Excel file.');
+  return map;
+}
+// PDF or Excel → owner: saved for everyone · cluster manager: only this device, for this audit
+async function upload(file,say){
+  if(!file)return; if(!owner()&&!cm())return say('Only the owner or a cluster manager can upload rates.',false);
+  say('⏳ Reading '+file.name+' …',true);
+  try{
+    window._rateSave=null;
+    if(/\.pdf$/i.test(file.name)){const before=window.p3RateMap;await p3HandleRatePdf(file);if(window.p3RateMap===before)throw new Error(($('p3RatePdfStatus').textContent||'Could not read the PDF.').trim());}
+    else{window.p3RateMap=await readExcel(file);if(owner())window._rateSave=p3SavePersistedRates();else window._rateLocal=true;await refresh();}
+    if(!owner())return say('✓ '+window.p3RateMap.size+' rates applied to your audit only.',true);
+    if(await window._rateSave===false)return say('✗ Rates were read but could not be saved for everyone. Check internet / Firestore rules.',false);
+    say('✓ '+window.p3RateMap.size+' rates saved for everyone.',true); if($('rateManagerWrap'))loadRateManagerPanel();
+  }catch(e){say('✗ '+e.message,false);}
+}
+const sayIn=el=>(t,ok)=>{el.style.display='block';el.textContent=t;el.style.color=ok?'#3FB874':'#E15C5C';};
+// Rate Manager: owner upload card
+const wrap=$('rateManagerWrap'), card=document.createElement('div'), sec=$('p3RateSection');
+card.className='setup-card'; card.style.marginBottom='14px';
+card.innerHTML='<h3 style="margin:0 0 6px">Update rates for everyone</h3><p style="font-size:12.5px;color:var(--muted);margin:0 0 8px">Upload the full price list (PDF or Excel). It replaces the saved list for all users.</p><input type="file" id="rmFile" accept=".pdf,.xls,.xlsx,.csv"><div id="rmMsg" style="font-size:13px;margin-top:8px"></div>';
+if(wrap)wrap.before(card);
+// Stock Audit card: accepts Excel too
+const inp=$('p3RatePdfInput'), note=document.createElement('div'); note.style.cssText='font-size:12.5px;margin-top:8px;display:none'; if(sec)sec.appendChild(note);
+if(inp){inp.accept='.pdf,.xls,.xlsx,.csv';inp.onchange=()=>{const f=inp.files[0];inp.value='';upload(f,sayIn(note));};
+  $('p3RatePdfZone').addEventListener('drop',e=>{e.preventDefault();e.stopImmediatePropagation();upload(e.dataTransfer.files[0],sayIn(note));},true);}
+card.querySelector('#rmFile').onchange=e=>{const f=e.target.files[0];e.target.value='';upload(f,sayIn($('rmMsg')));};
+const roles=()=>{card.style.display=owner()?'':'none';if(sec)sec.style.display=owner()||cm()?'':'none';};
+roles();
+// follow sign-in, then receive the owner's updates live
+let unsub=null,uid='';
+setInterval(()=>{
+  roles(); const u=typeof currentUser!=='undefined'&&currentUser?currentUser.uid:'';
+  if(u===uid)return; uid=u; if(unsub){unsub();unsub=null;} if(!u)return;
+  unsub=db.collection('rates').doc('_meta').onSnapshot(async s=>{
+    if(!s.exists||s.metadata.hasPendingWrites||window._rateLocal)return;
+    const old=window.p3RateMap; window.p3RateMap=new Map(); await p3LoadPersistedRates();
+    if(!window.p3RateMap.size){window.p3RateMap=old;return;}
+    await refresh(); if($('rateManagerWrap'))loadRateManagerPanel();
+  },e=>console.warn('rates listener:',e));
+},1500);
+})();
+</script>
+<script>
+// ══ owner notification: packages found in a stock report that are not on the SKU list ══
+(function(){
+const k=s=>String(s==null?'':s).toLowerCase().replace(/[^a-z0-9]+/g,''), E=s=>escHtml(String(s));
+let list=[],unsub=null;
+const bell=document.createElement('button'), box=document.createElement('div');
+bell.style.cssText='display:none;position:fixed;right:16px;bottom:80px;z-index:9998;background:#d9480f;color:#fff;border:0;border-radius:24px;padding:12px 18px;font-weight:700;cursor:pointer';
+box.style.cssText='display:none;position:fixed;inset:5% 4%;z-index:9999;overflow:auto;background:var(--surface,#fff);color:var(--text,#111);border:1px solid var(--border,#ccc);border-radius:14px;padding:16px';
+document.body.append(bell,box);
+function draw(){
+  bell.style.display=list.length?'':'none'; bell.textContent='🔔 '+list.length+' new item(s) found';
+  if(!list.length)box.style.display='none';
+  if(box.style.display==='none'||box.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
+  const skus=window.__skuList||[];
+  box.innerHTML='<div style="display:flex;justify-content:space-between"><h3 style="margin:0">New items found</h3><button class="mini-btn" data-a="close">Close</button></div><datalist id="nwSkus">'+skus.map(m=>'<option value="'+E(m.sku)+'">').join('')+'</datalist>'
+   +list.slice(0,100).map((x,i)=>'<div data-i="'+i+'" style="border-top:1px solid var(--border,#ccc);padding:10px 0"><b>'+E(x.name)+'</b><div style="font-size:12px;opacity:.7">found by '+E(x.by||'')+'</div>'
+   +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><input data-f="same" list="nwSkus" placeholder="Same as which SKU?" style="flex:1;min-width:220px"><button class="mini-btn" data-a="same">It is the same</button></div>'
+   +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><input data-f="name" value="'+E(x.name)+'" style="flex:1;min-width:220px"><button class="mini-btn" data-a="add">Add as new SKU</button></div></div>').join('');
+}
+bell.onclick=async()=>{window.__skuList=await skuLoad(true);box.style.display='';draw();};
+box.onclick=async e=>{
+  const a=e.target.dataset.a;if(!a)return;if(a==='close'){box.style.display='none';return;}
+  const row=e.target.closest('[data-i]'),x=list[+row.dataset.i],v=row.querySelector('[data-f="'+a.replace('add','name')+'"]').value.trim();
+  try{
+    if(a==='same'){const m=(window.__skuList||[]).find(m=>m.sku===v);if(!m)return alert('Pick a SKU from the list.');
+      await db.collection('sku_master').doc(m.id).set({alias:firebase.firestore.FieldValue.arrayUnion(x.name)},{merge:true});}
+    else{if(!k(v))return alert('Type a name.');
+      await db.collection('sku_master').doc(k(v).slice(0,150)).set({sku:v,name:'',key:k(v).slice(0,150),upd:Date.now(),alias:firebase.firestore.FieldValue.arrayUnion(x.name)},{merge:true});}
+    await db.collection('sku_new').doc(x.id).delete();
+    window.__skuList=await skuLoad(true);document.activeElement.blur();draw();
+  }catch(err){alert('Could not save: '+err.message);}
+};
+setInterval(()=>{
+  const own=typeof isOwner!=='undefined'&&isOwner&&typeof currentUser!=='undefined'&&currentUser;
+  if(own&&!unsub)unsub=db.collection('sku_new').onSnapshot(s=>{list=s.docs.map(d=>Object.assign({id:d.id},d.data()));draw();},e=>console.warn('sku_new:',e));
+  if(!own&&unsub){unsub();unsub=null;list=[];draw();}
+},1500);
 })();
 </script>
 </body>
