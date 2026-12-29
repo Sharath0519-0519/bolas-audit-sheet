@@ -3408,6 +3408,7 @@ function p3ProcessFile(){
       if (typeof p3RegisterNewPackProducts === 'function') p3RegisterNewPackProducts();
       p3Msg('Building coloured Excel…');
       p3RebuildExcel().then(()=>{
+        if(typeof p3AddSkuSheet==='function')p3AddSkuSheet(null).catch(e=>console.warn('New item check:',e));
         p3On($3('p3Stats'));p3On($3('p3InfoStrip'));
         p3On($3('p3PrevWrap'));
         p3Done();$3('p3BtnGo').disabled=false;$3('p3BtnDl').disabled=false;
@@ -10724,7 +10725,7 @@ async function saleXlsx(o){
   // previous day's Closing Balance, as a live formula (= its stock − sample − invoice)
   const stk=(kk,n)=>`'${names[kk]}'!${lays[kk].col.tot||lays[kk].col.open}${n}`;
   const closeF=(kk,n)=>`${stk(kk,n)}-'${names[kk]}'!${lays[kk].col.smp}${n}-'${names[kk]}'!${lays[kk].col.inv}${n}`;
-  for(let k=0;k<nd;k++){
+  for(let k=0;k<(o?0:nd);k++){   // All sales: no day-wise sheets
     const {L,col}=lays[k], ws=wb.addWorksheet(names[k]), date=dayDate(k);
     // row 1 — group headings (event title over the stock block, Sampling, Invoice)
     const title=evName+(date?' '+dmy(date):'')+(nd>1?' (DAY '+(k+1)+')':'');
@@ -10772,11 +10773,11 @@ async function saleXlsx(o){
     ws.pageSetup={orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0};
   }
   // ── Total sheet — Total | Sampling (Sample, S.P, Total) | Invoice (Invoice, S.P, Total) ──
-  if(nd>1||prevIds.length){
-    const {list,evs}=aggTotal(c,prevIds), ws=wb.addWorksheet(o?o.pre+' Total':'Total');
+  if(o||nd>1||prevIds.length){
+    const {list,evs}=aggTotal(c,prevIds), ws=wb.addWorksheet(o?o.pre:'Total');
     [56,10,10,10,12,3,10,10,12].forEach((w,j)=>{ws.getColumn(j+1).width=w;});
     const put=(r,cc,v,o)=>{o=o||{};const x=ws.getCell(r,cc);x.value=v;if(!o.nb)x.border=bd;if(o.fill)x.fill=fill(o.fill);x.font={bold:!!o.b,size:11};x.alignment={horizontal:o.h||'right',vertical:'middle'};return x;};
-    put(1,1,($('evName').value||'Event')+(prevIds.length?' + '+prevIds.length+' previous':''),{fill:YEL,b:1,h:'center'}); put(1,2,null,{fill:YEL}); ws.mergeCells(1,1,1,2);
+    put(1,1,($('evName').value||'Event')+(o&&dateText($('evDate').value,$('evDateTo').value)?' · '+dateText($('evDate').value,$('evDateTo').value):'')+(prevIds.length?' + '+prevIds.length+' previous':''),{fill:YEL,b:1,h:'center'}); put(1,2,null,{fill:YEL}); ws.mergeCells(1,1,1,2);
     put(1,3,'Sampling',{fill:CREAM,b:1,h:'center'}); put(1,4,null,{fill:CREAM}); put(1,5,null,{fill:CREAM}); ws.mergeCells(1,3,1,5);
     put(1,7,'Invoice',{fill:CREAM,b:1,h:'center'}); put(1,8,null,{fill:CREAM}); put(1,9,null,{fill:CREAM}); ws.mergeCells(1,7,1,9);
     ['Products / SKUs','Total','Sample','S.P','Total',null,'Invoice','S.P','Total'].forEach((h,j)=>{if(h)put(2,j+1,h,{fill:SKY,b:1,h:'center'});});
@@ -10789,6 +10790,7 @@ async function saleXlsx(o){
     put(trr,1,'TOTAL',{fill:CREAM,b:1,h:'center'});
     [[2,T.q],[3,T.sm],[5,T.sa],[7,T.iv],[9,T.ia]].forEach(([cc,v])=>{const Lt=letter(cc);put(trr,cc,{formula:`SUM(${Lt}${first}:${Lt}${last})`,result:v},{fill:CREAM,b:1});});
     evs.forEach((t,i)=>{const q=ws.getCell(trr+2+i,1);q.value=(i?'Previous: ':'Includes: ')+t;q.font={size:10,italic:true};});
+    if(o){ notes.forEach((x,j)=>{ws.getCell(trr+2+evs.length+j,1).value=x[0]+': '+x[1];}); ws.getRow(1).height=30; ws.getCell(1,1).alignment={horizontal:'center',vertical:'middle',wrapText:true}; ws.pageSetup={orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0}; }
     ws.views=[{state:'frozen',ySplit:2}];
   }
   if(o)return;
@@ -13418,8 +13420,12 @@ const sameW=(x,y)=>x===y||(x.length>=4&&y.length>=4&&(ed1(x,y)<=1||x.indexOf(y)=
 function simil(a,b){if(!a.w.length||!b.w.length)return{r:0,ok:false};const used={};let m=0;a.w.forEach(x=>{const j=b.w.findIndex((y,i)=>!used[i]&&sameW(x,y));if(j>=0){used[j]=1;m++;}});
  const mx=Math.max(a.w.length,b.w.length),r=m/mx,wOk=a.wt===b.wt||(!a.wt||!b.wt);
  return{r:wOk?r:r*0.5,ok:wOk&&r>=0.85&&mx-m<=1&&(a.wt===b.wt||r===1)};}
+// suggestion for the owner: the closest SKU with the SAME pack size; a different size is treated as a new package
+window.skuSuggest=function(name,list){const c=canon(name);let best=null,bs=0;
+ (list||[]).forEach(m=>[m.sku,m.name].concat(aliases(m)).forEach(n=>{if(!n)return;const d=canon(n);if(c.wt!==d.wt)return;const r=simil(c,d).r;if(r>bs){bs=r;best=m;}}));
+ return bs>=0.5?best.sku:'';};
 // same product, different spelling (confirmed by the owner)
-const SAME={"bolasabjoshmunakaraisinspackof250g": ["Molsi's Abjosh Munakka Raisins Pack Of 250gms"], "bolasalmonddryroastedandsaltedpack200g": ["Bolas Almond Dry Roasted And Salted Pack 200g"], "bolasamericanpecandryroastedsalted50g": ["Bolas AmericanPecan DryRoasted And Salted 50g"], "bolasassortedkajukatlipackof400g": ["Bolas Assorted Kaju Katli Tin Pack Of 400g"], "bolasaustralianmacadamiaflavouredpack50g": ["Bolas Australian Macadamia Roasted Salted 50g"], "bolasbestwishesgiftpackof150g": ["Bolas Best Wishes Gift Pack 150g (Nos)"], "bolasblackdatesjarof400g": ["Bolas Black Dates 400g Plastic Bottle"], "bolascashewdryroastedandsaltedpack200g": ["Bolas Cashew Dry Roasted And Salted Pack 200g"], "bolascoconutoilpackof500ml": ["Bolas Coconut Oil Half Litre Pack"], "bolasdrydateskharikyellowpackof500g": ["Bolas Dry Dates Kharik Brown Pack Of 500g"], "bolasdryroastedsaltedalmondpackof25g": ["Bolas Roasted Salted Almonds Pack Of 25g"], "bolasdryroastedsaltedcashewpackof25g": ["Bolas Roasted Salted Cashews Pack Of 25g"], "bolasdryroastedsaltedpista25gpackof10": ["Bolas DryRoasted Salted Pista 25g Pack Of 10"], "bolasdryroastedsaltedpistapackof25g": ["Bolas Roasted Salted Pistachios Pack Of 25g"], "bolasdryfruitsladdoopackof150g": ["Bolas Dry Fruits Laddoo Pack Of 150g"], "bolasfestivalofjoygiftbox400g": ["Bolas Festival Of Joy Red Gift Box 400Gms"], "bolasgingellyoilbottleof500ml": ["Bolas Gingelly Oil Bottle Of 500ML"], "bolashoneyroastedcashewpackof200g": ["Bolas Honey Roasted Cashew Pack Of200g(50gX4)", "Molsi's Honey Roasted Cashew Pack Of 50g", "Bolas Honey Roasted Cashew Pack Of200g(50gX4)"], "bolaskajukatlimysorepakcombo400g": ["Bolas Kaju Katli Mysore Pak Tin Pack Of 400g"], "bolaskajukatlimysorepakcombotinof400g": ["Bolas Kaju Katli Mysore Pak Tin Pack Of 400g"], "bolasmazafatidatesjarof400g": ["Bolas Mazafati Dates 400g Plastic Bottle"], "bolasolivepomaceoilbottleof500ml": ["Bolas Olive Pomace Oil Bottle Of 500ML"], "bolaspeppercashewspackof25g": ["Bolas Roasted Pepper Cashews Pack Of 25g"], "bolaspittedprunespackof200g": ["Bolas Prunes Pack Of 200g"], "bolasroastedandsaltedmacadamianuts200g": ["Bolas Roasted And Salted Macadamia 200Grams"], "bolassaltedpartynutspackof28g": ["Bolas Salted Party Nut Mix Pack Of 28g"], "bolassatyanishthagiftbox525g": ["Bolas Satyanishtha Gift Box 525Grams"], "bolasseedlesstunisiandatesjarof400g": ["Bolas Seedless Tunisian Date 400g Plastic Jar"], "bolasseedlesstunisiandatespackof500g": ["Bolas Seedless Dates Pack Of 500g"], "bolassouthcanarasoanpapdi200g": ["Bolas Soan Papdi Pack Of 200g"], "bolassunfloweroilcanof5ltr": ["Bolas Sunflower Oil 4.5 kg Can ,"], "bolassunfloweroilpackof910g": ["Bolas Sunflower Oil Pack Of 1 Ltr"], "bolasturkishhazelnutroastedandsalted50g": ["Bolas Turkish Hazelnut Roasted And Salted 50g"], "molsispistakernelspackof100g": ["Bolas Pista Kernels Pack Of 100g"], "nandadeepadeepamoil45kgsjar": ["Nandadeepa Deepam Oil 4.55 Kgs Jar"], "nandadeepadeepamoilpackof450g": ["Nandadeepa Pack Of 455 Grms"], "nandadeepadeepamoilpackof910grams": ["Nandadeepa Deepam Oil Pack Of 900 Grams , (910 grams)"], "runutzcaliforniaalmonds1kg": ["Yellow Runutz Pack Of 1 KG"], "runutzcashew3201kg": ["320"], "runutzcashew8pieceswppackof1kg": ["SWP"], "runutzcashewbabybits500g": ["BB"], "runutzcashew4piece1kg": ["JK"], "runutzcashew6piece1kg": ["SK"], "runutzcashewbabybitsbb1kg": ["BB"], "runutzcashewsplits2piece1kg": ["JH"], "whitecarrybagsmall": ["White Paper Carry Bag Small"]};
+const SAME={"bolasabjoshmunakaraisinspackof250g": ["Molsi's Abjosh Munakka Raisins Pack Of 250gms"], "bolasalmonddryroastedandsaltedpack200g": ["Bolas Almond Dry Roasted And Salted Pack 200g"], "bolasamericanpecandryroastedsalted50g": ["Bolas AmericanPecan DryRoasted And Salted 50g"], "bolasassortedkajukatlipackof400g": ["Bolas Assorted Kaju Katli Tin Pack Of 400g"], "bolasaustralianmacadamiaflavouredpack50g": ["Bolas Australian Macadamia Roasted Salted 50g"], "bolasbestwishesgiftpackof150g": ["Bolas Best Wishes Gift Pack 150g (Nos)"], "bolasblackdatesjarof400g": ["Bolas Black Dates 400g Plastic Bottle"], "bolascashewdryroastedandsaltedpack200g": ["Bolas Cashew Dry Roasted And Salted Pack 200g"], "bolascoconutoilpackof500ml": ["Bolas Coconut Oil Half Litre Pack"], "bolasdrydateskharikyellowpackof500g": ["Bolas Dry Dates Kharik Brown Pack Of 500g"], "bolasdryroastedsaltedalmondpackof25g": ["Bolas Roasted Salted Almonds Pack Of 25g"], "bolasdryroastedsaltedcashewpackof25g": ["Bolas Roasted Salted Cashews Pack Of 25g"], "bolasdryroastedsaltedpista25gpackof10": ["Bolas DryRoasted Salted Pista 25g Pack Of 10"], "bolasdryroastedsaltedpistapackof25g": ["Bolas Roasted Salted Pistachios Pack Of 25g"], "bolasdryfruitsladdoopackof150g": ["Bolas Dry Fruits Laddoo Pack Of 150g"], "bolasfestivalofjoygiftbox400g": ["Bolas Festival Of Joy Red Gift Box 400Gms"], "bolasgingellyoilbottleof500ml": ["Bolas Gingelly Oil Bottle Of 500ML"], "bolashoneyroastedcashewpackof200g": ["Bolas Honey Roasted Cashew Pack Of200g(50gX4)", "Molsi's Honey Roasted Cashew Pack Of 50g", "Bolas Honey Roasted Cashew Pack Of200g(50gX4)"], "bolaskajukatlimysorepakcombo400g": ["Bolas Kaju Katli Mysore Pak Tin Pack Of 400g"], "bolaskajukatlimysorepakcombotinof400g": ["Bolas Kaju Katli Mysore Pak Tin Pack Of 400g"], "bolasmazafatidatesjarof400g": ["Bolas Mazafati Dates 400g Plastic Bottle"], "bolasolivepomaceoilbottleof500ml": ["Bolas Olive Pomace Oil Bottle Of 500ML"], "bolaspeppercashewspackof25g": ["Bolas Roasted Pepper Cashews Pack Of 25g"], "bolaspittedprunespackof200g": ["Bolas Prunes Pack Of 200g"], "bolasroastedandsaltedmacadamianuts200g": ["Bolas Roasted And Salted Macadamia 200Grams"], "bolassaltedpartynutspackof28g": ["Bolas Salted Party Nut Mix Pack Of 28g"], "bolassatyanishthagiftbox525g": ["Bolas Satyanishtha Gift Box 525Grams"], "bolasseedlesstunisiandatesjarof400g": ["Bolas Seedless Tunisian Date 400g Plastic Jar"], "bolasseedlesstunisiandatespackof500g": ["Bolas Seedless Dates Pack Of 500g"], "bolassouthcanarasoanpapdi200g": ["Bolas Soan Papdi Pack Of 200g"], "bolassunfloweroilcanof5ltr": ["Bolas Sunflower Oil 4.5 kg Can ,"], "bolassunfloweroilpackof910g": ["Bolas Sunflower Oil Pack Of 1 Ltr"], "bolasturkishhazelnutroastedandsalted50g": ["Bolas Turkish Hazelnut Roasted And Salted 50g"], "molsispistakernelspackof100g": ["Bolas Pista Kernels Pack Of 100g"], "nandadeepadeepamoil45kgsjar": ["Nandadeepa Deepam Oil 4.55 Kgs Jar"], "nandadeepadeepamoilpackof450g": ["Nandadeepa Pack Of 455 Grms"], "nandadeepadeepamoilpackof910grams": ["Nandadeepa Deepam Oil Pack Of 900 Grams , (910 grams)", "Nandadeepa Pack Of 910 Grams"], "nandadeepapackof910grams": ["Nandadeepa Deepam Oil Pack Of 910 Grams"], "runutzcaliforniaalmonds1kg": ["Yellow Runutz Pack Of 1 KG"], "runutzcashew3201kg": ["320"], "runutzcashew8pieceswppackof1kg": ["SWP"], "runutzcashewbabybits500g": ["BB"], "runutzcashew4piece1kg": ["JK"], "runutzcashew6piece1kg": ["SK"], "runutzcashewbabybitsbb1kg": ["BB"], "runutzcashewsplits2piece1kg": ["JH"], "whitecarrybagsmall": ["White Paper Carry Bag Small"]};
 const aliases=m=>[].concat(SAME[k(m.sku)]||[],m.alias||[]);
 // Runutz packs: the same SKU only when BOTH the item code and the package name match (confirmed by the owner)
 const PAIRS=[['R U Nutz Cashew 320 1Kg','320','White Runutz Pack Of 1 KG'],['R U Nutz Cashew 8 Piece (SWP) Pack Of 1 Kg','SWP','Runutz Pack Of 1 Kg (Green)'],['R U Nutz Cashew Baby Bits 500g','BB','Green Runutz Pack Of 500 Grams'],['Runutz Cashew 4 Piece 1kg','JK','Runutz Pack Of 1 Kg (Green)'],['Runutz Cashew 6 Piece 1kg','SK','Runutz Pack Of 1 Kg (Green)'],['Runutz Cashew Baby Bits BB 1kg','BB','Runutz Pack Of 1 Kg (Green)'],['Runutz Cashew Splits 2 Piece 1kg','JH','Runutz Pack Of 1 Kg (Green)']].map(p=>p.map(k));
@@ -13435,6 +13441,8 @@ window.p3AddSkuSheet=async function(wb,ws2,H){
  const known=new Set();list.forEach(m=>[m.sku,m.name].concat(aliases(m)).forEach(n=>{if(k(n))known.add(k(n));}));
  const present=m=>{const cs=[canon(m.sku)].concat(m.name?[canon(m.name)]:[]),ex=new Set([m.sku,m.name].concat(aliases(m)).map(k));return rc.some(x=>ex.has(k(x.r.pkgName))||cs.some(c=>simil(c,x.c).ok))||codes.has(k(m.sku))||PAIRS.some(p=>p[0]===k(m.sku)&&rc.some(x=>isPair(x.r,p)));};
  const seen=new Set(),extra=[];rows.forEach(r=>{const key=k(r.pkgName);if(!key||seen.has(key)||PAIRS.some(p=>isPair(r,p)&&ms.has(p[0])))return;seen.add(key);const c=canon(r.pkgName);if(!(known.has(key)||mcs.some(cs=>cs.some(x=>simil(x,c).ok))||(r.shortCode&&ms.has(k(r.shortCode)))))extra.push(r);});
+ extra.forEach(x=>{const id=k(x.pkgName).slice(0,150);db.collection('sku_new').doc(id).set({name:String(x.pkgName).slice(0,200),by:currentUser.displayName||currentUser.email,at:Date.now()}).catch(()=>{});});
+ if(!wb){if(note&&extra.length&&typeof isOwner!=='undefined'&&isOwner)note.textContent=extra.length+' new item(s) sent to the owner.';return;}
  const active=list.filter(m=>!m.unavailable),missing=active.filter(m=>!present(m)),unav=list.filter(m=>m.unavailable);
  const ws=wb.addWorksheet('Missing SKUs',{pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0}});
  if(!(window.p3RateMap&&window.p3RateMap.size>0))ws.orderNo=ws2.orderNo-0.5;
@@ -13444,8 +13452,7 @@ window.p3AddSkuSheet=async function(wb,ws2,H){
  if(!missing.length)put('All SKUs on your list were found ✓',C.EFG,C.EBG,true);
  missing.forEach((m,i)=>put(m.sku,C.DARK,i%2?C.EVEN:C.ODD));
  // packages that are not on the SKU list → tell the owner
- extra.forEach(x=>{const id=k(x.pkgName).slice(0,150);db.collection('sku_new').doc(id).set({name:String(x.pkgName).slice(0,200),by:currentUser.displayName||currentUser.email,at:Date.now()}).catch(()=>{});});
- if(note)note.textContent='SKU check: '+missing.length+' of '+active.length+' SKUs are missing.'+(extra.length?' '+extra.length+' new item(s) sent to the owner.':'');
+ if(note)note.textContent='SKU check: '+missing.length+' of '+active.length+' SKUs are missing.'+(extra.length&&typeof isOwner!=='undefined'&&isOwner?' '+extra.length+' new item(s) added to your 🔔 list.':'');
 };
 const pa=applyAccessTabs;applyAccessTabs=function(){pa.apply(this,arguments);show(false);};
 const ps=switchTab;switchTab=function(n){ps(n);if(n===3)show(true);};
@@ -14038,13 +14045,20 @@ function draw(){
   if(box.style.display==='none'||box.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
   const skus=window.__skuList||[];
   box.innerHTML='<div style="display:flex;justify-content:space-between"><h3 style="margin:0">New items found</h3><button class="mini-btn" data-a="close">Close</button></div><datalist id="nwSkus">'+skus.map(m=>'<option value="'+E(m.sku)+'">').join('')+'</datalist>'
-   +list.slice(0,100).map((x,i)=>'<div data-i="'+i+'" style="border-top:1px solid var(--border,#ccc);padding:10px 0"><b>'+E(x.name)+'</b><div style="font-size:12px;opacity:.7">found by '+E(x.by||'')+'</div>'
-   +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><input data-f="same" list="nwSkus" placeholder="Same as which SKU?" style="flex:1;min-width:220px"><button class="mini-btn" data-a="same">It is the same</button></div>'
-   +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><input data-f="name" value="'+E(x.name)+'" style="flex:1;min-width:220px"><button class="mini-btn" data-a="add">Add as new SKU</button></div></div>').join('');
+   +list.slice(0,100).map((x,i)=>{const g=skuSuggest(x.name,skus);return '<div data-i="'+i+'" style="border-top:1px solid var(--border,#ccc);padding:10px 0"><b>'+E(x.name)+'</b><div style="font-size:12px;opacity:.7">found by '+E(x.by||'')+'</div>'
+   +'<div style="font-size:12.5px;margin-top:4px">'+(g?'Suggestion: same as <b>'+E(g)+'</b>':'Suggestion: new item or package — add it')+'</div>'
+   +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><input data-f="same" list="nwSkus" value="'+E(g)+'" placeholder="Same as which SKU?" style="flex:1;min-width:220px"><button class="mini-btn" data-a="same">It is the same</button></div>'
+   +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><input data-f="name" value="'+E(x.name)+'" style="flex:1;min-width:220px"><button class="mini-btn" data-a="add">Add as new SKU</button></div></div>';}).join('');
 }
-bell.onclick=async()=>{window.__skuList=await skuLoad(true);box.style.display='';draw();};
+function alertOwner(n){
+  if(!n.length||!window.Notification||Notification.permission!=='granted')return;
+  const title='🔔 '+n.length+' new item(s) in stock audit', o={body:n.slice(0,4).map(x=>x.name+' — '+(x.by||'')).join('\n'),tag:'bolas-newsku',renotify:true};
+  const plain=()=>{try{new Notification(title,o);}catch(e){}};
+  if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.ready.then(r=>r.showNotification(title,o)).catch(plain);else plain();
+}
+bell.onclick=async()=>{if(typeof isOwner==='undefined'||!isOwner)return;if(window.Notification&&Notification.permission==='default')Notification.requestPermission();window.__skuList=await skuLoad(true);box.style.display='';draw();};
 box.onclick=async e=>{
-  const a=e.target.dataset.a;if(!a)return;if(a==='close'){box.style.display='none';return;}
+  const a=e.target.dataset.a;if(!a||typeof isOwner==='undefined'||!isOwner)return;if(a==='close'){box.style.display='none';return;}
   const row=e.target.closest('[data-i]'),x=list[+row.dataset.i],v=row.querySelector('[data-f="'+a.replace('add','name')+'"]').value.trim();
   try{
     if(a==='same'){const m=(window.__skuList||[]).find(m=>m.sku===v);if(!m)return alert('Pick a SKU from the list.');
@@ -14057,7 +14071,7 @@ box.onclick=async e=>{
 };
 setInterval(()=>{
   const own=typeof isOwner!=='undefined'&&isOwner&&typeof currentUser!=='undefined'&&currentUser;
-  if(own&&!unsub)unsub=db.collection('sku_new').onSnapshot(s=>{list=s.docs.map(d=>Object.assign({id:d.id},d.data()));draw();},e=>console.warn('sku_new:',e));
+  if(own&&!unsub)unsub=db.collection('sku_new').onSnapshot(s=>{list=s.docs.map(d=>Object.assign({id:d.id},d.data()));draw();alertOwner(s.docChanges().filter(c=>c.type==='added').map(c=>c.doc.data()));},e=>console.warn('sku_new:',e));
   if(!own&&unsub){unsub();unsub=null;list=[];draw();}
 },1500);
 })();
