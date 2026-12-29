@@ -13849,4 +13849,119 @@ firebase.auth().onAuthStateChanged(u=>{if(!u){idbDel('pack').catch(()=>{});if(bl
   },700);
 })();
 </script>
+<script>
+(function(){
+const $=id=>document.getElementById(id), host=$('panel14'); if(!host)return;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm=v=>String(v==null?'':v).toLowerCase().replace(/[^a-z0-9]/g,'');
+const num=v=>+String(v==null?'':v).replace(/[^0-9.\-]/g,'')||0;
+const iso=d=>d.toISOString().slice(0,10), D=s=>new Date(s+'T00:00:00Z');
+const add=(s,n)=>{const d=D(s);d.setUTCDate(d.getUTCDate()+n);return iso(d);};
+const addM=(s,m)=>{const d=D(s),day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+m);d.setUTCDate(Math.min(day,new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate()));return iso(d);};
+const inr=v=>v>=1e7?'₹'+(v/1e7).toFixed(2)+' Cr':v>=1e5?'₹'+(v/1e5).toFixed(2)+' L':'₹'+Math.round(v).toLocaleString('en-IN');
+function toDate(v){
+  if(typeof v==='number')return v>30000?iso(new Date(Math.round((Math.floor(v)-25569)*864e5))):'';
+  const s=String(v).trim(); let m=s.match(/^(\d{4})-(\d\d)-(\d\d)/); if(m)return m[0];
+  m=s.match(/^(\d{1,2})[-\/. ]([A-Za-z]{3,}|\d{1,2})[-\/. ,]+(\d{2,4})/); if(!m)return '';
+  const mo=isNaN(m[2])?'janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(m[2].slice(0,3).toLowerCase())/3+1:+m[2];
+  return mo>=1&&mo<=12&&mo%1===0?(m[3].length===2?'20':'')+m[3]+'-'+String(mo).padStart(2,'0')+'-'+m[1].padStart(2,'0'):'';
+}
+// rows of one sheet → day|store totals
+function addSheet(rows,out){
+  for(let h=0;h<Math.min(rows.length,30);h++){
+    const H=(rows[h]||[]).map(norm), f=re=>H.findIndex(x=>re.test(x));
+    const d=f(/^(invoice|bill)?date/), item=f(/^(item|product)(name)?$/), invs=H.map((x,i)=>/^(invoiceno|invoicenumber|billno|taxinvoice|billofsupply)/.test(x)?i:-1).filter(i=>i>=0);
+    let a=item>=0?f(/^(total|totalamount|linetotal|netamount|amount)$/):f(/^(invoiceamount|netamount|grandtotal|billamount)/); if(a<0)a=f(/total$|amount/);
+    if(d<0||a<0||!invs.length)continue;
+    const e=f(/establishment|outlet|storename|branch/), p=f(/payment|channel/), st=f(/status/), ex=f(/taxable|excl|beforetax/), pk=f(/^(noofpacks|packs)/), pu=f(/packunit|packsize/), qt=f(/^(quantity|qty|totalqty)/), un=f(/^(unit|uom)/);
+    const grams=(n,u)=>/^(kg|l|lt|ltr|litre)/i.test(u)?n*1000:/^(g|gm|gms|gram|grams|ml)$/i.test(u)?n:0, size=s=>{const m=String(s).match(/(\d+(?:\.\d+)?)\s*(kg|gms?|grams?|g|ml|ltr|l)\b/i);return m?grams(+m[1],m[2]):0;};
+    for(let i=h+1;i<rows.length;i++){
+      const r=rows[i]||[], date=toDate(r[d]), inv=invs.map(j=>String(r[j]||'').trim()).find(Boolean);
+      if(!date||!inv||(st>=0&&/cancel|void/i.test(r[st])))continue;
+      const store=(e>=0&&String(r[e]).trim())||'All stores', k=date+'|'+store, o=out[k]||(out[k]={s:0,del:0,inv:{},it:{}}), v=num(r[a]);
+      const dv=p>=0&&/swiggy|zomato|ownly|tipplr|web|deliver/i.test(r[p]); o.s+=v; o.inv[inv]=1; if(dv)o.del+=v;
+      const nm=item>=0?String(r[item]||'').trim():'', packs=pk>=0?num(r[pk]):0;
+      const g=(qt>=0&&un>=0&&grams(num(r[qt]),String(r[un]).trim()))||(size(pu>=0?r[pu]:'')||size(nm))*(packs||(qt>=0?num(r[qt]):0)||1);
+      (o.ln||(o.ln={})); (o.ln[inv]||(o.ln[inv]=[dv?1:0,[]]))[1].push([nm,v,ex>=0?num(r[ex]):v,Math.round(g)]);
+      if(item>=0&&r[item]){const n=String(r[item]).trim(); o.it[n]=(o.it[n]||0)+v;}
+    }
+    return true;
+  }
+  return false;
+}
+// history stays on this device (IndexedDB)
+const idb=(mode,fn)=>new Promise((res,rej)=>{const q=indexedDB.open('bolasSalesDash',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onerror=()=>rej(q.error);
+  q.onsuccess=()=>{const t=q.result.transaction('kv',mode),r=fn(t.objectStore('kv'));t.oncomplete=()=>{q.result.close();res(r.result);};t.onerror=()=>rej(t.error);};});
+let data={days:{},stores:{}}, F={to:'',from:'',store:''};
+const card=document.createElement('div'); card.className='setup-card'; card.style.marginBottom='16px';
+card.innerHTML='<h3 style="margin:0 0 6px">Sales dashboard</h3><p style="font-size:12.5px;color:var(--muted);margin:0 0 10px">Upload Invoice Analysis or Invoice List Excel files (old months too, for comparisons).</p>'
+ +'<label style="font-size:13px">Sales files <input type="file" id="sdFile" multiple accept=".xls,.xlsx,.csv"></label> <label style="font-size:13px">POS-only Invoice Analysis (for Non-POS split) <input type="file" id="sdPos" multiple accept=".xls,.xlsx,.csv"></label> <label style="font-size:13px">Store list, optional (Code, Store, Region, City, Cluster) <input type="file" id="sdStores" accept=".xls,.xlsx,.csv"></label>'
+ +'<div id="sdMsg" style="font-size:13px;margin:8px 0"></div><div id="sdCtl" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><label>From <input type="date" id="sdFrom"></label><label>To <input type="date" id="sdTo"></label><select id="sdStore"></select><button class="mini-btn" id="sdFull">Open full dashboard</button><button class="mini-btn" id="sdSave">Download report</button><button class="mini-btn" id="sdClear">Clear data</button></div><div id="sdView"></div>';
+host.querySelector('.section-head').after(card);
+const msg=t=>{$('sdMsg').textContent=t;};
+async function sheets(file){await loadLibs();const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});return wb.SheetNames.map(n=>XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:''}));}
+const info=s=>data.stores[(s.match(/^\s*(\d{3})/)||[])[1]]||{};
+function sum(a,b){let s=0,n=0,del=0;for(const k in data.days){const [d,st]=k.split('|');if(d<a||d>b||(F.store&&st!==F.store))continue;const o=data.days[k];s+=o.s;n+=o.b;del+=o.del;}return{s,n,del,aov:n?s/n:0};}
+function bars(title,group,sorted){
+  const g={};for(const k in data.days){const [d,st]=k.split('|');if(d<F.from||d>F.to||(F.store&&st!==F.store))continue;const o=data.days[k];
+    for(const [key,v] of group(d,st,o))g[key]=(g[key]||0)+v;}
+  let l=Object.entries(g);if(!l.length)return '';if(sorted)l.sort(sorted);const max=Math.max(...l.map(x=>x[1]),1);
+  return '<div style="margin-top:16px"><b>'+title+'</b>'+l.map(([n,v])=>'<div style="display:grid;grid-template-columns:40% 1fr 80px;gap:8px;align-items:center;font-size:12px;margin-top:4px"><span>'+esc(n)+'</span><span style="background:#2c84db;height:12px;border-radius:3px;width:'+Math.max(0,v/max*100)+'%"></span><span style="text-align:right">'+inr(v)+'</span></div>').join('')+'</div>';
+}
+function render(){
+  const keys=Object.keys(data.days).sort(); $('sdCtl').style.display=keys.length?'flex':'none';
+  if(!keys.length){$('sdView').innerHTML='';return;}
+  const first=keys[0].slice(0,10), last=keys[keys.length-1].slice(0,10);
+  if(!F.to)F.to=last; if(!F.from)F.from=F.to.slice(0,8)+'01';
+  $('sdFrom').value=F.from;$('sdTo').value=F.to;
+  const names=[...new Set(keys.map(k=>k.split('|')[1]))].sort();
+  $('sdStore').innerHTML='<option value="">All stores</option>'+names.map(n=>'<option'+(n===F.store?' selected':'')+'>'+esc(n)+'</option>').join('');
+  const t=F.to, y=+t.slice(0,4), m=+t.slice(5,7), q=y+'-'+String(Math.floor((m-1)/3)*3+1).padStart(2,'0')+'-01', fy=(m>=4?y:y-1)+'-04-01', wk=add(t,-((D(t).getUTCDay()+6)%7));
+  const chg=(c,a,b,label)=>{const p=sum(a,b);if(a<first||!p.s)return '<div>— '+label+' (no data)</div>';const x=(c/p.s-1)*100;return '<div style="color:'+(x<0?'#e5484d':'#3FB874')+'">'+(x<0?'▼ ':'▲ ')+Math.abs(x).toFixed(1)+'% '+label+'</div>';};
+  const kpi=(title,a,prevs)=>{const c=sum(a,t);return '<div style="border:1px solid var(--border);border-radius:12px;padding:12px;font-size:12px"><b>'+title+'</b><div style="font-size:22px;font-weight:700">'+inr(c.s)+'</div><div>'+c.n+' bills · AOV '+inr(c.aov)+'</div>'+prevs.map(p=>chg(c.s,p[0],p[1],p[2])).join('')+'</div>';};
+  const ly=a=>[addM(a,-12),addM(t,-12),'vs last year'], all=sum(F.from,t);
+  const by=f=>(d,st,o)=>[[info(st)[f]||'Not in store list',o.s]], desc=(a,b)=>b[1]-a[1], hasList=Object.keys(data.stores).length;
+  $('sdView').innerHTML='<div style="font-size:12px;color:var(--muted)">Data '+first+' to '+last+' · cards are as of '+t+'</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:8px">'
+   +kpi('Day',t,[[add(t,-7),add(t,-7),'vs last week'],ly(t)])+kpi('WTD',wk,[[add(wk,-7),add(t,-7),'vs last week'],ly(wk)])+kpi('MTD',t.slice(0,8)+'01',[[addM(t.slice(0,8)+'01',-1),addM(t,-1),'vs last month'],ly(t.slice(0,8)+'01')])+kpi('QTD',q,[[addM(q,-3),addM(t,-3),'vs last quarter'],ly(q)])+kpi('YTD',fy,[ly(fy)])+'</div>'
+   +'<div style="margin-top:12px;font-size:13px">Selected dates: <b>'+inr(all.s)+'</b> · Store '+inr(all.s-all.del)+' · Delivery '+inr(all.del)+'</div>'
+   +(hasList?bars('Region-wise',by('region'),desc)+bars('Cluster manager-wise',by('am'),desc)+bars('City-wise',by('city'),desc):'')
+   +bars('Day-wise',(d,st,o)=>[[['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][D(d).getUTCDay()],o.s]],(a,b)=>'MonTueWedThuFriSatSun'.indexOf(a[0])-'MonTueWedThuFriSatSun'.indexOf(b[0]))
+   +bars('Store-wise',(d,st,o)=>[[st,o.s]],desc)
+   +bars('Top products',(d,st,o)=>Object.entries(o.it||{}),(a,b)=>b[1]-a[1]).replace(/((?:<div style="display:grid[\s\S]*?<\/span><\/div>){20})[\s\S]*(<\/div>)$/,'$1$2');
+}
+$('sdFile').onchange=async e=>{
+  const files=[...e.target.files];if(!files.length)return;msg('Reading …');
+  try{const out={},bad=[];for(const f of files){let ok=false;for(const rows of await sheets(f))ok=addSheet(rows,out)||ok;if(!ok)bad.push(f.name);}
+    for(const k in out){const o=out[k],old=data.days[k]||{};data.days[k]={s:o.s,del:o.del,b:Object.keys(o.inv).length,it:Object.keys(o.it).length?o.it:old.it||{}};}
+    await idb('readwrite',s=>s.put(data,'d'));
+    const L=await idb('readonly',s=>s.get('l'))||{}, hasItems=x=>Object.values(x||{}).some(v=>v[1].some(l=>l[0]));
+    for(const k in out)if(hasItems(out[k].ln)||!hasItems(L[k]))L[k]=out[k].ln;
+    await idb('readwrite',s=>s.put(L,'l'));F.to=F.from='';render();
+    msg(bad.length?'Could not find Date, Invoice No and Amount columns in: '+bad.join(', '):'✓ '+files.length+' file(s) added.');
+  }catch(x){msg(x.message);}e.target.value='';
+};
+$('sdPos').onchange=async e=>{
+  const files=[...e.target.files];if(!files.length)return;msg('Reading POS files …');
+  try{const out={};for(const f of files)for(const rows of await sheets(f))addSheet(rows,out);
+    const P=await idb('readonly',s=>s.get('p'))||{};for(const k in out)P[k]=out[k].inv;
+    await idb('readwrite',s=>s.put(P,'p'));msg(Object.keys(out).length?'✓ POS bills marked. Bills not in this file count as Non-POS.':'No bills found in the POS file.');
+  }catch(x){msg(x.message);}e.target.value='';
+};
+$('sdStores').onchange=async e=>{
+  if(!e.target.files[0])return;
+  try{let n=0;for(const rows of await sheets(e.target.files[0])){const h=rows.findIndex(r=>r.map(norm).some(x=>/code/.test(x)));if(h<0)continue;const H=rows[h].map(norm),f=re=>H.findIndex(x=>re.test(x)),c=f(/code/),rg=f(/region/),ci=f(/city/),cl=f(/cluster/),nm=f(/^store(name)?$/),ty=f(/^type/),am=f(/manager/),ld=f(/launch/);
+      rows.slice(h+1).forEach(r=>{const code=String(r[c]).trim();if(code){data.stores[code.padStart(3,'0')]={region:r[rg]||'',city:r[ci]||'',cluster:r[cl]||'',name:r[nm]||'',type:r[ty]||'',am:r[am]||'',launch:toDate(r[ld]==null?'':r[ld])};n++;}});}
+    await idb('readwrite',s=>s.put(data,'d'));render();msg(n?'✓ '+n+' stores added.':'No store codes found.');
+  }catch(x){msg(x.message);}e.target.value='';
+};
+$('sdFrom').onchange=e=>{F.from=e.target.value;render();};$('sdTo').onchange=e=>{F.to=e.target.value;if(F.from>F.to)F.from='';render();};
+$('sdStore').onchange=e=>{F.store=e.target.value;render();};
+$('sdFull').onclick=()=>window.open('sales-dashboard.html','_blank');
+$('sdSave').onclick=()=>{const html='<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:sans-serif;max-width:1000px;margin:auto;padding:16px;--border:#ddd;--muted:#666"><h2>Bolas store sales · '+F.from+' to '+F.to+'</h2><p>'+esc(F.store||'All stores')+'</p>'+$('sdView').innerHTML;
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download='Bolas_Sales_Dashboard_'+F.to+'.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);};
+$('sdClear').onclick=async()=>{if($('sdClear').dataset.sure!=='1'){$('sdClear').dataset.sure='1';$('sdClear').textContent='Tap again to clear';return;}data={days:{},stores:{}};for(const k of ['d','l','p'])await idb('readwrite',s=>s.delete(k));$('sdClear').dataset.sure='';$('sdClear').textContent='Clear data';render();};
+idb('readonly',s=>s.get('d')).then(d=>{if(d)data=d;render();}).catch(()=>render());
+window.__sdTest=addSheet;
+})();
+</script>
 </body>
