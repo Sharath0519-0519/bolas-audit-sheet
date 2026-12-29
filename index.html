@@ -894,7 +894,7 @@ textarea.ml-in{min-height:170px;resize:vertical;font-family:'DM Mono',monospace;
   <div id="skuCard" style="display:none;border:1px solid var(--border);border-radius:12px;padding:12px;margin:0 0 14px;background:var(--surface2)">
     <details>
       <summary style="cursor:pointer;font-weight:700">📋 SKU List — <span id="skuCount" style="font-weight:400;color:var(--muted)">loading…</span></summary>
-      <p style="font-size:12px;color:var(--muted);margin:8px 0">Everyone can view and <b>download</b> the SKU list. Only the owner can upload, add, edit or delete SKUs. Every audit gets a <b>Missing SKUs</b> sheet from this list: Sheet 3 when a Rate PDF is loaded, otherwise Sheet 2. Temporarily unavailable SKUs are not counted as missing.</p>
+      <p style="font-size:12px;color:var(--muted);margin:8px 0">Everyone can view and <b>download</b> the SKU list. Only the owner can upload, add, edit or delete SKUs. Every audit gets a <b>Missing SKUs</b> sheet from this list: Sheet 3 when a Rate PDF is loaded, otherwise Sheet 2. Temporarily unavailable and Discontinued SKUs are listed in their own columns; Packing material is not listed.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0">
         <button class="btn-dl" onclick="SKU.download()">⬇ Download SKU list</button>
         <input class="pc-input" placeholder="🔍 Search SKU" style="width:150px" oninput="SKU.search(this.value)">
@@ -13383,26 +13383,27 @@ function draw(){
  if(!$('skuTbl'))return;const L=cache||[],f=q.toLowerCase(),sh=L.filter(m=>!f||String(m.sku).toLowerCase().indexOf(f)>=0||String(m.name||'').toLowerCase().indexOf(f)>=0);
  $('skuCount').textContent=L.length+' SKUs · '+L.filter(m=>m.discounted).length+' discounted · '+L.filter(m=>m.unavailable).length+' temporarily unavailable';
  const own=(typeof isOwner!=='undefined'&&isOwner),yn=v=>v?'Yes':'No';
- $('skuTbl').innerHTML='<div style="overflow-x:auto;max-height:340px;overflow-y:auto"><table style="width:100%;border-collapse:collapse;font-size:12.5px"><tr><th style="text-align:left;padding:6px">SKU</th><th style="text-align:left;padding:6px">Name</th><th>Discounted</th><th>Disc %</th><th>Temporarily unavailable</th>'+(own?'<th></th>':'')+'</tr>'
+ $('skuTbl').innerHTML='<div style="overflow-x:auto;max-height:340px;overflow-y:auto"><table style="width:100%;border-collapse:collapse;font-size:12.5px"><tr><th style="text-align:left;padding:6px">SKU</th><th style="text-align:left;padding:6px">Name</th><th>Discounted</th><th>Disc %</th><th>Temporarily unavailable</th><th>Ignore (reason)</th>'+(own?'<th></th>':'')+'</tr>'
  +sh.slice(0,150).map(m=>'<tr style="border-top:1px solid var(--border)"><td style="padding:6px">'+E(m.sku)+'</td><td style="padding:6px">'+E(m.name||'')+'</td>'
-  +(own?'<td style="text-align:center"><input type="checkbox" '+(m.discounted?'checked':'')+' onchange="SKU.flag(\''+m.id+'\',\'discounted\',this.checked)"></td><td style="text-align:center"><input type="number" min="0" max="100" style="width:60px" value="'+(m.disc||'')+'" '+(m.discounted?'':'disabled')+' onchange="SKU.disc(\''+m.id+'\',this.value)"></td><td style="text-align:center"><input type="checkbox" '+(m.unavailable?'checked':'')+' onchange="SKU.flag(\''+m.id+'\',\'unavailable\',this.checked)"></td><td><button class="mini-btn" onclick="SKU.del(\''+m.id+'\')">Delete</button></td>'
-      :'<td style="text-align:center">'+yn(m.discounted)+'</td><td style="text-align:center">'+(m.discounted&&m.disc?m.disc+'%':'')+'</td><td style="text-align:center">'+yn(m.unavailable)+'</td>')+'</tr>').join('')
- +(sh.length>150?'<tr><td colspan="6" style="padding:6px;color:var(--muted)">Showing 150 of '+sh.length+' — type in the search box to narrow.</td></tr>':'')+(sh.length?'':'<tr><td colspan="6" style="padding:10px;color:var(--muted)">No SKUs yet.</td></tr>')+'</table></div>';
+  +(own?'<td style="text-align:center"><input type="checkbox" '+(m.discounted?'checked':'')+' onchange="SKU.flag(\''+m.id+'\',\'discounted\',this.checked)"></td><td style="text-align:center"><input type="number" min="0" max="100" style="width:60px" value="'+(m.disc||'')+'" '+(m.discounted?'':'disabled')+' onchange="SKU.disc(\''+m.id+'\',this.value)"></td><td style="text-align:center"><input type="checkbox" '+(m.unavailable?'checked':'')+' onchange="SKU.flag(\''+m.id+'\',\'unavailable\',this.checked)"></td><td><select onchange="SKU.ignore(\''+m.id+'\',this.value)">'+['','Discontinued','Packing material'].map(v=>'<option value="'+v+'"'+((m.ignore||'')===v?' selected':'')+'>'+(v||'—')+'</option>').join('')+'</select></td><td><button class="mini-btn" onclick="SKU.del(\''+m.id+'\')">Delete</button></td>'
+      :'<td style="text-align:center">'+yn(m.discounted)+'</td><td style="text-align:center">'+(m.discounted&&m.disc?m.disc+'%':'')+'</td><td style="text-align:center">'+yn(m.unavailable)+'</td><td style="text-align:center">'+E(m.ignore||'')+'</td>')+'</tr>').join('')
+ +(sh.length>150?'<tr><td colspan="7" style="padding:6px;color:var(--muted)">Showing 150 of '+sh.length+' — type in the search box to narrow.</td></tr>':'')+(sh.length?'':'<tr><td colspan="7" style="padding:10px;color:var(--muted)">No SKUs yet.</td></tr>')+'</table></div>';
 }
 async function show(force){const c=$('skuCard');if(!c)return;c.style.display='';const ed=$('skuEdit');if(ed)ed.style.display=(typeof isOwner!=='undefined'&&isOwner)?'':'none';try{await skuLoad(!!force);draw();}catch(e){say('Could not load the SKU list: '+(e.message||e),1);}}
 const SKU=window.SKU={
  search(v){q=v;draw();},
  async flag(id,f,v){if(typeof isOwner==='undefined'||!isOwner)return say('Only the owner can change the SKU list.',1);try{await col().doc(id).set({[f]:!!v},{merge:true});const m=cache.find(x=>x.id===id);if(m)m[f]=!!v;draw();}catch(e){say(e.message,1);}},
  async disc(id,v){if(typeof isOwner==='undefined'||!isOwner)return say('Only the owner can change the SKU list.',1);try{await col().doc(id).set({disc:Number(v)||0},{merge:true});const m=cache.find(x=>x.id===id);if(m)m.disc=Number(v)||0;}catch(e){say(e.message,1);}},
+ async ignore(id,v){if(typeof isOwner==='undefined'||!isOwner)return say('Only the owner can change the SKU list.',1);try{await col().doc(id).set({ignore:v},{merge:true});const m=cache.find(x=>x.id===id);if(m)m.ignore=v;draw();say('Saved.');}catch(e){say(e.message,1);}},
  async del(id){if(typeof isOwner==='undefined'||!isOwner)return say('Only the owner can change the SKU list.',1);if(!confirm('Delete this SKU from the list?'))return;try{await col().doc(id).delete();cache=cache.filter(x=>x.id!==id);draw();}catch(e){say(e.message,1);}},
- async download(){try{const L=await skuLoad(true),rows=[['SKU','Name','Discounted','Discount %','Temporarily unavailable']].concat(L.map(m=>[m.sku,m.name||'','' +(m.discounted?'Yes':'No'),m.disc||'',m.unavailable?'Yes':'No']));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'SKU List');XLSX.writeFile(wb,'SKU_List_'+new Date().toISOString().slice(0,10)+'.xlsx');say(L.length+' SKUs downloaded.');}catch(e){say('Could not download: '+(e.message||e),1);}},
+ async download(){try{const L=await skuLoad(true),rows=[['SKU','Name','Discounted','Discount %','Temporarily unavailable','Ignore reason']].concat(L.map(m=>[m.sku,m.name||'','' +(m.discounted?'Yes':'No'),m.disc||'',m.unavailable?'Yes':'No',m.ignore||'']));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'SKU List');XLSX.writeFile(wb,'SKU_List_'+new Date().toISOString().slice(0,10)+'.xlsx');say(L.length+' SKUs downloaded.');}catch(e){say('Could not download: '+(e.message||e),1);}},
  async add(){if(typeof isOwner==='undefined'||!isOwner)return say('Only the owner can change the SKU list.',1);const s=$('skuNewSku').value.trim(),n=$('skuNewName').value.trim();if(!s&&!n)return say('Type the SKU first.',1);const key=k(s||n).slice(0,150);if(!key)return say('That SKU has no letters or numbers.',1);
   try{await col().doc(key).set({sku:s||n,name:s?n:'',key:key,upd:Date.now()},{merge:true});$('skuNewSku').value='';$('skuNewName').value='';await skuLoad(true);draw();say('SKU added.');}catch(e){say(e.message,1);}},
  async file(inp){if(typeof isOwner==='undefined'||!isOwner)return say('Only the owner can change the SKU list.',1);const f=inp.files&&inp.files[0];inp.value='';if(!f||busy)return;busy=true;say('Reading Excel…');
   try{const wb=XLSX.read(await f.arrayBuffer(),{type:'array'}),raw=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});
-   let h=-1,cs=0,cn=-1,fd=-1,fp=-1,fu=-1;for(let i=0;i<Math.min(raw.length,10);i++){const r=raw[i].map(c=>String(c).toLowerCase().trim()),a=r.findIndex(c=>/sku|item code|code|package|product|item|name/.test(c));if(a>=0&&r.some(c=>c)&&isNaN(Number(r[a]))){h=i;cs=a;cn=r.findIndex((c,j)=>j!==a&&/name|description|product|package|item/.test(c));fd=r.findIndex(c=>/^discounted/.test(c));fp=r.findIndex(c=>/disc(ount)?\s*%/.test(c));fu=r.findIndex(c=>/unavailable/.test(c));break;}}
+   let h=-1,cs=0,cn=-1,fd=-1,fp=-1,fu=-1,fg=-1;for(let i=0;i<Math.min(raw.length,10);i++){const r=raw[i].map(c=>String(c).toLowerCase().trim()),a=r.findIndex(c=>/sku|item code|code|package|product|item|name/.test(c));if(a>=0&&r.some(c=>c)&&isNaN(Number(r[a]))){h=i;cs=a;cn=r.findIndex((c,j)=>j!==a&&/name|description|product|package|item/.test(c));fd=r.findIndex(c=>/^discounted/.test(c));fp=r.findIndex(c=>/disc(ount)?\s*%/.test(c));fu=r.findIndex(c=>/unavailable/.test(c));fg=r.findIndex(c=>/ignore/.test(c));break;}}
    if(h<0&&raw[0]&&raw[0].length>1)cn=1;const m=new Map();
-   for(let i=h+1;i<raw.length;i++){const r=raw[i],s=String(r[cs]==null?'':r[cs]).trim(),n=cn>=0?String(r[cn]==null?'':r[cn]).trim():'';const key=k(s||n).slice(0,150);if(!key)continue;const v={sku:s||n,name:s?n:'',key:key,upd:Date.now()},Y=x=>/^(y|yes|true|1)$/i.test(String(x).trim());if(fd>=0)v.discounted=Y(r[fd]);if(fp>=0)v.disc=Number(r[fp])||0;if(fu>=0)v.unavailable=Y(r[fu]);m.set(key,v);}
+   for(let i=h+1;i<raw.length;i++){const r=raw[i],s=String(r[cs]==null?'':r[cs]).trim(),n=cn>=0?String(r[cn]==null?'':r[cn]).trim():'';const key=k(s||n).slice(0,150);if(!key)continue;const v={sku:s||n,name:s?n:'',key:key,upd:Date.now()},Y=x=>/^(y|yes|true|1)$/i.test(String(x).trim());if(fd>=0)v.discounted=Y(r[fd]);if(fp>=0)v.disc=Number(r[fp])||0;if(fu>=0)v.unavailable=Y(r[fu]);if(fg>=0){const t=String(r[fg]).toLowerCase();v.ignore=/discontin/.test(t)?'Discontinued':/pack/.test(t)?'Packing material':'';}m.set(key,v);}
    if(!m.size)throw new Error('No SKUs found in the first sheet.');const arr=[...m.entries()];
    for(let i=0;i<arr.length;i+=400){const b=db.batch();arr.slice(i,i+400).forEach(([id,v])=>b.set(col().doc(id),v,{merge:true}));await b.commit();say('Saving… '+Math.min(i+400,arr.length)+' / '+arr.length);}
    await skuLoad(true);draw();say(arr.length+' SKUs saved. Existing Discounted / Unavailable settings were kept.');
@@ -13433,7 +13434,7 @@ const isPair=(r,p)=>k(r.shortCode)===p[1]&&k(r.pkgName)===p[2];
 window.p3AddSkuSheet=async function(wb,ws2,H){
  const note=$('skuAuditNote');let list=[];
  try{list=await skuLoad();}catch(e){if(note)note.textContent='SKU list could not be loaded — Missing SKUs sheet skipped.';return;}
- if(!list.length){if(note)note.textContent='';return;}
+ if(!list.length){if(note)note.textContent='SKU list is empty — new item check skipped. The owner must upload the SKU list.';return;}
  const {C,FL,FN,BD,AL}=H,rows=(typeof p3AuditRows!=='undefined'&&p3AuditRows&&p3AuditRows.length)?p3AuditRows:[];
  const codes=new Set();rows.forEach(r=>{if(r.shortCode&&r.shortCode!=='—')codes.add(k(r.shortCode));});
  const rc=rows.map(r=>({r:r,c:canon(r.pkgName)})),mcs=list.map(m=>[canon(m.sku)].concat(m.name?[canon(m.name)]:[])),ms=new Set(list.map(m=>k(m.sku)));
@@ -13441,16 +13442,20 @@ window.p3AddSkuSheet=async function(wb,ws2,H){
  const known=new Set();list.forEach(m=>[m.sku,m.name].concat(aliases(m)).forEach(n=>{if(k(n))known.add(k(n));}));
  const present=m=>{const cs=[canon(m.sku)].concat(m.name?[canon(m.name)]:[]),ex=new Set([m.sku,m.name].concat(aliases(m)).map(k));return rc.some(x=>ex.has(k(x.r.pkgName))||cs.some(c=>simil(c,x.c).ok))||codes.has(k(m.sku))||PAIRS.some(p=>p[0]===k(m.sku)&&rc.some(x=>isPair(x.r,p)));};
  const seen=new Set(),extra=[];rows.forEach(r=>{const key=k(r.pkgName);if(!key||seen.has(key)||PAIRS.some(p=>isPair(r,p)&&ms.has(p[0])))return;seen.add(key);const c=canon(r.pkgName);if(!(known.has(key)||mcs.some(cs=>cs.some(x=>simil(x,c).ok))||(r.shortCode&&ms.has(k(r.shortCode)))))extra.push(r);});
- extra.forEach(x=>{const id=k(x.pkgName).slice(0,150);db.collection('sku_new').doc(id).set({name:String(x.pkgName).slice(0,200),by:currentUser.displayName||currentUser.email,at:Date.now()}).catch(()=>{});});
- if(!wb){if(note&&extra.length&&typeof isOwner!=='undefined'&&isOwner)note.textContent=extra.length+' new item(s) sent to the owner.';return;}
- const active=list.filter(m=>!m.unavailable),missing=active.filter(m=>!present(m)),unav=list.filter(m=>m.unavailable);
+ if((typeof isOwner!=='undefined'&&isOwner)&&window.p3ShowNew)p3ShowNew(extra.map(x=>({id:k(x.pkgName).slice(0,150),name:String(x.pkgName).slice(0,200),by:currentUser.displayName||currentUser.email})));
+ Promise.all(extra.map(x=>db.collection('sku_new').doc(k(x.pkgName).slice(0,150)).set({name:String(x.pkgName).slice(0,200),by:currentUser.displayName||currentUser.email,at:Date.now()}))).catch(e=>{console.warn('sku_new:',e);if(note)note.textContent+=' ⚠ New items could not be sent to the owner ('+(e.code||e.message)+').';});
+ if(!wb){if(note&&extra.length&&typeof isOwner!=='undefined'&&isOwner)note.textContent=extra.length+' new item(s) found — see the 🔔 button.';return;}
+ // Packing material = never listed. Discontinued and Temporarily unavailable are listed in their own columns when not in the stock report.
+ const gone=list.filter(m=>m.ignore!=='Packing material'&&!present(m));
+ const disc=gone.filter(m=>m.ignore==='Discontinued'),unav=gone.filter(m=>!m.ignore&&m.unavailable),missing=gone.filter(m=>!m.ignore&&!m.unavailable);
+ const active=list.filter(m=>!m.ignore&&!m.unavailable);
  const ws=wb.addWorksheet('Missing SKUs',{pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0}});
  if(!(window.p3RateMap&&window.p3RateMap.size>0))ws.orderNo=ws2.orderNo-0.5;
- ws.columns=[{width:64}];let r=1;
- const put=(v,fg,bg,bold)=>{const c=ws.getCell(r,1);c.value=v;c.font=FN(fg,bold,11);c.fill=FL(bg);c.alignment=AL('left','middle',true);c.border=BD();r++;};
- put('MISSING SKUs ('+missing.length+')',C.WHITE,C.SSHORT,true);
- if(!missing.length)put('All SKUs on your list were found ✓',C.EFG,C.EBG,true);
- missing.forEach((m,i)=>put(m.sku,C.DARK,i%2?C.EVEN:C.ODD));
+ ws.columns=[{width:58},{width:48},{width:48}];
+ const put=(r,col,v,fg,bg,bold)=>{const c=ws.getCell(r,col);c.value=v;c.font=FN(fg,bold,11);c.fill=FL(bg);c.alignment=AL('left','middle',true);c.border=BD();};
+ [['MISSING SKUs',missing],['TEMPORARILY UNAVAILABLE',unav],['DISCONTINUED',disc]].forEach(([title,items],j)=>{
+  put(1,j+1,title+' ('+items.length+')',C.WHITE,C.SSHORT,true);
+  items.forEach((m,i)=>put(i+2,j+1,m.sku,C.DARK,i%2?C.EVEN:C.ODD));});
  // packages that are not on the SKU list → tell the owner
  if(note)note.textContent='SKU check: '+missing.length+' of '+active.length+' SKUs are missing.'+(extra.length&&typeof isOwner!=='undefined'&&isOwner?' '+extra.length+' new item(s) added to your 🔔 list.':'');
 };
@@ -14034,7 +14039,9 @@ setInterval(()=>{
 // ══ owner notification: packages found in a stock report that are not on the SKU list ══
 (function(){
 const k=s=>String(s==null?'':s).toLowerCase().replace(/[^a-z0-9]+/g,''), E=s=>escHtml(String(s));
-let list=[],unsub=null;
+let list=[],unsub=null,remote=[],local=[];
+const merge=()=>{list=remote.concat(local.filter(l=>!remote.some(r=>r.id===l.id)));};
+window.p3ShowNew=a=>{local=a;merge();draw();};
 const bell=document.createElement('button'), box=document.createElement('div');
 bell.style.cssText='display:none;position:fixed;right:16px;bottom:80px;z-index:9998;background:#d9480f;color:#fff;border:0;border-radius:24px;padding:12px 18px;font-weight:700;cursor:pointer';
 box.style.cssText='display:none;position:fixed;inset:5% 4%;z-index:9999;overflow:auto;background:var(--surface,#fff);color:var(--text,#111);border:1px solid var(--border,#ccc);border-radius:14px;padding:16px';
@@ -14048,7 +14055,8 @@ function draw(){
    +list.slice(0,100).map((x,i)=>{const g=skuSuggest(x.name,skus);return '<div data-i="'+i+'" style="border-top:1px solid var(--border,#ccc);padding:10px 0"><b>'+E(x.name)+'</b><div style="font-size:12px;opacity:.7">found by '+E(x.by||'')+'</div>'
    +'<div style="font-size:12.5px;margin-top:4px">'+(g?'Suggestion: same as <b>'+E(g)+'</b>':'Suggestion: new item or package — add it')+'</div>'
    +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><input data-f="same" list="nwSkus" value="'+E(g)+'" placeholder="Same as which SKU?" style="flex:1;min-width:220px"><button class="mini-btn" data-a="same">It is the same</button></div>'
-   +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><input data-f="name" value="'+E(x.name)+'" style="flex:1;min-width:220px"><button class="mini-btn" data-a="add">Add as new SKU</button></div></div>';}).join('');
+   +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><input data-f="name" value="'+E(x.name)+'" style="flex:1;min-width:220px"><button class="mini-btn" data-a="add">Add as new SKU</button></div>'
+   +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><select data-f="ignore" style="flex:1;min-width:220px"><option value="">Reason to ignore…</option><option>Packing material</option><option>Discontinued</option></select><button class="mini-btn" data-a="ignore">Ignore</button></div></div>';}).join('');
 }
 function alertOwner(n){
   if(!n.length||!window.Notification||Notification.permission!=='granted')return;
@@ -14063,16 +14071,19 @@ box.onclick=async e=>{
   try{
     if(a==='same'){const m=(window.__skuList||[]).find(m=>m.sku===v);if(!m)return alert('Pick a SKU from the list.');
       await db.collection('sku_master').doc(m.id).set({alias:firebase.firestore.FieldValue.arrayUnion(x.name)},{merge:true});}
+    else if(a==='ignore'){if(!v)return alert('Choose a reason first.');
+      await db.collection('sku_master').doc(k(x.name).slice(0,150)).set({sku:x.name,name:'',key:k(x.name).slice(0,150),ignore:v,upd:Date.now()},{merge:true});}
     else{if(!k(v))return alert('Type a name.');
       await db.collection('sku_master').doc(k(v).slice(0,150)).set({sku:v,name:'',key:k(v).slice(0,150),upd:Date.now(),alias:firebase.firestore.FieldValue.arrayUnion(x.name)},{merge:true});}
-    await db.collection('sku_new').doc(x.id).delete();
+    await db.collection('sku_new').doc(x.id).delete().catch(e=>console.warn('sku_new:',e));
+    local=local.filter(l=>l.id!==x.id);remote=remote.filter(r=>r.id!==x.id);merge();
     window.__skuList=await skuLoad(true);document.activeElement.blur();draw();
   }catch(err){alert('Could not save: '+err.message);}
 };
 setInterval(()=>{
   const own=typeof isOwner!=='undefined'&&isOwner&&typeof currentUser!=='undefined'&&currentUser;
-  if(own&&!unsub)unsub=db.collection('sku_new').onSnapshot(s=>{list=s.docs.map(d=>Object.assign({id:d.id},d.data()));draw();alertOwner(s.docChanges().filter(c=>c.type==='added').map(c=>c.doc.data()));},e=>console.warn('sku_new:',e));
-  if(!own&&unsub){unsub();unsub=null;list=[];draw();}
+  if(own&&!unsub)unsub=db.collection('sku_new').onSnapshot(s=>{remote=s.docs.map(d=>Object.assign({id:d.id},d.data()));merge();draw();alertOwner(s.docChanges().filter(c=>c.type==='added').map(c=>c.doc.data()));},e=>{console.warn('sku_new:',e);const n=document.getElementById('skuAuditNote');if(n)n.textContent='⚠ Cannot read new item alerts ('+(e.code||e.message)+') — check the Firestore rule for sku_new.';});
+  if(!own&&unsub){unsub();unsub=null;list=[];remote=[];local=[];draw();}
 },1500);
 })();
 </script>
