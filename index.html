@@ -1604,6 +1604,8 @@ textarea.ml-in{min-height:170px;resize:vertical;font-family:'DM Mono',monospace;
       <button class="download-btn ev-btn xls" onclick="evInvXlsx()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg>Excel</button><button class="download-btn ev-btn pdf" onclick="evInvPdf()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg>PDF</button></div>
     <div class="ev-dl-row"><div class="ev-dl-t"><b>Expense report</b><span>Every expense with its bill photo (PDF bills are shown as a photo too)</span></div>
       <button class="download-btn ev-btn xls" onclick="evExpXlsx()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg>Excel</button><button class="download-btn ev-btn pdf" onclick="evExpPdf()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg>PDF</button></div>
+    <div class="ev-dl-row"><div class="ev-dl-t"><b>All saved events</b><span>One Excel file covering every saved event</span></div>
+      <button class="download-btn ev-btn xls" onclick="evAllExp()">All expenses</button><button class="download-btn ev-btn xls" onclick="evAllInv()">All inventory</button><button class="download-btn ev-btn xls" onclick="evAllSale()">All sales</button></div>
     <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:12px;color:var(--muted);cursor:pointer"><input type="checkbox" id="evOtherCols"> Sale report: also show the “From Other Outlet” columns</label>
   </div>
   <div id="evMsg" style="margin-top:6px;font-family:'DM Mono',monospace;font-size:11.5px;min-height:16px"></div>
@@ -10606,7 +10608,7 @@ window.evSave=async()=>{
     await BolasImg.flush(data.expenses.flatMap(x=>x.bids||[]));   // bill photos go to “app_images”
     if(evId)await db.collection('event_details').doc(evId).set(data,{merge:true});
     else{const ref=await db.collection('event_details').add(Object.assign({createdByUid:currentUser.uid,createdByName:currentUser.displayName||currentUser.email},data));evId=ref.id;}
-    logActivity('save_event',17,name+' · '+outlet); msg('✓ Event saved.',true); loadHist();
+    logActivity('save_event',17,name+' · '+outlet); evNew(); saveDraft(); msg('✓ Event “'+name+'” saved and closed. Press Open in Saved Events to see it again.',true); loadHist();
   }catch(e){msg(e.code==='permission-denied'?'Firestore rules don’t allow the collection “event_details” yet — add the rule (see the note I gave you), then save again.':e.message,false);}
 };
 async function loadHist(){
@@ -10712,12 +10714,12 @@ function aggTotal(c,prevIds){
   return {list:[...agg.values()],evs};
 }
 
-async function saleXlsx(){
+async function saleXlsx(o){
   const c=ctx(); if(!c||xlMissing())return;
-  const prevIds=await askPrev(); if(prevIds===null)return;
+  const prevIds=o?[]:await askPrev(); if(prevIds===null)return;
   const useOther=!!($('evOtherCols')&&$('evOtherCols').checked), {s,nd,runs,evName,notes}=c;
-  const lays=saleLays(c,useOther), names=Array.from({length:nd},(_,k)=>sheetNm(k));
-  const wb=new ExcelJS.Workbook(); wb.creator='Bolas Stock Suite';
+  const lays=saleLays(c,useOther), names=Array.from({length:nd},(_,k)=>o?o.pre+(nd>1?' D'+(k+1):''):sheetNm(k));
+  const wb=o?o.wb:new ExcelJS.Workbook(); wb.creator='Bolas Stock Suite';
   const n0=3, nL=n0+s.rows.length-1, tr=nL+2;   // data rows n0..nL, one blank row, then TOTAL
   // previous day's Closing Balance, as a live formula (= its stock − sample − invoice)
   const stk=(kk,n)=>`'${names[kk]}'!${lays[kk].col.tot||lays[kk].col.open}${n}`;
@@ -10771,7 +10773,7 @@ async function saleXlsx(){
   }
   // ── Total sheet — Total | Sampling (Sample, S.P, Total) | Invoice (Invoice, S.P, Total) ──
   if(nd>1||prevIds.length){
-    const {list,evs}=aggTotal(c,prevIds), ws=wb.addWorksheet('Total');
+    const {list,evs}=aggTotal(c,prevIds), ws=wb.addWorksheet(o?o.pre+' Total':'Total');
     [56,10,10,10,12,3,10,10,12].forEach((w,j)=>{ws.getColumn(j+1).width=w;});
     const put=(r,cc,v,o)=>{o=o||{};const x=ws.getCell(r,cc);x.value=v;if(!o.nb)x.border=bd;if(o.fill)x.fill=fill(o.fill);x.font={bold:!!o.b,size:11};x.alignment={horizontal:o.h||'right',vertical:'middle'};return x;};
     put(1,1,($('evName').value||'Event')+(prevIds.length?' + '+prevIds.length+' previous':''),{fill:YEL,b:1,h:'center'}); put(1,2,null,{fill:YEL}); ws.mergeCells(1,1,1,2);
@@ -10789,6 +10791,7 @@ async function saleXlsx(){
     evs.forEach((t,i)=>{const q=ws.getCell(trr+2+i,1);q.value=(i?'Previous: ':'Includes: ')+t;q.font={size:10,italic:true};});
     ws.views=[{state:'frozen',ySplit:2}];
   }
+  if(o)return;
   saveBlob(new Blob([await wb.xlsx.writeBuffer()],{type:XL_MIME}),'Sale_Report_'+tag()+'.xlsx');
   logActivity('download_file',17,'Event Details · Sale report (Excel) · '+$('evName').value);
   msg('✓ Sale report (Excel) downloaded.',true);
@@ -10840,10 +10843,10 @@ function invData(c){
   const useRet=s.rows.some(r=>r.ret>0);
   return {rows,diffRows:useRet?rows.filter(q=>q.diff>0):[],back:rows.filter(q=>q.ret>0)};
 }
-async function invXlsx(){
+async function invXlsx(o){
   const c=ctx(); if(!c||xlMissing())return;
-  const {s,evName,ob,notes}=c, D=invData(c), wb=new ExcelJS.Workbook(); wb.creator='Bolas Stock Suite';
-  const ws=wb.addWorksheet('Inventory Detailes'), n0=3, nL=n0+s.rows.length-1;
+  const {s,evName,ob,notes}=c, D=invData(c), wb=o?o.wb:new ExcelJS.Workbook(); wb.creator='Bolas Stock Suite';
+  const ws=wb.addWorksheet(o?o.pre:'Inventory Detailes'), n0=3, nL=n0+s.rows.length-1;
   [49,12,12,12,15,22,18].forEach((w,j)=>ws.getColumn(j+1).width=w);
   ws.mergeCells(1,1,1,7); for(let j=1;j<=7;j++){const q=ws.getCell(1,j);q.fill=fill(YEL);q.border=bd;}
   const t1=ws.getCell(1,1); t1.value=evName; t1.font={bold:true,size:14}; t1.alignment={horizontal:'center',vertical:'middle'};
@@ -10874,10 +10877,11 @@ async function invXlsx(){
   const dn=ws.getCell(rr+notes.length,1); dn.value='Difference = Closing Stock − Returned (a positive number is stock that did not come back).'; dn.font={italic:true,color:{argb:'FF555555'}};
   // second sheet — what was given back to the outlet (same as “To Given To …”)
   if(D.back.length){
-    const w2=wb.addWorksheet(('To Given To '+ob).replace(/[\[\]:*?\/\\]/g,' ').trim().slice(0,31)); w2.getColumn(1).width=52; w2.getColumn(2).width=14;
+    const w2=wb.addWorksheet(o?o.pre+' Returned':('To Given To '+ob).replace(/[\[\]:*?\/\\]/g,' ').trim().slice(0,31)); w2.getColumn(1).width=52; w2.getColumn(2).width=14;
     ['Products / SKUs','qty '+ob].forEach((h,j)=>{const q=w2.getCell(1,j+1);q.value=h;q.font={bold:true,size:12};q.fill=fill(SKY);q.border=bd;q.alignment={horizontal:'center',vertical:'middle'};});
     D.back.forEach((q,i)=>{const a=w2.getCell(i+2,1),b=w2.getCell(i+2,2);a.value=q.name;a.font={bold:true};a.border=bd;b.value=q.ret;b.font={bold:true};b.border=bd;b.alignment={horizontal:'center'};});
   }
+  if(o)return;
   saveBlob(new Blob([await wb.xlsx.writeBuffer()],{type:XL_MIME}),'Inventory_Report_'+tag()+'.xlsx');
   logActivity('download_file',17,'Event Details · Inventory report (Excel) · '+$('evName').value);
   msg('✓ Inventory report (Excel) downloaded.',true);
@@ -11039,8 +11043,58 @@ function mkPdf(J,land){
   return P;
 }
 
-window.evSaleXlsx=guard(saleXlsx); window.evSalePdf=guard(salePdf);
-window.evInvXlsx=guard(invXlsx);   window.evInvPdf=guard(invPdf);
+// ══ ALL SAVED EVENTS (Excel) ══
+async function allDocs(){
+  if(!currentUser){msg('Please sign in first.',false);return null;}
+  msg('Reading all saved events …',true);
+  const l=(await scopedDocs('event_details',1000)).map(d=>d.data()).sort((a,b)=>String(b.eventDate||'').localeCompare(String(a.eventDate||'')));
+  if(!l.length){msg('No saved events yet.',false);return null;}
+  return l;
+}
+const saveAll=async(wb,name)=>{saveBlob(new Blob([await wb.xlsx.writeBuffer()],{type:XL_MIME}),name+'_'+today()+'.xlsx');logActivity('download_file',17,'Event Details · '+name);msg('✓ Downloaded.',true);};
+// each saved event is put on the form for a moment, written to its own sheet(s), then your form is restored
+async function allSheets(build,name){
+  if(xlMissing())return; const list=await allDocs(); if(!list)return;
+  const ids=['evOutlet','evName','evDate','evDateTo','evLoc','evStaff','evRemarks'], keys=['outletName','eventName','eventDate','eventDateTo','location','staff','remarks'];
+  const wb=new ExcelJS.Workbook(); let n=0;
+  for(const x of list){
+    if(!(x.rows||[]).some(r=>String(r.name||'').trim()))continue;
+    const pre=String(++n).padStart(2,'0')+' '+String(x.eventName||'Event').replace(/[\[\]:*?\/\\']/g,' ').trim().slice(0,19);
+    const old=ids.map(i=>$(i).value), oldRows=rows, oldCur=cur;
+    let job;
+    try{
+      ids.forEach((i,j)=>{$(i).value=x[keys[j]]||'';});
+      rows=x.rows.map(r=>Object.assign(blank(),r,{d:Array.isArray(r.d)?r.d:[{add:0,smp:0,inv:r.inv||0}]}));
+      cur=0; job=build({wb,pre});
+    }finally{ids.forEach((i,j)=>{$(i).value=old[j];});rows=oldRows;cur=oldCur;}
+    await job;
+  }
+  if(!n)return msg('The saved events have no items.',false);
+  await saveAll(wb,name);
+}
+async function allExpXlsx(){
+  if(xlMissing())return; const list=await allDocs(); if(!list)return;
+  const wb=new ExcelJS.Workbook(), ws=wb.addWorksheet('Expense Summary'), items=[];
+  [7,24,40,44,18].forEach((w,j)=>ws.getColumn(j+1).width=w);
+  const put=(r,vals,col)=>vals.forEach((v,j)=>{const q=ws.getCell(r,j+1);q.value=v;q.border=bd;q.alignment={vertical:'middle',wrapText:true};if(col){q.fill=fill(col);q.font={bold:true};}if(j===4)q.numFmt='#,##0.00';});
+  put(1,['S.No','Date','Event Name','Place','Total Expense (₹)'],SKY);
+  let r=2,total=0;
+  list.forEach(x=>{
+    const ex=x.expenses||[], sum=ex.reduce((a,e)=>a+num(e.amt),0), date=dateText(dmy(x.eventDate),x.eventDateTo?dmy(x.eventDateTo):'');
+    total+=sum; put(r,[r-1,date,x.eventName||'',x.location||x.outletName||'',sum]); r++;
+    ex.forEach(e=>{const b=ebids(e); if(e.mode==='bill')b.forEach((id,k)=>items.push({id,cap:(x.eventName||'Event')+' · '+date+' · '+(e.reason||'')+' · ₹'+e.amt+(b.length>1?' · bill '+(k+1)+'/'+b.length:'')}));});
+  });
+  put(r,['','','','TOTAL',0],CREAM); if(r>2)ws.getCell(r,5).value={formula:`SUM(E2:E${r-1})`,result:total};
+  ws.views=[{state:'frozen',ySplit:1}];
+  if(items.length&&window.BolasXl){msg('Adding the bill photos …',true);await BolasXl.imgSheet(wb,'Bills','ALL EVENTS — BILLS',items);}
+  else wb.addWorksheet('Bills').getCell('A1').value='No bill photos attached.';
+  await saveAll(wb,'All_Events_Expense');
+}
+window.evAllExp=guard(allExpXlsx);
+window.evAllInv=guard(()=>allSheets(invXlsx,'All_Events_Inventory'));
+window.evAllSale=guard(()=>allSheets(saleXlsx,'All_Events_Sale'));
+window.evSaleXlsx=guard(()=>saleXlsx()); window.evSalePdf=guard(salePdf);
+window.evInvXlsx=guard(()=>invXlsx());   window.evInvPdf=guard(invPdf);
 window.evExpXlsx=guard(expXlsx);   window.evExpPdf=guard(expPdf);
 })();
 
