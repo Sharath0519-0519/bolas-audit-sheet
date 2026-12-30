@@ -11406,9 +11406,9 @@ const phBtns=()=>'<span class="nso-pa"><button type="button" class="pro-btn sm" 
 const sopThumbs=(p,ro)=>(p&&p.length)?'<div class="nso-th nso-sth">'+p.map(id=>'<span class="nso-ph"><img data-bid="'+esc(id)+'" data-act="view" alt="photo">'+(ro?'':'<i data-act="delsph" data-id="'+esc(id)+'">✕</i>')+'</span>').join('')+'</div>':'';
 function sopRow(v,k,ci,ro){
   if(ci!==null&&ci!==undefined){const x=v.cust[ci];
-    return '<div class="nso-sr nso-c'+(x.s==='no'?' no':'')+'" data-ci="'+ci+'"><input data-f="ct" class="pc-input nso-ci" value="'+esc(x.t)+'" placeholder="Type a new SOP point"'+(ro?' disabled':'')+'>'+ticks(x.s,ro)+(x.s==='no'&&!ro?phBtns():'')+(ro?'':'<button type="button" class="nso-tk nso-x" data-act="delc" title="Remove this point">✕</button>')+(x.s==='no'?'<input data-f="cn" class="pc-input nso-cn" value="'+esc(x.n||'')+'" placeholder="Write the problem as it should print, e.g. Store is not clean"'+(ro?' disabled':'')+'>':'')+(x.s==='no'?sopThumbs(x.p,ro):'')+'</div>';}
+    return '<div class="nso-sr nso-c'+(x.s==='no'?' no':'')+'" data-ci="'+ci+'"><input data-f="ct" class="pc-input nso-ci" value="'+esc(x.t)+'" placeholder="Type a new SOP point"'+(ro?' disabled':'')+'>'+ticks(x.s,ro)+((x.s==='no'||x.s==='ok')&&!ro?phBtns():'')+(ro?'':'<button type="button" class="nso-tk nso-x" data-act="delc" title="Remove this point">✕</button>')+(x.s==='no'?'<input data-f="cn" class="pc-input nso-cn" value="'+esc(x.n||'')+'" placeholder="Write the problem as it should print, e.g. Store is not clean"'+(ro?' disabled':'')+'>':'')+(x.s==='no'||x.s==='ok'?sopThumbs(x.p,ro):'')+'</div>';}
   const s=(v.chk||{})[k]||'';
-  return '<div class="nso-sr'+(s==='no'?' no':'')+'" data-key="'+k+'"><span class="nso-sl">'+esc(SOPL[k])+'</span>'+ticks(s,ro)+(s==='no'&&!ro?phBtns():'')+(s==='no'?sopThumbs((v.chkP||{})[k],ro):'')+'</div>';
+  return '<div class="nso-sr'+(s==='no'?' no':'')+'" data-key="'+k+'"><span class="nso-sl">'+esc(SOPL[k])+'</span>'+ticks(s,ro)+((s==='no'||s==='ok')&&!ro?phBtns():'')+(s==='no'||s==='ok'?sopThumbs((v.chkP||{})[k],ro):'')+'</div>';
 }
 function rowRefresh(row,v){   // redraw one SOP row in place (keeps the checklist open and the scroll position)
   const h=row.dataset.ci!==undefined?sopRow(v,null,+row.dataset.ci,false):sopRow(v,row.dataset.key,null,false);
@@ -11434,7 +11434,7 @@ function syncSop(v){
   v.good=v.good.filter(f=>!f.a||nowOk.has(f.t.trim()));                                         // point is no longer OK → drop its auto line
   all.forEach(x=>{
     if(x.s==='no'){const ex=v.bad.find(f=>f.t.trim()===x.iss); if(ex){if(ex.a)ex.p=x.p.slice();else x.p.forEach(id=>{if(!ex.p.includes(id))ex.p.push(id);});}else if(!v.dis.includes(x.iss)){v.bad.push({t:x.iss,p:x.p.slice(),a:true});nb++;}}
-    else if(x.s==='ok'){if(!v.good.some(f=>f.t.trim()===x.l)&&!v.dis.includes(x.l)){v.good.push({t:x.l,p:[],a:true});ng++;}}
+    else if(x.s==='ok'){const ex=v.good.find(f=>f.t.trim()===x.l);if(ex){if(ex.a)ex.p=x.p.slice();else x.p.forEach(id=>{if(!ex.p.includes(id))ex.p.push(id);});}else if(!v.dis.includes(x.l)){v.good.push({t:x.l,p:x.p.slice(),a:true});ng++;}}
   });
   const sx=v.bad.find(f=>f.t.startsWith('SKUs not available:'));
   if(sk.length){const t='SKUs not available: '+sk.join(', ');if(sx){sx.t=t;sx.a=true;}else if(!v.dis.includes('SKUs not available:')){v.bad.push({t,p:[],a:true});nb++;}}else if(sx)v.bad=v.bad.filter(f=>f!==sx);
@@ -11457,7 +11457,7 @@ function closedHtml(v,i,ro){
 }
 const names=b=>[...new Set((b.visits||[]).map(v=>String(v.outlet||'').trim().toLowerCase()).filter(Boolean))];
 const pts=(b,k)=>(b.visits||[]).reduce((a,v)=>a+(v[k]||[]).filter(f=>String(f.t||'').trim()||(f.p||[]).length).length,0);
-const vIds=v=>[...new Set(KS.flatMap(k=>(v[k]||[]).flatMap(f=>f.p||[])).concat(sopAll(v).filter(x=>x.s==='no').flatMap(x=>x.p||[])))];
+const vIds=v=>[...new Set(KS.flatMap(k=>(v[k]||[]).flatMap(f=>f.p||[])).concat(sopAll(v).filter(x=>x.s==='no'||x.s==='ok').flatMap(x=>x.p||[])))];
 const nph=b=>(b.visits||[]).reduce((a,v)=>a+vIds(v).length,0);
 const normB=(x,uid)=>{const b=Object.assign({uid,name:uid===currentUser.uid?myName():'',date,visits:[],summary:''},x||{});b.visits=(b.visits||[]).map(v=>Object.assign(blankV(),v,{good:(v.good||[]).map(f=>f.a?{t:f.t||'',p:f.p||[],a:true}:{t:f.t||'',p:f.p||[],f:f.f||[]}),bad:(v.bad||[]).map(f=>f.a?{t:f.t||'',p:f.p||[],a:true}:{t:f.t||'',p:f.p||[],f:f.f||[]}),imp:(v.imp||[]).map(f=>({t:f.t||'',p:f.p||[],f:f.f||[]})),chk:v.chk||{},chkP:v.chkP||{},dis:v.dis||[],cust:(v.cust||[]).map(c=>({t:c.t||'',s:c.s||'',n:c.n||'',p:c.p||[]})),skus:v.skus||''}));b.calls=normCalls(b.calls);b.fixes=Array.isArray(b.fixes)?b.fixes:[];return b;};
 // ── PASTE NOTES (auto-fill a visit) + CALL LOG (5 calls at 10 AM, 5 at 10 PM) ──
@@ -11933,9 +11933,9 @@ async function saveBook0(one){   // one = id of a single visit ("Save visit"), o
   else if(v.some(x=>!x.outlet.trim()))return say('Choose the outlet for every visit.',false);
   const bad=typeof obCheck==='function'?(one?[tgt]:v).find(x=>!obCheck(x.outlet)):null; if(bad)return say('“'+esc(bad.outlet)+'” — '+esc(obBlockMsg(bad.outlet)),false);
   const clean=x=>{syncSop(x);return Object.assign({},x,{
-    cust:x.cust.filter(c=>c.t.trim()).map(c=>({t:c.t,s:c.s||'',n:c.s==='no'?(c.n||''):'',p:c.s==='no'?(c.p||[]):[]})),
+    cust:x.cust.filter(c=>c.t.trim()).map(c=>({t:c.t,s:c.s||'',n:c.s==='no'?(c.n||''):'',p:c.s==='no'||c.s==='ok'?(c.p||[]):[]})),
     good:x.good.filter(f=>f.t.trim()||f.p.length||(f.f||[]).length),bad:x.bad.filter(f=>f.t.trim()||f.p.length||(f.f||[]).length),imp:x.imp.filter(f=>f.t.trim()||f.p.length||(f.f||[]).length),
-    chkP:Object.fromEntries(Object.entries(x.chkP||{}).filter(([k,a])=>(x.chk||{})[k]==='no'&&a.length))});};
+    chkP:Object.fromEntries(Object.entries(x.chkP||{}).filter(([k,a])=>['no','ok'].includes((x.chk||{})[k])&&a.length))});};
   const pay=(one?v.filter(x=>x.outlet.trim()):v).map(clean);   // a visit still without an outlet is left out until it is filled
   try{
     await BolasImg.flush(pay.flatMap(vIds).concat(pay.flatMap(x=>KS.flatMap(k=>x[k].flatMap(f=>(f.f||[]).map(q=>q.id))))));
@@ -11975,7 +11975,7 @@ function bookText(b){
 async function waPhotos(){
   say('Preparing photos…'); const files=[];
   const seenP=new Set();
-  for(const v of book.visits){const jobs=sopAll(v).filter(x=>x.s==='no').flatMap(x=>x.p.map(id=>[id,'sop'])).concat(KS.flatMap(k=>v[k].flatMap(f=>f.p.map(id=>[id,k]))));
+  for(const v of book.visits){const jobs=sopAll(v).filter(x=>x.s==='no'||x.s==='ok').flatMap(x=>x.p.map(id=>[id,x.s==='ok'?'good':'sop'])).concat(KS.flatMap(k=>v[k].flatMap(f=>f.p.map(id=>[id,k]))));
     for(const [id,k] of jobs){if(seenP.has(id))continue;seenP.add(id);const u=await BolasImg.get(id);if(u){const bl=await (await fetch(u)).blob();files.push(new File([bl],(v.outlet||'visit').replace(/\W+/g,'_')+'_'+k+'_'+(files.length+1)+'.jpg',{type:'image/jpeg'}));}}}
   const text=bookText(book);
   if(files.length&&navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files,text});say('');return;}catch(e){if(e&&e.name==='AbortError'){say('');return;}}}
@@ -11994,7 +11994,7 @@ async function bookPdf(b,share,mode){   // mode 'all' = SOP OK points under Good
     {const sc=sopCount(v),all=sopAll(v),sk=skuList(v),no=all.filter(x=>x.s==='no'),okk=all.filter(x=>x.s==='ok'),pc=sopPct(sc),s1=no.find(x=>x.k==='s1');
      if(sc.ok+sc.no)P.text('SOP checklist:  Followed '+sc.ok+'  |  Issues '+sc.no+(sc.na?'  |  N/A '+sc.na:'')+(pc!==null?'  |  Score '+pc+'%':'')+(mode==='no'?'   (issues only)':''),{b:1});
      const secs=[
-       ['GOOD THINGS',[10,130,70],(mode==='all'?okk.map(x=>({t:x.l,p:[]})):[]).concat(manual(v,'good')),[]],
+       ['GOOD THINGS',[10,130,70],(mode==='all'?okk.map(x=>({t:x.l,p:x.p})):[]).concat(manual(v,'good')),[]],
        ['BAD THINGS',[190,40,40],no.filter(x=>!(x.k==='s1'&&sk.length)).map(x=>({t:x.iss,p:x.p})).concat(manual(v,'bad')),sk],
        ['IMPROVEMENT NEEDED',[190,110,10],v.imp.filter(f=>f.t.trim()||f.p.length),[]]];
      for(const [lab,c,a,skus] of secs){
@@ -12022,7 +12022,8 @@ async function bookXlsx(b){
   const KL={good:'GOOD',bad:'BAD',imp:'IMPROVEMENT NEEDED'};
   const items=[],seenX=new Set(); b.visits.forEach((v,i)=>{const pre='Visit '+(i+1)+' · '+(v.outlet||'Outlet')+' · ';
     sopAll(v).filter(x=>x.s==='no').forEach(x=>x.p.forEach(id=>{if(seenX.has(id))return;seenX.add(id);items.push({id,cap:pre+'SOP issue · '+x.iss});}));
-    KS.forEach(k=>v[k].forEach(f=>f.p.forEach(id=>{if(seenX.has(id))return;seenX.add(id);items.push({id,cap:pre+KL[k]+(f.t.trim()?' · '+f.t.trim():'')});})));});
+    sopAll(v).filter(x=>x.s==='ok').forEach(x=>x.p.forEach(id=>{if(seenX.has(id))return;seenX.add(id);items.push({id,cap:pre+'GOOD · '+x.l});}));
+KS.forEach(k=>v[k].forEach(f=>f.p.forEach(id=>{if(seenX.has(id))return;seenX.add(id);items.push({id,cap:pre+KL[k]+(f.t.trim()?' · '+f.t.trim():'')});})));});
   if(items.length)await BolasXl.imgSheet(wb,'Photos','NSO DAY BOOK PHOTOS — '+dmy(b.date),items);
   if(callsUsed(b.calls)){const w2=wb.addWorksheet('Call Log');w2.addRow(['Slot','#','Outlet','Status','Actual time','Work completed','Remarks']);[['am','10 AM'],['pm','10 PM']].forEach(([k,lab])=>b.calls[k].forEach((r,j)=>{if(callUsedRow(r))w2.addRow([lab,j+1,r.n,CALL_L[k][r.s]||'',r.tm||'',CALL_W[r.w]||'',r.t]);}));w2.getRow(1).font={bold:true};[8,5,30,18,12,16,46].forEach((x,i)=>{w2.getColumn(i+1).width=x;});}
   dlBlob(new Blob([await wb.xlsx.writeBuffer()],{type:XLS_T}),'NSO_DayBook_'+(b.name||'').replace(/\W+/g,'_')+'_'+b.date+'.xlsx'); say('✓ Excel downloaded.',true);
@@ -12031,19 +12032,53 @@ async function bookXlsx(b){
 
 // ══════════ DAILY EXPENSES ══════════
 function nbids(x){return Array.isArray(x.bids)&&x.bids.length?x.bids:(x.bid?[x.bid]:[]);}
-const newDraft=()=>({id:'',date:today(),cat:'',amt:'',to:'',det:'',place:'',mode:'',bid:'',bids:[],nb:''});
+const newDraft=()=>({id:'',date:today(),cat:'',amt:'',to:'',det:'',place:'',mode:'',bid:'',bids:[],nb:'',stops:['',''],times:[],km:'',route:''});
 function issuesOf(x){
   const o=[]; if(!x.cat)o.push('choose the category'); if(!(num(x.amt)>0))o.push('enter the amount');
-  if(x.cat==='Travelling'&&!String(x.to).trim())o.push('write whom the travelling amount was given to');
+  if(x.cat==='Travelling'&&!String(x.to).trim()&&!(num(x.km)>0))o.push('write whom the travelling amount was given to');
   if(x.cat==='Other'&&!String(x.det).trim())o.push('write the details');
   if(!x.mode)o.push('attach the bill or choose “No bill”'); else if(x.mode==='bill'&&!nbids(x).length)o.push('attach the bill photo (or choose “No bill”)');
   return o;
 }
+// ── expense types (built-in + your own) and trip km between saved outlet locations ──
+let GEO={};
+const HK=()=>'bolasHome_'+currentUser.uid, TK=()=>'bolasExpTypes_'+currentUser.uid, RK=()=>'bolasKmRate_'+currentUser.uid;
+const ls=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d;}catch(x){return d;}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(x){}};
+const catList=()=>[...new Set(CATS.concat(ls(TK(),[]),exps.map(x=>x.cat),draft&&draft.cat?[draft.cat]:[]).filter(Boolean))];
+const point=v=>v==='HOME'?ls(HK(),null):GEO[v];
+const stopName=v=>v==='HOME'?'Home':v+' '+((GEO[v]||{}).name||'');
+// straight-line distance × 1.3 as a road estimate (the km box can be corrected)
+function legKm(a,b){const r=Math.PI/180,h=Math.sin((b.lat-a.lat)*r/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin((b.lng-a.lng)*r/2)**2;return 12742*Math.asin(Math.sqrt(h))*1.3;}
+function tripAmount(){const r=num(ls(RK(),0));if(r>0&&num(draft.km)>0)draft.amt=String(Math.round(num(draft.km)*r*100)/100);}
+// route with the entered time beside each stop
+function routeText(){return (draft.stops||[]).map((v,i)=>v?stopName(v)+((draft.times||[])[i]?' ('+t12(draft.times[i])+')':''):'').filter(Boolean).join(' → ');}
+const t12=t=>{const [h,m]=t.split(':').map(Number);return (h%12||12)+':'+String(m).padStart(2,'0')+(h<12?' am':' pm');};
+function tripCalc(){
+  const v=(draft.stops||[]).filter(Boolean),P=v.map(point);
+  if(v.length<2||P.some(p=>!p)){draft.km='';draft.route='';return;}
+  let km=0;for(let i=1;i<P.length;i++)km+=legKm(P[i-1],P[i]);
+  draft.km=String(Math.round(km*10)/10);draft.route=routeText();tripAmount();
+}
+function tripHtml(d){
+  const st=d.stops&&d.stops.length?d.stops:['',''],codes=Object.keys(GEO).sort();
+  const opt=sel=>'<option value="">— choose —</option><option value="HOME"'+(sel==='HOME'?' selected':'')+'>🏠 Home</option>'+codes.map(c=>'<option value="'+esc(c)+'"'+(sel===c?' selected':'')+'>'+esc(c+' '+(GEO[c].name||''))+'</option>').join('');
+  const v=st.filter(Boolean),P=v.map(point),ll=p=>p.lat+','+p.lng;
+  const map=v.length>1&&P.every(Boolean)?'https://www.google.com/maps/dir/'+P.map(ll).join('/'):'';
+  return '<div style="grid-column:1/-1;border:1px solid var(--border);border-radius:10px;padding:10px"><b style="font-size:13px">Trip (km)</b>'
+   +st.map((x,i)=>'<label style="display:block;margin-top:6px">'+(i?'To':'From')+'<select data-stop="'+i+'" class="pc-input">'+opt(x)+'</select></label><label style="display:block;margin-top:4px">'+(i?'Time reached':'Time started')+'<input type="time" data-time="'+i+'" class="pc-input" value="'+esc((d.times||[])[i]||'')+'"></label>').join('')
+   +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button type="button" class="pro-btn sm" data-act="addstop">+ Add next stop</button>'+(st.length>2?'<button type="button" class="pro-btn sm" data-act="delstop">Remove last stop</button>':'')+'<button type="button" class="pro-btn sm" data-act="sethome">📍 I am home — save location</button>'+(map?'<a class="pro-btn sm" target="_blank" rel="noopener" href="'+map+'">Check in Google Maps</a>':'')+'</div>'
+   +'<div style="display:flex;gap:8px;margin-top:8px"><label style="flex:1">Total km<input data-f="km" type="number" min="0" step="0.1" class="pc-input" value="'+esc(d.km)+'"></label><label style="flex:1">₹ per km <small>(optional)</small><input data-f="rate" type="number" min="0" step="0.1" class="pc-input" value="'+esc(ls(RK(),''))+'"></label></div>'
+   +(codes.length?'<small style="color:var(--muted)">Km is an estimate from saved outlet locations. Correct it if your route differs.</small>':'<small style="color:#D6923B">No outlet locations saved yet. The owner sets them in Attendance.</small>')+'</div>';
+}
+const detText=x=>[x.det,x.route||'',num(x.km)>0?x.km+' km':'',x.place].filter(Boolean).join(' · ');
 async function loadExp(){
   if(!draft){draft=newDraft();try{const r=localStorage.getItem(EK());if(r)Object.assign(draft,JSON.parse(r),{id:''});}catch(x){}} $('nsoExp').innerHTML='<p style="color:var(--muted);font-size:12px">Loading…</p>';
   try{
     const q=isOwner?db.collection('nso_expenses').orderBy('date','desc').limit(800):db.collection('nso_expenses').where('uid','==',currentUser.uid);
-    exps=(await q.get()).docs.map(d=>Object.assign({id:d.id},d.data())); renderExp();
+    exps=(await q.get()).docs.map(d=>Object.assign({id:d.id},d.data()));
+    try{GEO={};(await db.collection('outlet_geo').get()).docs.forEach(x=>{const v=x.data();if(isFinite(v.lat)&&isFinite(v.lng))GEO[x.id]=v;});}catch(x){console.warn('outlet_geo:',x);}
+    renderExp();
   }catch(e){$('nsoExp').innerHTML='<p style="color:#E15C5C;font-size:12px">'+(e.code==='permission-denied'?'Firestore rules don’t allow “nso_expenses” yet — add the rules from nso_firestore_rules.txt, then reload.':esc(e.message))+'</p>';}
 }
 const listNow=()=>exps.filter(x=>String(x.date||'').startsWith(month)&&(!who||x.uid===who)).sort((a,b)=>String(a.date).localeCompare(b.date));
@@ -12053,9 +12088,10 @@ function renderExp(){
   const kp=(l,v,c)=>'<div class="nso-kpi'+(c?' '+c:'')+'"><span>'+l+'</span><b>'+v+'</b></div>';
   let h='<div class="nso-v"><div class="nso-vh"><div class="nso-vt"><div class="nso-vtx"><div class="nso-vtitle">'+(edit?'Edit expense':'Add expense')+'</div><div class="nso-vsub">Attach the bill, or choose “No bill”, for every expense.</div></div></div></div><div class="nso-sec"><div class="nso-g">'
     +'<label>Date<input data-f="date" type="date" class="pc-input" value="'+esc(d.date)+'"></label>'
-    +'<label>Category<select data-f="cat" class="pc-input"><option value="">— choose —</option>'+CATS.map(c=>'<option'+(d.cat===c?' selected':'')+'>'+esc(c)+'</option>').join('')+'</select></label>'
+    +'<label>Category<select data-f="cat" class="pc-input"><option value="">— choose —</option>'+catList().map(c=>'<option'+(d.cat===c?' selected':'')+'>'+esc(c)+'</option>').join('')+'<option value="__new">➕ Add new type…</option></select></label>'
+    +tripHtml(d)
     +'<label>Amount (₹)<input data-f="amt" type="number" min="0" step="0.01" class="pc-input" value="'+esc(d.amt)+'"></label>'
-    +'<label>'+(d.cat==='Travelling'?'Given to (required)':'Given to / paid to')+'<input data-f="to" class="pc-input" value="'+esc(d.to)+'" placeholder="Name of the person"></label>'
+    +'<label>'+(d.cat==='Travelling'&&!(num(d.km)>0)?'Given to (required)':'Given to / paid to')+'<input data-f="to" class="pc-input" value="'+esc(d.to)+'" placeholder="Name of the person"></label>'
     +'<label><span>Outlet / place <small>(optional)</small></span><input data-f="place" autocomplete="off" class="pc-input ob-free" value="'+esc(d.place)+'" placeholder="Type to search outlets"></label>'
     +'<label style="grid-column:1/-1">Details'+(d.cat==='Other'?' (required)':'')+'<input data-f="det" class="pc-input" value="'+esc(d.det)+'" placeholder="e.g. auto from HSR to Indiranagar"></label>'
     +'<label>Bill (required)<select data-f="mode" class="pc-input"><option value="">— choose —</option><option value="bill"'+(d.mode==='bill'?' selected':'')+'>Bill attached</option><option value="none"'+(d.mode==='none'?' selected':'')+'>No bill</option></select></label>'
@@ -12064,10 +12100,10 @@ function renderExp(){
     +'</div><div class="nso-fa nso-fa-lg"><button type="button" class="pro-btn primary" data-act="saveexp">'+(edit?ICO.save+'Update expense':ICO.plus+'Add expense')+'</button>'+(edit?'<button type="button" class="pro-btn" data-act="canceledit">Cancel edit</button>':'')+'</div><div id="nsoMsg2" class="nso-msg"></div></div></div>'
     +'<div class="nso-toolbar"><label>Month<input type="month" id="nsoMonth" class="pc-input" value="'+esc(month)+'"></label>'
     +(isOwner&&mgrs.length>1?'<label>Manager<select id="nsoMgr" class="pc-input"><option value="">All managers</option>'+mgrs.map(m=>'<option value="'+esc(m[0])+'"'+(who===m[0]?' selected':'')+'>'+esc(m[1])+'</option>').join('')+'</select></label>':'')+'</div>'
-    +'<div class="nso-kpis">'+kp('Total spent','₹'+fmt(tot),'who')+kp('Expenses',L.length)+kp('With bill',L.length-nb.length,'good')+kp('No bill',nb.length+' <small>· ₹'+fmt(nb.reduce((a,x)=>a+num(x.amt),0))+'</small>','imp')+'</div>'
+    +'<div class="nso-kpis">'+kp('Total spent','₹'+fmt(tot),'who')+kp('Expenses',L.length)+kp('Km travelled',fmt(L.reduce((a,x)=>a+num(x.km),0)))+kp('With bill',L.length-nb.length,'good')+kp('No bill',nb.length+' <small>· ₹'+fmt(nb.reduce((a,x)=>a+num(x.amt),0))+'</small>','imp')+'</div>'
     +(Object.keys(byC).length?'<div class="nso-cats"><span class="nso-agl">By category</span>'+Object.entries(byC).map(([c,v])=>'<span class="nso-chip">'+esc(c)+'<b>₹'+fmt(v)+'</b></span>').join('')+'</div>':'');
   h+=L.length?'<div class="table-wrap"><div class="table-scroll"><table><thead><tr><th>Date</th>'+(isOwner?'<th>Manager</th>':'')+'<th>Category</th><th>Given to</th><th>Details</th><th>Amount ₹</th><th>Bill</th><th></th></tr></thead><tbody>'
-    +L.slice().reverse().map(x=>'<tr data-id="'+esc(x.id)+'"><td data-l="Date">'+esc(dmy(x.date))+'</td>'+(isOwner?'<td data-l="Manager" style="text-align:left">'+esc(x.name||'')+'</td>':'')+'<td data-l="Category" style="text-align:left">'+esc(x.cat)+'</td><td data-l="Given to" style="text-align:left">'+esc(x.to||'')+'</td><td data-l="Details" style="text-align:left">'+esc((x.det||'')+(x.place?' · '+x.place:''))+'</td><td data-l="Amount ₹" class="nso-amt">'+fmt(num(x.amt))+'</td>'
+    +L.slice().reverse().map(x=>'<tr data-id="'+esc(x.id)+'"><td data-l="Date">'+esc(dmy(x.date))+'</td>'+(isOwner?'<td data-l="Manager" style="text-align:left">'+esc(x.name||'')+'</td>':'')+'<td data-l="Category" style="text-align:left">'+esc(x.cat)+'</td><td data-l="Given to" style="text-align:left">'+esc(x.to||'')+'</td><td data-l="Details" style="text-align:left">'+esc(detText(x))+'</td><td data-l="Amount ₹" class="nso-amt">'+fmt(num(x.amt))+'</td>'
       +'<td data-l="Bill">'+(x.mode==='bill'?'<button type="button" class="pro-btn sm" data-act="viewbill" data-bids="'+esc(nbids(x).join(','))+'">'+ICO.clip+'View'+(nbids(x).length>1?' ('+nbids(x).length+')':'')+'</button>':'<span class="nso-warn">No bill'+(x.nb?' — '+esc(x.nb):'')+'</span>')+'</td>'
       +'<td class="nso-act" style="white-space:nowrap">'+((isOwner||x.uid===currentUser.uid)?'<button type="button" class="pro-btn sm" data-act="editexp">Edit</button> <button type="button" class="pro-btn sm danger" data-act="delexp">Delete</button>':'')+'</td></tr>').join('')+'</tbody></table></div></div>'
     :'<div class="nso-empty"><b>No expenses in this month</b><span>Expenses you add above will appear here.</span></div>';
@@ -12076,18 +12112,30 @@ function renderExp(){
 }
 $('nsoExp').addEventListener('input',e=>{const f=e.target.dataset.f;if(f&&e.target.tagName!=='SELECT')draft[f]=e.target.value;});
 $('nsoExp').addEventListener('change',e=>{const f=e.target.dataset.f,t=e.target;
-  if(f){draft[f]=t.value;if(t.tagName==='SELECT')renderExp();}
+  if(t.dataset.time!==undefined){draft.times=draft.times||[];draft.times[+t.dataset.time]=t.value;if(num(draft.km)>0&&(draft.stops||[]).filter(Boolean).length>1)draft.route=routeText();}
+  else if(t.dataset.stop!==undefined){draft.stops[+t.dataset.stop]=t.value;tripCalc();renderExp();}
+  else if(f==='rate'){lsSet(RK(),num(t.value));tripAmount();renderExp();}
+  else if(f==='km'){draft.km=t.value;tripAmount();renderExp();}
+  else if(f==='cat'&&t.value==='__new'){const n=(prompt('Name of the new expense type')||'').trim().slice(0,40);if(n){const c=catList().find(x=>x.toLowerCase()===n.toLowerCase())||n;lsSet(TK(),[...new Set(ls(TK(),[]).concat(c))]);draft.cat=c;}renderExp();}
+  else if(f){draft[f]=t.value;if(t.tagName==='SELECT')renderExp();}
   else if(t.id==='nsoMonth'){month=t.value||today().slice(0,7);renderExp();}
   else if(t.id==='nsoMgr'){who=t.value;renderExp();}});
 $('nsoExp').addEventListener('click',async e=>{
   const a=e.target.dataset.act; if(!a)return; const id=e.target.closest('tr')&&e.target.closest('tr').dataset.id;
-  if(a==='attach'){const f=$('nsoBillFile');f.value='';f.click();}
+  if(a==='addstop'){draft.stops=(draft.stops||['','']).concat('');renderExp();}
+  else if(a==='delstop'){draft.stops.pop();if(draft.times)draft.times.length=Math.min(draft.times.length,draft.stops.length);tripCalc();renderExp();}
+  else if(a==='sethome'){
+    if(!navigator.geolocation)return say('Location is not available on this device.',false,'nsoMsg2');
+    say('Getting your location…',null,'nsoMsg2');
+    navigator.geolocation.getCurrentPosition(p=>{lsSet(HK(),{lat:p.coords.latitude,lng:p.coords.longitude});tripCalc();renderExp();say('✓ Home saved on this phone only.',true,'nsoMsg2');},()=>say('Allow location access and try again.',false,'nsoMsg2'),{enableHighAccuracy:true,timeout:15000});
+  }
+  else if(a==='attach'){const f=$('nsoBillFile');f.value='';f.click();}
   else if(a==='view')BolasImg.view(e.target.dataset.bid);
   else if(a==='viewbill')viewMany((e.target.dataset.bids||'').split(',').filter(Boolean));
   else if(a==='delbill'){draft.bids=nbids(draft).filter(b=>b!==e.target.dataset.id);draft.bid=draft.bids[0]||'';renderExp();}
   else if(a==='saveexp')saveExp();
   else if(a==='canceledit'){edit=null;draft=newDraft();renderExp();}
-  else if(a==='editexp'){const x=exps.find(z=>z.id===id);if(x){edit=id;draft={id,date:x.date,cat:x.cat,amt:x.amt,to:x.to||'',det:x.det||'',place:x.place||'',mode:x.mode,bid:x.bid||'',bids:nbids(x).slice(),nb:x.nb||''};renderExp();window.scrollTo({top:0,behavior:'smooth'});}}
+  else if(a==='editexp'){const x=exps.find(z=>z.id===id);if(x){edit=id;draft={id,date:x.date,cat:x.cat,amt:x.amt,to:x.to||'',det:x.det||'',place:x.place||'',mode:x.mode,bid:x.bid||'',bids:nbids(x).slice(),nb:x.nb||'',stops:['',''],km:x.km||'',route:x.route||''};renderExp();window.scrollTo({top:0,behavior:'smooth'});}}
   else if(a==='delexp'){if(confirm('Delete this expense?')){try{await db.collection('nso_expenses').doc(id).delete();exps=exps.filter(z=>z.id!==id);renderExp();}catch(err){say(esc(err.message),false,'nsoMsg3');}}}
   else if(a==='waexp')window.open('https://wa.me/?text='+encodeURIComponent(expText()),'_blank');
   else if(a==='pdfexp')runBusy2(expPdf);
@@ -12115,7 +12163,7 @@ $('nsoBillFile').addEventListener('change',async e=>{
 async function runBusy2(fn){say('Preparing…',null,'nsoMsg3');try{await fn();}catch(e){say(esc(e.message||e),false,'nsoMsg3');console.error(e);}}
 async function saveExp(){
   const is=issuesOf(draft); if(is.length)return say('Please '+is.join(' · ')+'.',false,'nsoMsg2');
-  const d=draft,rec={uid:edit?(exps.find(z=>z.id===edit)||{}).uid||currentUser.uid:currentUser.uid,name:edit?(exps.find(z=>z.id===edit)||{}).name||myName():myName(),date:d.date||today(),cat:d.cat,amt:num(d.amt),to:String(d.to).trim(),det:String(d.det).trim(),place:String(d.place).trim(),mode:d.mode,bids:d.mode==='bill'?nbids(d):[],bid:d.mode==='bill'?(nbids(d)[0]||''):'',nb:d.mode==='none'?String(d.nb).trim():'',updatedAt:firebase.firestore.FieldValue.serverTimestamp()};
+  const d=draft,rec={uid:edit?(exps.find(z=>z.id===edit)||{}).uid||currentUser.uid:currentUser.uid,name:edit?(exps.find(z=>z.id===edit)||{}).name||myName():myName(),date:d.date||today(),cat:d.cat,amt:num(d.amt),to:String(d.to).trim(),det:String(d.det).trim(),place:String(d.place).trim(),mode:d.mode,bids:d.mode==='bill'?nbids(d):[],bid:d.mode==='bill'?(nbids(d)[0]||''):'',nb:d.mode==='none'?String(d.nb).trim():'',route:num(d.km)>0?String(d.route||''):'',km:num(d.km)>0?num(d.km):0,updatedAt:firebase.firestore.FieldValue.serverTimestamp()};
   try{
     if(rec.bids.length)await BolasImg.flush(rec.bids);
     const ref=edit?db.collection('nso_expenses').doc(edit):db.collection('nso_expenses').doc(); await ref.set(rec,{merge:false});
@@ -12134,7 +12182,7 @@ async function expPdf(){
   const L=listNow(),J=await pdfLib(),P=makePdf(J,'DAILY EXPENSES','Period: '+periodName()+'   |   '+whoName()+'   |   Expenses: '+L.length);
   const cols=[{w:20,a:'c'},{w:34},{w:30},{w:48},{w:26,a:'r'},{w:28}]; const tot=L.reduce((a,x)=>a+num(x.amt),0);
   P.row(cols,['Date','Category','Given to','Details','Amount (Rs.)','Bill'],{b:1,fill:[226,232,245]});
-  L.forEach(x=>P.row(cols,[dmy(x.date),x.cat+(isOwner&&!who?' ('+(x.name||'')+')':''),x.to||'',(x.det||'')+(x.place?' - '+x.place:''),fmt(num(x.amt)),x.mode==='bill'?'Bill attached':'NO BILL'+(x.nb?' - '+x.nb:'')],{red:x.mode==='bill'?0:5}));
+  L.forEach(x=>P.row(cols,[dmy(x.date),x.cat+(isOwner&&!who?' ('+(x.name||'')+')':''),x.to||'',detText(x).replace(/→/g,'>').replace(/·/g,'-'),fmt(num(x.amt)),x.mode==='bill'?'Bill attached':'NO BILL'+(x.nb?' - '+x.nb:'')],{red:x.mode==='bill'?0:5}));
   P.row(cols,['TOTAL','','','',fmt(tot),''],{b:1,fill:[240,242,247]}); P.text(' ');
   const byC={};L.forEach(x=>byC[x.cat]=(byC[x.cat]||0)+num(x.amt)); P.bar('Summary by category'); Object.entries(byC).forEach(([c,v])=>P.text(c+':  Rs. '+fmt(v),{ind:3}));
   const nb=L.filter(x=>x.mode==='none'); P.text(' '); P.text('With bill: '+(L.length-nb.length)+'    |    Without bill: '+nb.length+'  (Rs. '+fmt(nb.reduce((a,x)=>a+num(x.amt),0))+')',{b:1});
@@ -12145,10 +12193,10 @@ async function expXlsx(){
   if(!xlReady())throw new Error('The Excel library has not loaded — check your internet connection and try again.');
   const L=listNow(),wb=new ExcelJS.Workbook(),w=wb.addWorksheet('Daily Expenses'); wb.creator='Bolas Stock Suite'; const n0=3,nL=n0+L.length-1,sum=a=>a.reduce((t,x)=>t+num(x.amt),0);
   xlHead(w,'DAILY EXPENSES — '+periodName()+' — '+whoName(),['S.No','Date','Manager','Category','Given To','Details','Outlet / Place','Amount (₹)','Bill'],[7,12,22,26,22,36,24,15,26]);
-  L.forEach((x,i)=>{const r=n0+i;xlCell(w,r,1,i+1,{h:'center'});xlCell(w,r,2,dmy(x.date),{h:'center'});xlCell(w,r,3,x.name||'');xlCell(w,r,4,x.cat);xlCell(w,r,5,x.to||'');xlCell(w,r,6,x.det||'');xlCell(w,r,7,x.place||'');xlCell(w,r,8,num(x.amt),{h:'right',f:'#,##0.00'});xlCell(w,r,9,x.mode==='bill'?'Bill attached':'NO BILL'+(x.nb?' — '+x.nb:''),{b:x.mode!=='bill',red:true});});
+  L.forEach((x,i)=>{const r=n0+i;xlCell(w,r,1,i+1,{h:'center'});xlCell(w,r,2,dmy(x.date),{h:'center'});xlCell(w,r,3,x.name||'');xlCell(w,r,4,x.cat);xlCell(w,r,5,x.to||'');xlCell(w,r,6,[x.det,x.route,num(x.km)>0?x.km+' km':''].filter(Boolean).join(' · '));xlCell(w,r,7,x.place||'');xlCell(w,r,8,num(x.amt),{h:'right',f:'#,##0.00'});xlCell(w,r,9,x.mode==='bill'?'Bill attached':'NO BILL'+(x.nb?' — '+x.nb:''),{b:x.mode!=='bill',red:true});});
   const tr=nL+2; for(let j=1;j<=9;j++){xlCell(w,tr,j,'',{fill:'FFF1F3F8'});} w.getCell(tr,1).value='TOTAL'; w.getCell(tr,8).value={formula:'SUM(H'+n0+':H'+nL+')',result:sum(L)}; w.getCell(tr,8).numFmt='#,##0.00'; w.getCell(tr,1).font=w.getCell(tr,8).font={bold:true,size:12};
   let r=tr+2; w.getCell(r,1).value='Summary by category'; w.getCell(r,1).font={bold:true};
-  CATS.forEach(c=>{const a=L.filter(x=>x.cat===c);if(!a.length)return;r++;w.getCell(r,4).value=c;w.getCell(r,8).value={formula:'SUMIF($D$'+n0+':$D$'+nL+',D'+r+',$H$'+n0+':$H$'+nL+')',result:sum(a)};w.getCell(r,8).numFmt='#,##0.00';w.getCell(r,4).border=bd;w.getCell(r,8).border=bd;});
+  [...new Set(L.map(x=>x.cat))].forEach(c=>{const a=L.filter(x=>x.cat===c);if(!a.length)return;r++;w.getCell(r,4).value=c;w.getCell(r,8).value={formula:'SUMIF($D$'+n0+':$D$'+nL+',D'+r+',$H$'+n0+':$H$'+nL+')',result:sum(a)};w.getCell(r,8).numFmt='#,##0.00';w.getCell(r,4).border=bd;w.getCell(r,8).border=bd;});
   const nb=L.filter(x=>x.mode==='none'); r+=2; w.getCell(r,4).value='With bill ('+(L.length-nb.length)+')'; w.getCell(r,8).value=sum(L)-sum(nb); w.getCell(r+1,4).value='Without bill ('+nb.length+')'; w.getCell(r+1,8).value=sum(nb); [r,r+1].forEach(q=>{w.getCell(q,8).numFmt='#,##0.00';w.getCell(q,4).border=bd;w.getCell(q,8).border=bd;});
   const items=L.filter(x=>x.mode==='bill'&&nbids(x).length).flatMap(x=>nbids(x).map(id=>({id,cap:dmy(x.date)+' · '+x.cat+' · ₹'+fmt(num(x.amt))+(x.to?' · Given to '+x.to:'')+(isOwner?' · '+(x.name||''):'')})));
   if(items.length)await BolasXl.imgSheet(wb,'Bills','BILLS — '+periodName(),items);
@@ -13740,10 +13788,128 @@ async function view(force){
   fr.src=blobUrl;fr.style.display='';info.innerHTML='Data up to <b>'+esc(meta.asOf||'—')+'</b> · updated '+new Date(meta.uploadedAt).toLocaleDateString('en-GB')+(isOwner?' by '+esc(meta.by||''):'');say('');
  }catch(e){say(e.code==='permission-denied'?'You do not have access to the sales dashboard. Ask the owner to switch “Sales” on for you.':'Could not open the dashboard: '+(e.message||e),true);}
 }
+// ── Add new sales files to the saved dashboard (owner only): All-sales file + POS-only file ──
+const nk=v=>String(v==null?'':v).toLowerCase().replace(/[^a-z0-9]/g,''), amt=v=>+String(v==null?'':v).replace(/[^0-9.\-]/g,'')||0;
+const MON='janfebmaraprmayjunjulaugsepoctnovdec';
+function sDate(v){
+ if(typeof v==='number')return v>30000?new Date(Math.round((Math.floor(v)-25569)*864e5)).toISOString().slice(0,10):'';
+ const t=String(v==null?'':v).trim();let m=t.match(/^(\d{4})-(\d\d)-(\d\d)/);if(m)return m[0];
+ m=t.match(/^(\d{1,2})[-\/. ]([A-Za-z]{3,}|\d{1,2})[-\/. ,]+(\d{4}|\d\d)/);if(!m)return '';
+ const mo=isNaN(m[2])?MON.indexOf(m[2].slice(0,3).toLowerCase())/3+1:+m[2];
+ return mo>=1&&mo<=12&&mo%1===0?(m[3].length===2?'20':'')+m[3]+'-'+String(mo).padStart(2,'0')+'-'+m[1].padStart(2,'0'):'';
+}
+// one sheet → bills (one entry per invoice number + date); false when the columns are not there
+function slReadBills(rows,out){
+ for(let h=0;h<Math.min(rows.length,30);h++){
+  const H=Array.from(rows[h]||[],nk),f=re=>H.findIndex(x=>re.test(x));
+  const d=f(/^(invoice|bill)?date/),item=f(/^(item|product)(name)?$/),ivs=H.map((x,i)=>/^(invoiceno|invoicenumber|billno|billnumber|taxinvoice|billofsupply)/.test(x)?i:-1).filter(i=>i>=0);
+  let a=item>=0?f(/^(total|totalamount|linetotal|netamount|amount)$/):f(/^(invoiceamount|netamount|grandtotal|billamount)/);if(a<0)a=f(/total$|amount$/);
+  if(d<0||a<0||!ivs.length)continue;
+  const e=f(/establishment|outlet|storename|branch/),p=f(/payment|channel/),c=f(/customer/),st=f(/status/);
+  for(let i=h+1;i<rows.length;i++){
+   const r=rows[i]||[],date=sDate(r[d]),inv=ivs.map(j=>String(r[j]==null?'':r[j]).trim()).find(Boolean);
+   if(!date||!inv||(st>=0&&/cancel|void/i.test(r[st])))continue;
+   const k=date+'|'+nk(inv),o=out[k]||(out[k]={date,inv,amt:0,est:e>=0?String(r[e]||'').trim():'',who:''});
+   o.amt+=amt(r[a]);o.who+=(o.who?'':(c>=0?r[c]:'')+' '+(p>=0?r[p]:''));
+  }
+  return true;
+ }
+ return false;
+}
+// invoice “01TI…” → store 001 (Kedinje); otherwise the establishment name
+function slCode(b,stores){
+ const m=String(b.inv).match(/^\s*(\d{1,3})\s*[-\/]?\s*[A-Za-z]/);
+ if(m&&stores.has(m[1].padStart(3,'0')))return m[1].padStart(3,'0');
+ const e=nk(b.est);if(e)for(const [code,s] of stores){if(nk(s.name)===e||nk(code+s.name)===e)return code;}
+ return '';
+}
+function slBuild(all,pos,stores,skip){
+ const posSet=new Set(Object.keys(pos)),days=new Map(),bad=[];let excluded=0;
+ for(const k in all){const b=all[k];
+  if(skip.some(w=>b.who.toLowerCase().includes(w))){excluded++;continue;}
+  const code=slCode(b,stores);if(!code){bad.push(b.inv);continue;}
+  const id=b.date+'|'+code,o=days.get(id)||{date:b.date,code,bills:0,pos:0,del:0,npos:0};
+  o.bills++;
+  if(/swiggy|zomato|ownly|tippl|online|deliver/i.test(b.who))o.del+=b.amt;else if(posSet.has(k))o.pos+=b.amt;else o.npos+=b.amt;
+  days.set(id,o);
+ }
+ return{days,bad,excluded,posMissing:[...posSet].filter(k=>!all[k]).length};
+}
+// replace only the store-days that are in the new files; everything else stays
+function slMerge(values,days){
+ const map=new Map(values.slice(1).map(r=>[r[0]+'|'+r[1],r]));let replaced=0;
+ days.forEach((o,id)=>{if(map.has(id))replaced++;map.set(id,[o.date,o.code].concat([o.bills,o.pos,o.del,o.npos].map(n=>String(Math.round(n)))));});
+ const rows=[...map.values()].sort((a,b)=>(a[0]+'|'+a[1]).localeCompare(b[0]+'|'+b[1]));
+ return{values:[values[0]].concat(rows),replaced,latest:rows.length?rows[rows.length-1][0]:''};
+}
+const inr=v=>'₹'+Math.round(v).toLocaleString('en-IN');
+const dmyS=d=>d.slice(8)+'-'+MON.slice((+d.slice(5,7)-1)*3,(+d.slice(5,7))*3).replace(/^./,c=>c.toUpperCase())+'-'+d.slice(0,4);
+let ready=null;
+async function getStores(){
+ const mm=await col().doc('meta').get();if(!mm.exists)throw new Error('Upload your dashboard HTML file once first (“⬆ Upload dashboard file”).');
+ const meta=mm.data(),p=meta.parts.find(x=>x.id==='stores'),dl=meta.parts.find(x=>x.id==='daily');
+ const read=async(id,n)=>{let s='';for(let i=0;i<n;i++){const d=await col().doc(id+'_'+i).get();if(!d.exists)throw new Error('A saved part is missing ('+id+'). Upload the dashboard file again.');s+=d.data().s;}return s;};
+ const v=JSON.parse(await gunzip(await read('stores',p.n))),m=new Map();
+ v.slice(1).forEach(r=>{if(r[0])m.set(/^\d+$/.test(r[0])?String(r[0]).padStart(3,'0'):r[0],{name:r[1],region:r[3],am:r[4],city:r[5],cluster:r[7]});});
+ return{meta,stores:m,daily:async()=>JSON.parse(await gunzip(await read('daily',dl.n)))};
+}
+async function checkFiles(){
+ const out=$('slAddOut'),btn=$('slAddSave');ready=null;btn.style.display='none';
+ try{
+  const fa=[...$('slAll').files],fp=[...$('slPos').files];
+  if(!fa.length||!fp.length)throw new Error('Choose both: the all-sales file and the POS sale file.');
+  out.textContent='Reading…';await loadLibs();
+  const read=async files=>{const o={};for(const f of files){if(!slReadBills(p14ReadRows(await f.arrayBuffer()),o))throw new Error(f.name+': could not find Date, Invoice No and Amount/Total columns.');}return o;};
+  const g=await getStores(),all=await read(fa),pos=await read(fp);
+  const skip=$('slSkip').value.toLowerCase().split(',').map(s=>s.trim()).filter(Boolean);
+  const r=slBuild(all,pos,g.stores,skip);
+  if(!r.days.size)throw new Error('No bills could be matched to a store. Invoice numbers checked: '+r.bad.slice(0,5).join(', '));
+  const by=new Map();let T={bills:0,pos:0,npos:0,del:0};const dates=new Set();
+  r.days.forEach(o=>{dates.add(o.date);const s=by.get(o.code)||{bills:0,pos:0,npos:0,del:0};for(const k in T){s[k]+=o[k];T[k]+=o[k];}by.set(o.code,s);});
+  const ds=[...dates].sort(),td=v=>'<td style="padding:4px 8px;border-top:1px solid var(--border);white-space:nowrap">'+v+'</td>';
+  out.innerHTML='<div><b>'+dmyS(ds[0])+' to '+dmyS(ds[ds.length-1])+'</b> · '+T.bills+' bills · POS '+inr(T.pos)+' · Non-POS '+inr(T.npos)+' · Delivery '+inr(T.del)+'</div>'
+   +(r.excluded?'<div>'+r.excluded+' internal / head-office bills left out.</div>':'')
+   +(r.bad.length?'<div style="color:#D6923B">⚠ '+r.bad.length+' bills have no matching store and are left out, e.g. '+esc(r.bad.slice(0,5).join(', '))+'</div>':'')
+   +(r.posMissing?'<div style="color:#D6923B">⚠ '+r.posMissing+' POS bills are not in the all-sales file — check that both files cover the same dates.</div>':'')
+   +'<div style="overflow:auto;max-height:320px;margin-top:8px"><table style="border-collapse:collapse;font-size:12px"><tr>'+['Code','Store','Region','City','Cluster','Cluster manager','Bills','POS','Non-POS','Delivery'].map(h=>'<th style="padding:4px 8px;text-align:left">'+h+'</th>').join('')+'</tr>'
+   +[...by.keys()].sort().map(c=>{const s=g.stores.get(c),v=by.get(c);return '<tr>'+[c,esc(s.name),esc(s.region),esc(s.city),esc(s.cluster),esc(s.am),v.bills,inr(v.pos),inr(v.npos),inr(v.del)].map(td).join('')+'</tr>';}).join('')+'</table></div>';
+  ready={g,days:r.days};btn.style.display='';
+ }catch(e){out.textContent='✗ '+(e.message||e);}
+}
+async function saveSales(){
+ if(!isOwner||busy||!ready)return;
+ const out=$('slAddSave');busy=true;out.disabled=true;
+ try{
+  say('Updating the dashboard…');
+  const g=await getStores(),meta=g.meta,m=slMerge(await g.daily(),ready.days);
+  if(!confirm('Add these sales to the dashboard? '+m.replaced+' store-day(s) already there will be replaced.')){say('');return;}
+  const parts=meta.parts.map(p=>Object.assign({},p)),dl=parts.find(p=>p.id==='daily'),old=dl.n;
+  dl.n=await writeChunks('daily',await gz(JSON.stringify(m.values)));
+  let tpl='';for(let i=0;i<meta.tplN;i++)tpl+=(await col().doc('tpl_'+i).get()).data().s;
+  const asOf=dmyS(m.latest),tplN=await writeChunks('tpl',await gz((await gunzip(tpl)).replace(/(Data up to <b>)[^<]*(<\/b>)/,'$1'+asOf+'$2')));
+  await col().doc('meta').set(Object.assign({},meta,{ver:Date.now(),asOf,uploadedAt:Date.now(),by:currentUser.email,tplN,parts}));
+  for(let i=dl.n;i<old;i++)await col().doc('daily_'+i).delete().catch(()=>{});
+  for(let i=tplN;i<meta.tplN;i++)await col().doc('tpl_'+i).delete().catch(()=>{});
+  await idbDel('pack').catch(()=>{});ready=null;out.style.display='none';busy=false;await view(true);say('✓ Sales added. Data up to '+asOf+'.');
+ }catch(e){say('Could not save: '+(e.message||e),true);}
+ finally{busy=false;out.disabled=false;}
+}
+function addCard(){
+ let c=$('slAddCard');if(c){c.style.display=c.style.display==='none'?'':'none';return;}
+ c=document.createElement('div');c.id='slAddCard';c.className='setup-card';c.style.margin='10px 0';
+ c.innerHTML='<h3 style="margin:0 0 8px">Add new sales</h3><div style="display:grid;gap:8px;font-size:13px">'
+  +'<label>1. Sale analysis (all bills) <input type="file" id="slAll" multiple accept=".xls,.xlsx,.csv"></label>'
+  +'<label>2. POS sale report (POS only) <input type="file" id="slPos" multiple accept=".xls,.xlsx,.csv"></label>'
+  +'<label>Leave out bills where customer name contains <input type="text" id="slSkip" value="internal, head office" class="pc-input"></label></div>'
+  +'<div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="btn-dl" id="slAddCheck">Check files</button><button type="button" class="btn-dl" id="slAddSave" style="display:none">Add to dashboard</button></div>'
+  +'<div id="slAddOut" style="font-size:13px;margin-top:8px"></div>';
+ $('slBar').after(c);$('slAddCheck').onclick=checkFiles;$('slAddSave').onclick=saveSales;
+ ['slAll','slPos','slSkip'].forEach(i=>$(i).onchange=()=>{ready=null;$('slAddSave').style.display='none';});
+}
 function bar(){const b=$('slBar');if(!b||b.dataset.f)return;b.dataset.f='1';
- b.innerHTML='<button type="button" class="btn-dl" id="slRef">⟳ Refresh</button><button type="button" class="btn-dl" id="slFull">⛶ Full screen</button>'+(isOwner?'<button type="button" class="btn-dl" id="slUp">⬆ Upload dashboard file</button><input type="file" id="slFile" accept=".html,.htm" style="display:none">':'');
+ b.innerHTML='<button type="button" class="btn-dl" id="slRef">⟳ Refresh</button><button type="button" class="btn-dl" id="slFull">⛶ Full screen</button>'+(isOwner?'<button type="button" class="btn-dl" id="slUp">⬆ Upload dashboard file</button><input type="file" id="slFile" accept=".html,.htm" style="display:none"><button type="button" class="btn-dl" id="slAdd">➕ Add new sales</button>':'');
  $('slRef').onclick=()=>view(true);$('slFull').onclick=()=>{if(blobUrl)window.open(blobUrl,'_blank');};
- if(isOwner){$('slUp').onclick=()=>$('slFile').click();$('slFile').onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f)upload(f);};}}
+ if(isOwner){$('slAdd').onclick=addCard;$('slUp').onclick=()=>$('slFile').click();$('slFile').onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f)upload(f);};}}
 // tab + access
 const only=()=>!!(currentUser&&typeof emailToCompany==='function'&&emailToCompany(currentUser.email));
 const pa=applyAccessTabs;applyAccessTabs=function(){pa.apply(this,arguments);const ok=canSales()&&!only(),t=document.querySelector('.tab[data-tab="21"]');if(t)t.style.display=ok?'':'none';
