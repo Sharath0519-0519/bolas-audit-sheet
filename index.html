@@ -11761,6 +11761,7 @@ async function todayCalls(){
   callCache={d:td,calls:c,at:Date.now()}; return c;
 }
 function callNotify(title,body,issues){
+  if((window.nsoIsOff&&window.nsoIsOff()))return;
   try{if(navigator.vibrate)navigator.vibrate([200,100,200]);}catch(e){}
   let t=document.getElementById('nsoToast'); if(t)t.remove();
   t=document.createElement('div');t.id='nsoToast';t.innerHTML='<span>'+esc(title)+' — '+esc(body)+'</span><span><button type="button" class="pro-btn sm primary" id="nsoToastGo">Open</button> <button type="button" class="pro-btn sm ghost" id="nsoToastX">✕</button></span>';
@@ -11788,6 +11789,7 @@ async function issTick(){
     if(!currentUser||!sh||sh.style.display!=='block'||!tab||tab.style.display==='none'||getComputedStyle(tab).display==='none')return;
     const now=new Date(),mins=now.getHours()*60+now.getMinutes(),tm=(localStorage.getItem('bolasIssTime')||'09:00').split(':'),at=(+tm[0])*60+(+tm[1]||0);
     if(mins<at||mins>at+600)return;
+    if((window.nsoIsOff&&window.nsoIsOff()))return;
     const key='bolasIssN_'+currentUser.uid+'_'+today(); if(localStorage.getItem(key))return;
     ensureHist(); if(!histC)return;
     localStorage.setItem(key,'1');
@@ -12180,7 +12182,7 @@ $('nsoBook').addEventListener('click',e=>{
 // four tab groups instead of one long row
 setTimeout(()=>{
   const sub=$('nsoSub');if(!sub||$('nsoGroups'))return;
-  const G=[['Plan',/Day Plan|Planner|Coverage/],['Visit',/Day Book|Documents/],['Expenses',/Expenses/],['Summary',/Summary|Head Report|Team Visits/]];
+  const G=[['Plan',/Day Plan|Planner|Coverage|Leave|Week/],['Visit',/Day Book|Documents/],['Expenses',/Expenses/],['Summary',/Summary|Head Report|Team Visits/]];
   const bar=document.createElement('div');bar.id='nsoGroups';bar.innerHTML=G.map(([n],i)=>'<button type="button" data-g="'+i+'">'+n+'</button>').join('');sub.before(bar);
   const idx=b=>G.findIndex(([,re])=>re.test(b.textContent));let cur=0;
   const show=()=>{[...sub.querySelectorAll('button')].forEach(b=>b.classList.toggle('nso-off',idx(b)>=0&&idx(b)!==cur));[...bar.children].forEach((b,i)=>b.classList.toggle('on',i===cur));};
@@ -12327,7 +12329,7 @@ new MutationObserver(()=>{if(!book||!currentUser||planDone.has(book)||date!==tod
 // ══ Daily follow-up: every "No" stays pending until it is corrected ══
 async function followRemind(){
   const old=document.getElementById('fuBar');
-  if(!currentUser||isOwner||!canUseNsoEvent()){if(old)old.remove();return;}
+  if(!currentUser||isOwner||!canUseNsoEvent()||(window.nsoIsOff&&window.nsoIsOff())){if(old)old.remove();return;}
   try{
     const uid=currentUser.uid,q=await db.collection('nso_daybook').where('uid','==',uid).get();if(!currentUser||currentUser.uid!==uid)return;
     histC={at:Date.now(),per:histBuild(q.docs.map(d=>d.data()))};histErr=false;refreshOpen();
@@ -12401,6 +12403,49 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)followRemi
   sub.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b!==btn)hide();},true);
   const _s=switchTab;switchTab=function(t){_s(t);if(t===19){hide();btn.style.display=isOwner?'':'none';}};
   firebase.auth().onAuthStateChanged(()=>{seq++;docs=[];box.innerHTML='';hide();btn.style.display='none';setTimeout(()=>{btn.style.display=isOwner?'':'none';},3000);});
+})();
+// ══ Weekly calendar: what work was done on each date (saved as the day's summary) ══
+(function(){
+  const sub=$('nsoSub'),after=$('nsoExp');if(!sub||!after)return;
+  const btn=document.createElement('button');btn.type='button';btn.textContent='🗓 Week';sub.appendChild(btn);
+  const box=document.createElement('div');box.style.cssText='display:none;padding:8px';after.after(box);
+  let start='',days={},seq=0;
+  const add=(d,n)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return localDateKey(x);};
+  const monday=d=>add(d,-((new Date(d+'T12:00:00').getDay()+6)%7));
+  const hide=()=>{box.style.display='none';btn.classList.remove('on');};
+  const label=d=>new Date(d+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long',day:'2-digit',month:'short'});
+  const outlets=b=>((b||{}).visits||[]).map(v=>v.outlet).filter(Boolean);
+  const isOff=d=>!!(window.nsoDayOff&&window.nsoDayOff(d));
+  function draw(){
+    let h='<div class="nso-two"><button type="button" class="pro-btn" data-wk="-7">← Previous week</button><button type="button" class="pro-btn" data-wk="7">Next week →</button></div><div class="nso-hint">'+dmy(start)+' to '+dmy(add(start,6))+'</div>';
+    for(let i=0;i<7;i++){const d=add(start,i),b=days[d]||{},o=outlets(b),future=d>today();
+      h+='<div class="nso-box" data-d="'+d+'"'+(d===today()?' style="border-color:#5B7FE0"':'')+'><b>'+label(d)+(isOff(d)?' · 🌴 Off':'')+'</b>'+(o.length?'<small>Visited: '+esc(o.join(', '))+'</small>':'')
+        +(future?'<small>Upcoming</small>':'<textarea class="pc-input" rows="3" placeholder="What work did you do?">'+esc(b.summary||'')+'</textarea><button type="button" class="pro-btn primary" data-wk="save">Save</button><small data-msg></small>')+'</div>';}
+    box.innerHTML=h+'<button type="button" class="pro-btn" data-wk="send" style="width:100%">WhatsApp this week</button>';
+  }
+  async function load(){
+    const n=++seq;box.innerHTML='<div class="nso-hint">Loading…</div>';
+    try{const q=await db.collection('nso_daybook').where('uid','==',currentUser.uid).get();if(n!==seq)return;days={};q.docs.forEach(x=>{days[x.data().date]=x.data();});draw();}
+    catch(e){box.innerHTML='<div class="nso-hint">Could not load ('+esc(e.code||e.message)+'). Publish the latest rules.</div>';}
+  }
+  function save(card){
+    const d=card.dataset.d,text=card.querySelector('textarea').value.trim(),msg=card.querySelector('[data-msg]');
+    msg.textContent='Saving… (syncs when online)';
+    const data={uid:currentUser.uid,name:myName(),date:d,summary:text,updatedAt:firebase.firestore.FieldValue.serverTimestamp()};
+    if(!days[d])data.visits=[];   // a new day needs an empty visit list
+    days[d]=Object.assign({visits:[]},days[d],{summary:text});if(book&&book.uid===currentUser.uid&&book.date===d)book.summary=text;
+    db.collection('nso_daybook').doc(currentUser.uid+'_'+d).set(data,{merge:true}).then(()=>{msg.textContent='✓ Saved';}).catch(e=>{msg.textContent='Could not save ('+(e.code||e.message)+')';});
+  }
+  btn.onclick=()=>{if(!currentUser||!canUseNsoEvent())return;['nsoBook','nsoExp','nsoCov','nsoPlan','nsoSum'].forEach(i=>{if($(i))$(i).style.display='none';});sub.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===btn));box.style.display='';start=monday(today());load();};
+  box.addEventListener('click',e=>{const t=e.target.closest('[data-wk]');if(!t)return;const a=t.dataset.wk;
+    if(a==='save')save(t.closest('[data-d]'));
+    else if(a==='send'){let s='*Weekly work - '+myName()+'*\n'+dmy(start)+' to '+dmy(add(start,6));
+      for(let i=0;i<7;i++){const d=add(start,i),b=days[d]||{},o=outlets(b);if(!o.length&&!b.summary&&!isOff(d))continue;s+='\n\n*'+label(d)+'*'+(isOff(d)?' - Off':'')+(o.length?'\nVisited: '+o.join(', '):'')+(b.summary?'\n'+b.summary:'');}
+      window.open('https://wa.me/?text='+encodeURIComponent(s),'_blank');}
+    else{start=add(start,+a);draw();}});
+  sub.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b!==btn)hide();},true);
+  const _s=switchTab;switchTab=function(t){_s(t);if(t===19)hide();};
+  firebase.auth().onAuthStateChanged(()=>{seq++;days={};box.innerHTML='';hide();});
 })();
 $('nsoBook').addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.sop){if(d.open)openSop.add(d.dataset.sop);else openSop.delete(d.dataset.sop);}},true);
 $('nsoBook').addEventListener('click',async e=>{
@@ -14925,7 +14970,7 @@ function openPlan(){
 function hideReminder(){const r=$('plRemind');if(r)r.remove();}
 let notified='';
 async function remind(){
-  if(!can()||isOwner){hideReminder();return;}
+  if(!can()||isOwner||(window.nsoIsOff&&window.nsoIsOff())){hideReminder();return;}
   try{
     const t=today(),p=pending(t);
     if(p){send(t,p);if(p.length){hideReminder();return;}}
@@ -15108,7 +15153,7 @@ function save(){
 }
 function remind(list){
   const old=$('dcRemind');if(old)old.remove();
-  const due=list.filter(d=>left(d.exp)<=30);if(!due.length||box.style.display!=='none')return;
+  const due=list.filter(d=>left(d.exp)<=30);if((window.nsoIsOff&&window.nsoIsOff())||!due.length||box.style.display!=='none')return;
   const r=document.createElement('div');r.id='dcRemind';r.style.cssText='position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:450;background:#7c2d12;color:#fff;border-radius:12px;padding:12px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 20px #0008';
   r.innerHTML='<span style="flex:1;font-size:14px">📄 '+due.length+' outlet document'+(due.length>1?'s':'')+' expired or due in 30 days</span><button type="button" style="padding:8px 14px;border:0;border-radius:8px;background:#fff!important;color:#7c2d12!important;-webkit-text-fill-color:#7c2d12!important;font-weight:700">View</button><button type="button" aria-label="Later" style="background:none;border:0;color:#fff;font-size:18px">✕</button>';
   const b=r.querySelectorAll('button');b[0].onclick=()=>{r.remove();open();};b[1].onclick=()=>r.remove();document.body.appendChild(r);
@@ -15174,4 +15219,55 @@ init();
 #panel19 .nso-parts button.on{background:#b91c1c;border-color:#b91c1c;color:#fff}
 </style>
 <style>#nsoToast button{background:#fff!important;color:#172554!important;-webkit-text-fill-color:#172554!important;min-height:40px;min-width:44px;border-radius:8px;margin:3px;font-weight:700}</style>
+<script>
+// ══ Week off and leave: no reminders on those days. Saved in nso_team/{uid} (off, leave) and on the phone ══
+(function(){
+const $=id=>document.getElementById(id);
+const key=()=>'bolasOff_'+currentUser.uid, today=()=>localDateKey(new Date()), dmy=d=>d.split('-').reverse().join('-');
+const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const get=()=>{let o={};try{o=JSON.parse(localStorage.getItem(key()))||{};}catch(e){}return{off:o.off||[],leave:o.leave||[],dirty:!!o.dirty};};
+const keep=o=>{try{localStorage.setItem(key(),JSON.stringify(o));}catch(e){}};
+window.nsoDayOff=d=>{if(!currentUser)return false;const o=get();return o.off.includes(new Date(d+'T12:00:00').getDay())||o.leave.some(l=>d>=l.from&&d<=l.to);};
+window.nsoIsOff=()=>{if(!currentUser)return false;const o=get(),t=today();return o.off.includes(new Date().getDay())||o.leave.some(l=>t>=l.from&&t<=l.to);};
+let box,btn,note='';
+function send(){
+  const o=get(),uid=currentUser.uid,body=JSON.stringify([o.off,o.leave]);
+  db.collection('nso_team').doc(uid).set({off:o.off,leave:o.leave,at:Date.now()},{merge:true})
+   .then(()=>{if(currentUser&&currentUser.uid===uid&&JSON.stringify([get().off,get().leave])===body){keep(Object.assign(get(),{dirty:false}));note='✓ Saved.';render();}})
+   .catch(e=>{note='Saved on this phone only ('+(e.code||e.message)+'). Publish the latest rules.';render();});
+}
+function change(o){
+  o.dirty=true;keep(o);note='Saved on this phone. Sending…';render();send();
+  if(window.nsoIsOff())['plRemind','fuBar','dcRemind','nsoToast'].forEach(i=>{if($(i))$(i).remove();});
+}
+function render(){
+  if(!box||!currentUser)return;const o=get();
+  box.innerHTML='<div class="nso-box"><b>Weekly off</b><div class="nso-parts">'+DAYS.map((d,i)=>'<button type="button" data-w="'+i+'" class="'+(o.off.includes(i)?'on':'')+'">'+d+'</button>').join('')+'</div></div>'
+    +'<div class="nso-box"><b>Leave</b><div class="nso-two"><label>From<input type="date" class="pc-input" id="lvFrom"></label><label>To<input type="date" class="pc-input" id="lvTo"></label></div><button type="button" class="pro-btn primary" data-lv="add">Add leave</button>'
+    +o.leave.map((l,i)=>'<div class="nso-row"><span>'+dmy(l.from)+(l.to!==l.from?' to '+dmy(l.to):'')+'</span><button type="button" class="pro-btn" data-lv="del" data-i="'+i+'">Remove</button></div>').join('')+'</div>'
+    +'<div class="nso-hint">'+(window.nsoIsOff()?'Today is your off day: no reminders. ':'No reminders on these days. ')+note+'</div>';
+}
+async function sync(){
+  if(!currentUser)return;const uid=currentUser.uid;
+  if(get().dirty){send();return;}
+  try{const d=await db.collection('nso_team').doc(uid).get();if(currentUser&&currentUser.uid===uid&&d.exists&&!get().dirty){const x=d.data();if(x.off||x.leave)keep({off:x.off||[],leave:x.leave||[]});render();}}catch(e){console.warn('nso_team:',e);}
+}
+function init(){
+  const sub=$('nsoSub'),after=$('nsoExp');if(!sub||!after)return;
+  btn=document.createElement('button');btn.type='button';btn.textContent='🌴 Leave';sub.appendChild(btn);
+  box=document.createElement('div');box.style.cssText='display:none;padding:8px';after.after(box);
+  const hide=()=>{box.style.display='none';btn.classList.remove('on');};
+  btn.onclick=()=>{if(!currentUser)return;['nsoBook','nsoExp','nsoCov','nsoPlan','nsoSum'].forEach(i=>{if($(i))$(i).style.display='none';});sub.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===btn));box.style.display='';note='';render();sync();};
+  sub.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b!==btn)hide();},true);
+  const _s=switchTab;switchTab=function(t){_s(t);if(t===19)hide();};
+  box.addEventListener('click',e=>{const w=e.target.closest('[data-w]'),a=e.target.closest('[data-lv]'),o=get();
+    if(w){const d=+w.dataset.w;o.off=o.off.includes(d)?o.off.filter(x=>x!==d):o.off.concat(d);change(o);}
+    else if(a&&a.dataset.lv==='add'){const f=$('lvFrom').value,t=$('lvTo').value||f;if(!f||t<f){note='Choose correct leave dates.';return render();}o.leave=o.leave.filter(l=>l.to>=today()).concat({from:f,to:t}).sort((x,y)=>x.from.localeCompare(y.from));change(o);}
+    else if(a){o.leave.splice(+a.dataset.i,1);change(o);}});
+  firebase.auth().onAuthStateChanged(()=>{hide();sync();});
+  window.addEventListener('online',sync);
+}
+init();
+})();
+</script>
 </body>
