@@ -11607,11 +11607,11 @@ function histBuild(docs){
   docs.forEach(dd=>(dd.visits||[]).forEach(raw=>{
     const v=Object.assign(blankV(),raw), ok=outletKey(v.outlet); if(!ok)return;
     const r=per[ok]||(per[ok]={items:{},fixes:[],name:v.outlet}), d=dd.date||'';
-    const add=(kind,t)=>{t=String(t||'').trim();if(!t||/^OK — /.test(t))return;const key=ik(kind,t),it=r.items[key]||(r.items[key]={key,kind,t,occ:[]});it.occ.push({id:v.id,d});};
+    const add=(kind,t,base)=>{t=String(t||'').trim();if(!t||/^OK — /.test(t))return;const key=ik(kind,base||t),it=r.items[key]||(r.items[key]={key,kind,t,at:d,occ:[]});if(d>=it.at){it.t=t;it.at=d;}it.occ.push({id:v.id,d});};
     (v.bad||[]).filter(f=>!f.a).forEach(f=>add('bad',f.t));
     (v.imp||[]).filter(f=>!f.a).forEach(f=>add('imp',f.t));
     skuList(v).forEach(x=>add('sku',x));
-    try{const sk=skuList(v).length;sopAll(v).filter(x=>x.s==='no'&&!(x.k==='b11'&&sk)).forEach(x=>add('bad',x.iss));}catch(e){}
+    try{const sk=skuList(v).length;const base=x=>(SOPI[x.k]&&SOPI[x.k].prob)||x.iss;sopAll(v).filter(x=>x.s==='no'&&!(x.k==='b11'&&sk)).forEach(x=>add('bad',x.iss,base(x)));sopAll(v).filter(x=>x.s==='ok'&&x.k).forEach(x=>r.fixes.push({k:ik('bad',base(x)),d}));}catch(e){}
     (v.fixed||[]).forEach(f=>{if(f&&f.k)r.fixes.push({k:f.k,d:f.d||d});});
   }));
   docs.forEach(dd=>(dd.fixes||[]).forEach(f=>{if(!f||!f.o||!f.k)return;const r=per[f.o]||(per[f.o]={items:{},fixes:[],name:f.n||f.o});r.fixes.push({k:f.k,d:f.d||dd.date||''});}));
@@ -11648,7 +11648,7 @@ function openHtml(v){
   return '<div class="nso-hint" style="font-size:12px;color:var(--muted);margin-bottom:4px">'+L.length+' still open at this outlet. Tap <b>Fixed</b> once it is sorted, or add it to today’s report.</div>'
    +L.map(it=>{const days=Math.max(0,Math.round((new Date(date)-new Date(it.first))/864e5));
     return '<div class="nso-oi" data-ik="'+esc(it.key)+'"><div class="nso-oit"><b>'+esc(it.t)+'</b><span class="nso-oik '+it.kind+'">'+lab[it.kind]+'</span><small>Open since '+dmy(it.first)+' · '+days+' day'+(days===1?'':'s')+' · seen '+it.n+'×</small></div>'
-     +'<div class="nso-fa">'+(inToday(it)?'<span style="font-size:12px;color:var(--muted)">✓ In today’s report</span>':'<button type="button" class="pro-btn sm" data-act="oi-add">Add to today’s report</button>')+'<button type="button" class="pro-btn sm primary" data-act="oi-fix">✓ Fixed</button></div></div>';}).join('');
+     +'<div class="nso-fa">'+(inToday(it)?'<span style="font-size:12px;color:var(--muted)">✓ In today’s report</span>':'<button type="button" class="pro-btn sm" data-act="oi-add">Add to today’s report</button>')+'<button type="button" class="pro-btn sm primary" data-act="oi-fix">✓ Corrected</button></div></div>';}).join('');
 }
 (()=>{const i=document.createElement('input');i.type='file';i.id='nsoDoc';i.multiple=true;i.accept='.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,image/*';i.style.display='none';document.body.appendChild(i);i.addEventListener('change',e=>pickedDocs([...e.target.files]));})();
 async function pickedDocs(fs){
@@ -11691,7 +11691,7 @@ function issuesHtml(){
     h+='<div class="nso-hint" style="font-size:12px;color:var(--muted);margin-bottom:6px">Have these been corrected? Tap <b>✓ Fixed</b> on each one that is cleared.</div>';
     L.forEach(o=>{h+='<div class="nso-csh" style="margin-top:10px"><b>'+esc(o.name)+'</b><em>'+o.items.length+' open</em></div>'
       +o.items.map(it=>{const days=Math.max(0,Math.round((new Date(today())-new Date(it.first))/864e5));
-        return '<div class="nso-oi" data-ok="'+esc(o.ok)+'" data-ik="'+esc(it.key)+'"><div class="nso-oit"><b>'+esc(it.t)+'</b><span class="nso-oik '+it.kind+'">'+lab[it.kind]+'</span><small>Open since '+dmy(it.first)+' · '+days+' day'+(days===1?'':'s')+'</small></div><div class="nso-fa"><button type="button" class="pro-btn sm primary" data-act="iss-fix">✓ Fixed</button></div></div>';}).join('');});
+        return '<div class="nso-oi" data-ok="'+esc(o.ok)+'" data-ik="'+esc(it.key)+'"><div class="nso-oit"><b>'+esc(it.t)+'</b><span class="nso-oik '+it.kind+'">'+lab[it.kind]+'</span><small>Open since '+dmy(it.first)+' · '+days+' day'+(days===1?'':'s')+'</small></div><div class="nso-fa"><button type="button" class="pro-btn sm primary" data-act="iss-fix">✓ Corrected</button></div></div>';}).join('');});
   }
   h+='<div class="nso-ag" style="margin-top:10px"><label style="font-size:12px;color:var(--muted)">Daily reminder at <input type="time" class="pc-input" data-isstime="1" value="'+esc(tm)+'" style="width:auto;display:inline-block"></label>'+(window.Notification&&Notification.permission==='default'?'<button type="button" class="pro-btn sm" data-act="callnotif">🔔 Turn on notifications</button>':'')+'</div></div>';
   return h;
@@ -11699,7 +11699,8 @@ function issuesHtml(){
 async function issFix(ok,key,t,kind,name){
   const f={o:ok,n:name,k:key,d:today(),t:t,kind:kind};
   try{
-    await db.collection('nso_daybook').doc(currentUser.uid+'_'+today()).set({uid:currentUser.uid,name:myName(),date:today(),fixes:firebase.firestore.FieldValue.arrayUnion(f),updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+    const dref=db.collection('nso_daybook').doc(currentUser.uid+'_'+today()),has=(await dref.get()).exists;
+    await dref.set({...(has?{}:{visits:[]}),uid:currentUser.uid,name:myName(),date:today(),fixes:firebase.firestore.FieldValue.arrayUnion(f),updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
     if(book&&book.uid===currentUser.uid&&book.date===today())book.fixes=(book.fixes||[]).concat([f]);
     if(histC&&histC.per[ok])histC.per[ok].fixes.push({k:key,d:f.d});
     refreshOpen(); say('✓ Marked as fixed.',true);
@@ -11718,7 +11719,7 @@ $('nsoBook').addEventListener('click',e=>{
   else if(a==='openfile'){openDoc(e.target.dataset.bid,e.target.dataset.n,e.target.dataset.m);}
   else if(a==='delfile'){const fe=e.target.closest('.nso-f'),it=visOf(e.target)[fe.dataset.k][+fe.dataset.j];it.f=(it.f||[]).filter(q=>q.id!==e.target.dataset.id);const y=window.scrollY;renderBook();window.scrollTo(0,y);}
   else if(a==='isstoggle'){issOpen=!issOpen;refreshOpen();}
-  else if(a==='iss-fix'){const row=e.target.closest('.nso-oi'),L=allOpen()||[],o=L.find(x=>x.ok===row.dataset.ok),it=o&&o.items.find(x=>x.key===row.dataset.ik);if(it)issFix(o.ok,it.key,it.t,it.kind,o.name);}
+  else if(a==='iss-fix'){const row=e.target.closest('.nso-oi'),L=allOpen()||[],o=L.find(x=>x.ok===row.dataset.ok),it=o&&o.items.find(x=>x.key===row.dataset.ik);if(it&&confirm('Is this really corrected?\n\n'+it.t))issFix(o.ok,it.key,it.t,it.kind,o.name).then(followRemind);}
   else if(a==='callprev'){
     (async()=>{let found=null;const d0=new Date(date+'T00:00:00');
       for(let n=1;n<=7&&!found;n++){const d1=new Date(d0);d1.setDate(d1.getDate()-n);
@@ -12179,7 +12180,7 @@ $('nsoBook').addEventListener('click',e=>{
 // four tab groups instead of one long row
 setTimeout(()=>{
   const sub=$('nsoSub');if(!sub||$('nsoGroups'))return;
-  const G=[['Plan',/Day Plan|Planner|Coverage/],['Visit',/Day Book|Documents/],['Expenses',/Expenses/],['Summary',/Summary|Head Report/]];
+  const G=[['Plan',/Day Plan|Planner|Coverage/],['Visit',/Day Book|Documents/],['Expenses',/Expenses/],['Summary',/Summary|Head Report|Team Visits/]];
   const bar=document.createElement('div');bar.id='nsoGroups';bar.innerHTML=G.map(([n],i)=>'<button type="button" data-g="'+i+'">'+n+'</button>').join('');sub.before(bar);
   const idx=b=>G.findIndex(([,re])=>re.test(b.textContent));let cur=0;
   const show=()=>{[...sub.querySelectorAll('button')].forEach(b=>b.classList.toggle('nso-off',idx(b)>=0&&idx(b)!==cur));[...bar.children].forEach((b,i)=>b.classList.toggle('on',i===cur));};
@@ -12277,8 +12278,8 @@ async function labelledPhotos(visits){
     const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));files.push(new File([blob],'photo_'+(files.length+1)+'.jpg',{type:'image/jpeg'}));}
   return files;
 }
-function shareSheet(visits){
-  const b=book,text=visits.map(v=>visitText(v,b.date)).join('\n\n------------\n\n');
+function shareSheet(visits,src){
+  const b=src||book,text=visits.map(v=>visitText(v,b.date)).join('\n\n------------\n\n');
   const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:9800;background:#000c;display:flex;align-items:flex-end;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px))';
   const bs='display:block;width:100%;min-height:52px;margin-top:10px;border-radius:12px;border:0;font-size:16px;font-weight:700;color:#fff;-webkit-text-fill-color:#fff;';
   o.innerHTML='<div class="setup-card" style="width:100%"><b>Share on WhatsApp</b><button type="button" data-a="pdf" style="'+bs+'background:#166534" disabled>Preparing report with photos…</button><button type="button" data-a="txt" style="'+bs+'background:#1d4ed8" disabled>Preparing photos…</button><button type="button" data-a="x" style="'+bs+'background:#475569">Close</button></div>';
@@ -12323,6 +12324,84 @@ new MutationObserver(()=>{if(!book||!currentUser||planDone.has(book)||date!==tod
   const use=items=>{if(book===b){planItems=items;applyPlan();}};
   if(p)use(p);else db.collection('nso_plan').doc(currentUser.uid+'_'+date).get().then(d=>use(d.exists?d.data().items||[]:[])).catch(e=>console.warn('nso_plan:',e));
 }).observe($('nsoBook'),{childList:true});
+// ══ Daily follow-up: every "No" stays pending until it is corrected ══
+async function followRemind(){
+  const old=document.getElementById('fuBar');
+  if(!currentUser||isOwner||!canUseNsoEvent()){if(old)old.remove();return;}
+  try{
+    const uid=currentUser.uid,q=await db.collection('nso_daybook').where('uid','==',uid).get();if(!currentUser||currentUser.uid!==uid)return;
+    histC={at:Date.now(),per:histBuild(q.docs.map(d=>d.data()))};histErr=false;refreshOpen();
+    const t=today(),y=new Date(t+'T12:00:00');y.setDate(y.getDate()-1);const yd=localDateKey(y);
+    const L=(allOpen()||[]).map(o=>({name:o.name,items:o.items.filter(i=>i.first<t)})).filter(o=>o.items.length);
+    const n=L.reduce((a,o)=>a+o.items.length,0),fromY=L.reduce((a,o)=>a+o.items.filter(i=>i.last===yd).length,0),bar=document.getElementById('fuBar');if(bar)bar.remove();if(!n)return;
+    const msg=n+' point'+(n>1?'s':'')+' at '+L.length+' outlet'+(L.length>1?'s':'')+' not yet corrected'+(fromY?' · '+fromY+' from yesterday’s visit':'');
+    const r=document.createElement('div');r.id='fuBar';r.style.cssText='position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:450;background:#991b1b;color:#fff;border-radius:12px;padding:12px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 20px #0008';
+    r.innerHTML='<span style="flex:1;font-size:14px"><b>⏰ Follow-up pending</b><br>'+esc(msg)+'</span><button type="button" style="padding:10px 14px;border:0;border-radius:8px;font-weight:700;background:#fff!important;color:#991b1b!important;-webkit-text-fill-color:#991b1b!important">Follow up</button><button type="button" aria-label="Later" style="background:none;border:0;color:#fff;font-size:18px">✕</button>';
+    const b=r.querySelectorAll('button');b[1].onclick=()=>r.remove();
+    b[0].onclick=()=>{r.remove();issOpen=true;switchTab(19);const day=$('nsoSub').querySelector('button[data-v="book"]');if(day)day.click();
+      setTimeout(()=>{refreshOpen();const c=document.getElementById('nsoIssCard');if(c)c.scrollIntoView({behavior:'smooth',block:'start'});},1200);};
+    document.body.appendChild(r);
+    const key='bolasFu_'+uid+'_'+t;
+    if(!localStorage.getItem(key)&&window.Notification&&Notification.permission==='granted'&&navigator.serviceWorker&&navigator.serviceWorker.controller){localStorage.setItem(key,'1');navigator.serviceWorker.ready.then(s=>s.showNotification('⏰ Follow-up pending',{body:msg,tag:'bolas-followup'})).catch(()=>{});}
+  }catch(e){console.warn('follow-up:',e);}
+}
+firebase.auth().onAuthStateChanged(()=>setTimeout(followRemind,5000));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)followRemind();});
+// ══ Owner: every manager's visit reports and open issues, with delete ══
+(function(){
+  const sub=$('nsoSub'),after=$('nsoExp');if(!sub||!after)return;
+  const btn=document.createElement('button');btn.type='button';btn.textContent='🗂 Team Visits';btn.style.display='none';sub.appendChild(btn);
+  const box=document.createElement('div');box.style.cssText='display:none;padding:8px';after.after(box);
+  let docs=[],who='',q='',mode='visits',shown='',seq=0;
+  const hide=()=>{box.style.display='none';btn.classList.remove('on');};
+  const live=()=>docs.filter(d=>!who||d.uid===who);
+  function issues(){
+    const out=[];[...new Set(live().map(d=>d.uid))].forEach(uid=>{const mine=docs.filter(d=>d.uid===uid),name=(mine.find(d=>d.name)||{}).name||'';
+      Object.entries(histBuild(mine)).forEach(([ok,rec])=>Object.values(rec.items).forEach(it=>{const occ=it.occ.filter(o=>o.d);if(!occ.length)return;const ds=occ.map(o=>o.d).sort();
+        if(!rec.fixes.some(f=>f.k===it.key&&f.d>=ds[ds.length-1]))out.push({uid,name,ok,outlet:rec.name||ok,key:it.key,t:it.t,first:ds[0],last:ds[ds.length-1]});}));});
+    return out.sort((a,b)=>a.first.localeCompare(b.first));
+  }
+  function list(){
+    const hit=t=>t.toLowerCase().includes(q.toLowerCase()),el=box.querySelector('[data-rows]');
+    const rows=mode==='visits'?live().flatMap(d=>(d.visits||[]).filter(v=>v.outlet&&hit(v.outlet)).map(v=>({d,v}))).sort((a,b)=>b.d.date.localeCompare(a.d.date)):issues().filter(x=>hit(x.outlet+' '+x.t));
+    el.innerHTML='<div class="nso-hint">'+rows.length+(mode==='visits'?' visit reports':' open issues')+(rows.length>60?' · showing 60, search to narrow':'')+'</div>'+rows.slice(0,60).map((r,i)=>{
+      if(mode==='issues')return '<div class="nso-box"><b>'+esc(r.outlet)+'</b><span>'+esc(r.t)+'</span><small>'+esc(r.name)+' · open since '+dmy(r.first)+'</small><button type="button" class="pro-btn danger" data-tm="delissue" data-i="'+i+'">Delete open issue</button></div>';
+      const p=sopPct(sopCount(r.v)),id=r.d.uid+'|'+r.d.date+'|'+r.v.id;
+      return '<div class="nso-box"><b>'+esc(r.v.outlet)+'</b><small>'+esc(r.d.name||'')+' · '+dmy(r.d.date)+(p!==null?' · '+p+'%':'')+'</small>'+(shown===id?'<div style="white-space:pre-wrap;font-size:13px">'+esc(visitText(Object.assign(blankV(),r.v),r.d.date))+'</div>':'')
+        +'<div class="nso-two"><button type="button" class="pro-btn" data-tm="view" data-i="'+i+'">'+(shown===id?'Hide':'View')+'</button><button type="button" class="pro-btn" data-tm="share" data-i="'+i+'">Share</button></div><button type="button" class="pro-btn danger" data-tm="delvisit" data-i="'+i+'">Delete visit report</button></div>';}).join('');
+    box._rows=rows;
+  }
+  function draw(){
+    const names=new Map(docs.map(d=>[d.uid,d.name||d.uid]));
+    box.innerHTML='<div class="nso-two"><button type="button" class="pro-btn'+(mode==='visits'?' primary':'')+'" data-tm="mode" data-m="visits">Visit reports</button><button type="button" class="pro-btn'+(mode==='issues'?' primary':'')+'" data-tm="mode" data-m="issues">Open issues</button></div><select class="pc-input" data-tm-who style="margin-top:8px"><option value="">All managers</option>'+[...names].map(([u,n])=>'<option value="'+esc(u)+'"'+(u===who?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select><input type="search" class="pc-input" placeholder="🔍 Search outlet" value="'+esc(q)+'" style="margin-top:8px"><div data-rows></div>';
+    box.querySelector('input').oninput=e=>{q=e.target.value;list();};box.querySelector('select').onchange=e=>{who=e.target.value;list();};list();
+  }
+  async function load(){
+    const n=++seq;box.innerHTML='<div class="nso-hint">Loading…</div>';
+    try{const s=await db.collection('nso_daybook').where('date','>=',addDays(today(),-180)).get();if(n!==seq)return;docs=s.docs.map(d=>d.data());draw();}
+    catch(e){box.innerHTML='<div class="nso-hint">Could not load ('+esc(e.code||e.message)+').</div>';}
+  }
+  btn.onclick=()=>{if(!isOwner)return;['nsoBook','nsoExp','nsoCov','nsoPlan','nsoSum'].forEach(i=>{if($(i))$(i).style.display='none';});sub.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===btn));box.style.display='';load();};
+  box.addEventListener('click',async e=>{
+    const t=e.target.closest('[data-tm]');if(!t||!isOwner)return;const a=t.dataset.tm,r=(box._rows||[])[+t.dataset.i];
+    if(a==='mode'){mode=t.dataset.m;shown='';draw();return;}
+    if(!r)return;
+    if(a==='view'){const id=r.d.uid+'|'+r.d.date+'|'+r.v.id;shown=shown===id?'':id;list();return;}
+    if(a==='share'){shareSheet([Object.assign(blankV(),r.v)],{uid:r.d.uid,name:r.d.name,date:r.d.date});return;}
+    try{
+      if(a==='delvisit'){if(!confirm('Delete the visit report for '+r.v.outlet+' ('+dmy(r.d.date)+') by '+(r.d.name||'')+'? This cannot be undone.'))return;
+        const ref=db.collection('nso_daybook').doc(r.d.uid+'_'+r.d.date),now=await ref.get(),left=(now.data().visits||[]).filter(v=>v.id!==r.v.id);await ref.update({visits:left});r.d.visits=left;}
+      if(a==='delissue'){if(!confirm('Delete this open issue?\n\n'+r.outlet+': '+r.t))return;
+        // recorded on the manager's latest day, so it stops appearing in their reminders
+        const d=docs.filter(x=>x.uid===r.uid).sort((x,y)=>y.date.localeCompare(x.date))[0],f={o:r.ok,k:r.key,d:r.last,t:r.t,del:true};
+        await db.collection('nso_daybook').doc(d.uid+'_'+d.date).update({fixes:firebase.firestore.FieldValue.arrayUnion(f)});d.fixes=(d.fixes||[]).concat(f);}
+      list();
+    }catch(x){alert('Could not delete ('+(x.code||x.message)+'). Check that the latest rules are published.');}
+  });
+  sub.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b!==btn)hide();},true);
+  const _s=switchTab;switchTab=function(t){_s(t);if(t===19){hide();btn.style.display=isOwner?'':'none';}};
+  firebase.auth().onAuthStateChanged(()=>{seq++;docs=[];box.innerHTML='';hide();btn.style.display='none';setTimeout(()=>{btn.style.display=isOwner?'':'none';},3000);});
+})();
 $('nsoBook').addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.sop){if(d.open)openSop.add(d.dataset.sop);else openSop.delete(d.dataset.sop);}},true);
 $('nsoBook').addEventListener('click',async e=>{
   const a=e.target.dataset.act; if(!a||!book)return; const vc=e.target.closest('[data-vi]'),fe=e.target.closest('.nso-f');
