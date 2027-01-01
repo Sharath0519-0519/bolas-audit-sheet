@@ -11228,20 +11228,26 @@ function compress(file){
   return new Promise((res,rej)=>{
     const fr=new FileReader(); fr.onerror=()=>rej(new Error('Could not read the photo.'));
     fr.onload=()=>{const im=new Image(); im.onerror=()=>rej(new Error('This file is not a photo the browser can open (try a JPG or PNG).'));
-      im.onload=()=>{const sc=Math.min(1,1100/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*sc));c.height=Math.max(1,Math.round(im.naturalHeight*sc));
-        const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
-        let q=.6,u=c.toDataURL('image/jpeg',q); while(u.length>600000&&q>.3){q-=.1;u=c.toDataURL('image/jpeg',q);} res(u);};
+      im.onload=()=>{let max=1920,q=.86,u='';const c=document.createElement('canvas');
+        for(let i=0;i<12;i++){const sc=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight));c.width=Math.max(1,Math.round(im.naturalWidth*sc));c.height=Math.max(1,Math.round(im.naturalHeight*sc));
+          const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality='high';x.drawImage(im,0,0,c.width,c.height);
+          u=c.toDataURL('image/jpeg',q);if(u.length<=780000)break;if(q>.66)q-=.06;else max=Math.round(max*.85);}
+        res(u);};
       im.src=fr.result;};
     fr.readAsDataURL(file);
   });
 }
-async function add(file){const u=await compress(file),id=rid();cache.set(id,u);pend.add(id);return id;}
+let idb=null;
+const store=()=>idb||(idb=new Promise((res,rej)=>{const r=indexedDB.open('bolasPendingPhotos',1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}));
+const op=async(mode,fn)=>{try{const d=await store();return await new Promise(res=>{const t=d.transaction('p',mode),r=fn(t.objectStore('p'));t.oncomplete=()=>res(r.result);t.onerror=t.onabort=()=>res();});}catch(e){console.warn(e);}};
+async function add(file){const u=await compress(file),id=rid();cache.set(id,u);pend.add(id);await op('readwrite',o=>o.put(u,id));return id;}
 async function get(id){
   if(!id)return ''; if(cache.has(id))return cache.get(id);
+  const k=await op('readonly',o=>o.get(id));if(k){cache.set(id,k);pend.add(id);return k;}
   try{const d=await db.collection('app_images').doc(id).get(),u=d.exists?d.data().data:'';if(u)cache.set(id,u);return u||'';}catch(e){return '';}
 }
 async function flush(ids){   // saves the not-yet-saved photos; throws if Firestore refuses
-  for(const id of ids){if(!id||!pend.has(id))continue; await db.collection('app_images').doc(id).set({data:cache.get(id),uid:currentUser.uid,at:firebase.firestore.FieldValue.serverTimestamp()}); pend.delete(id);}
+  for(const id of ids){if(id&&!pend.has(id))await get(id);if(!id||!pend.has(id))continue; await db.collection('app_images').doc(id).set({data:cache.get(id),uid:currentUser.uid,at:firebase.firestore.FieldValue.serverTimestamp()}); pend.delete(id);await op('readwrite',o=>o.delete(id));}
 }
 function view(id){get(id).then(u=>{if(!u)return;const b=document.createElement('div');b.style.cssText='position:fixed;inset:0;background:#000d;z-index:10000;display:flex;align-items:center;justify-content:center;padding:10px;cursor:zoom-out';b.innerHTML='<img src="'+u+'" style="max-width:100%;max-height:100%;border-radius:8px;background:#fff">';b.onclick=()=>b.remove();document.body.appendChild(b);});}
 const dims=u=>new Promise(r=>{const i=new Image();i.onload=()=>r([i.naturalWidth||4,i.naturalHeight||3]);i.onerror=()=>r([4,3]);i.src=u;});
@@ -11344,9 +11350,11 @@ const blankCalls=()=>({am:Array.from({length:5},()=>({n:'',t:'',d:false,s:'',tm:
 const normCalls=c=>{const o=blankCalls();['am','pm'].forEach(k=>{((c&&c[k])||[]).slice(0,5).forEach((r,i)=>{o[k][i]={n:String(r.n||''),t:String(r.t||''),d:!!r.d,s:String(r.s||''),tm:String(r.tm||''),w:String(r.w||'')};});});return o;};
 const callsUsed=c=>['am','pm'].reduce((a,k)=>a+((c&&c[k])||[]).filter(r=>r.n.trim()||r.t.trim()||r.d||r.s||r.w||r.tm).length,0);
 const callsDone=c=>['am','pm'].reduce((a,k)=>a+((c&&c[k])||[]).filter(r=>r.d||r.s).length,0);
-const blankV=()=>({id:rid('v'),outlet:'',inT:'',outT:'',work:'',good:[],bad:[],imp:[],rem:'',chk:{},chkP:{},dis:[],cust:[],skus:'',fixed:[]});
+const blankV=()=>({id:rid('v'),outlet:'',inT:'',outT:'',work:'',good:[],bad:[],imp:[],rem:'',chk:{},chkP:{},why:{},sug:'',dis:[],cust:[],skus:'',fixed:[]});
 // SOP checklist the NSO ticks at every outlet visit (✔ OK · ✘ Not OK · – N/A)
-const SOP=[
+// Store Visit SOP sheet: [key, check (Yes = good), points, problem text, action if No, who, close within, critical]
+const SOP=[["Documents (in frame and valid)", [["b01", "Trade licence", 3, "Trade licence not displayed / not valid", "Display copy; if under process, keep application proof", "Store manager", "Within 1 week", 0], ["b02", "Labour licence", 3, "Labour licence not displayed / not valid", "Display valid copy or apply", "Store manager", "Within 1 week", 0], ["b03", "GST certificate", 3, "GST certificate not displayed", "Print and frame", "Store manager", "Within 3 days", 0], ["b04", "FSSAI certificate", 3, "FSSAI certificate not displayed / not valid", "Print and frame valid copy", "Store manager", "Within 3 days", 0], ["b05", "FoSTaC training certificate", 3, "FoSTaC training certificate not displayed", "Print and frame", "Store manager", "Within 3 days", 0], ["b06", "Insurance copy (not expired)", 3, "Insurance copy missing or expired", "Replace with renewed copy", "Store manager", "Same day", 0]]], ["Expiry and returns", [["b07", "No expired product on rack", 15, "Expired product found on rack", "Remove, mark Not for sale, record SKU, expiry and qty, inform state head", "Store manager", "Immediately", 1], ["b08", "Near-expiry removed or marked", 5, "Near-expiry product not removed or marked", "Keep in dry area with label; follow withdrawal timeline", "Store staff", "Same day", 0], ["b09", "Separate expiry / return / damage box, away from customers", 3, "No separate expiry / return / damage box away from customers", "Make labelled box", "Store manager", "Same day", 0], ["b10", "FIFO / FEFO followed", 4, "FIFO / FEFO not followed", "Oldest stock in front", "Store staff", "Same day", 0]]], ["Stock", [["b11", "All SKUs available (see SKU List)", 5, "SKUs not available", "Raise indent and note date", "Store manager", "Same day", 0], ["b12", "Store-room stock filled to racks", 3, "Store-room stock not filled to racks", "Refill racks", "Store staff", "Same day", 0], ["b13", "Make Your Own Box available", 1, "Make Your Own Box not available", "Raise indent", "Store manager", "Within 1 week", 0]]], ["Planogram, price and display", [["b14", "Planogram correct in all bays", 6, "Planogram not correct in all bays", "Reset bays; note any HO exception", "Store staff", "Within 3 days", 0], ["b15", "Price tags on all racks, island and fridge", 4, "Price tags missing on racks, island or fridge", "Print and fix missing tags", "Store staff", "Same day", 0], ["b16", "Price / MRP correct and uniform on strips", 4, "Price / MRP wrong or not uniform", "Correct wrong prices, use price strips", "Store manager", "Immediately", 0], ["b17", "FSU / promo board filled, NO price tag, good condition", 3, "FSU / promo board not filled, has price tag or is damaged", "Remove any price tag; fill FSU; report damaged board", "Store staff", "Same day", 0], ["b18", "Gift box podium / island neat", 1, "Gift box podium / island not neat", "Rearrange", "Store staff", "Same day", 0]]], ["Branding and TV", [["b19", "Signage board and Bolas logo proper", 2, "Signage board or Bolas logo not proper", "Report to HO with photo", "Store manager", "Within 1 week", 0], ["b20", "Fridge branding and front glass sticker", 2, "Fridge branding / front glass sticker not proper", "Request or paste new print", "Store manager", "Within 1 week", 0], ["b21", "Branding not faded or damaged", 1, "Branding faded or damaged", "Request replacement", "Store manager", "Within 1 week", 0], ["b22", "TV playing latest Bolas video", 2, "TV not playing the latest Bolas video", "Update pendrive", "Store manager", "Same day", 0]]], ["Staff", [["b23", "Wearing ID card", 2, "Staff not wearing ID card", "Wear it; follow up with HR if not issued", "Store manager", "Within 1 week", 0], ["b24", "Uniform / T-shirt and shoes", 2, "Staff not in uniform / T-shirt and shoes", "Correct and brief staff", "Store manager", "Same day", 0], ["b25", "Greeting and assisting customers", 5, "Staff not greeting or assisting customers", "Brief and coach staff", "Store manager", "Immediately", 0], ["b26", "Offering sampling to customers", 2, "Sampling not offered to customers", "Brief staff", "Store manager", "Immediately", 0]]], ["Sampling station", [["b27", "Clean, fresh samples, all items available", 3, "Sampling station not clean / samples not fresh or missing", "Clean and replace old samples daily", "Store staff", "Immediately", 0], ["b28", "Spoon and tissue available", 2, "Spoon and tissue not available", "Raise stationery purchase", "Store manager", "Same day", 0], ["b29", "Sample name cards in good condition", 1, "Sample name cards missing or damaged", "Print new cards / acrylic stand", "Store manager", "Within 1 week", 0]]], ["Cleanliness", [["b30", "No spider webs (signage, lights, ceiling)", 4, "Spider webs on signage, lights or ceiling", "Remove with long brush; arrange stool", "Store staff", "Same day", 0], ["b31", "No pest or rat", 8, "Pest or rat problem", "Remove affected stock, call pest control", "Store manager", "Immediately", 1], ["b32", "Racks and products dust-free", 3, "Racks and products dusty", "Wipe daily", "Store staff", "Same day", 0], ["b33", "Fridge clean inside and top", 2, "Fridge not clean inside or on top", "Clean, remove insects", "Store staff", "Same day", 0], ["b34", "Under cash counter clean and tidy", 2, "Under cash counter not clean and tidy", "Remove waste and unwanted items, wipe and arrange", "Store staff", "Same day", 0], ["b35", "Floor, mat, front glass and billing counter clean", 3, "Floor, mat, front glass or billing counter not clean", "Clean; replace bad mat", "Store staff", "Same day", 0], ["b36", "No cartons, water can or waste in customer area or at entrance", 3, "Cartons, water can or waste in customer area or entrance", "Move to store room", "Store staff", "Immediately", 0], ["b37", "Baskets arranged in selling area", 1, "Baskets not arranged in selling area", "Arrange and split", "Store staff", "Immediately", 0]]], ["Maintenance", [["b38", "Rack lights working", 2, "Rack lights not working", "Note count, raise request", "Store manager", "Within 3 days", 0], ["b39", "Ceiling lights working (inside and outside)", 2, "Ceiling lights not working", "Note count, raise request", "Store manager", "Within 3 days", 0], ["b40", "Track / focus lights working", 2, "Track / focus lights not working", "Note count, raise request", "Store manager", "Within 3 days", 0], ["b41", "Signage lights working", 2, "Signage lights not working", "Note count, raise request", "Store manager", "Within 3 days", 0], ["b42", "AC working", 2, "AC not working", "Call service", "Maintenance/HO", "Within 3 days", 0], ["b43", "Fridge not leaking", 2, "Fridge leaking", "Call service, mop water", "Maintenance/HO", "Same day", 0], ["b44", "Shutter, door handle, ceiling and wall in good condition", 2, "Shutter, door handle, ceiling or wall damaged", "Raise repair request", "Maintenance/HO", "Within 1 week", 0]]], ["Equipment and needs", [["b45", "Wi-Fi and CCTV backup working", 3, "Wi-Fi or CCTV backup not working", "Raise complaint", "Store manager", "Same day", 0], ["b46", "TV, printer, laptop, scanner working", 2, "TV, printer, laptop or scanner not working", "Raise complaint", "Maintenance/HO", "Within 3 days", 0], ["b47", "Chairs, stool, water can stand, wooden standee adequate", 1, "Chairs, stool, water can stand or standee not adequate", "Send requirement with quantity", "Store manager", "Within 1 week", 0]]], ["First impression (walking in)", [["b48", "Outlet front and entrance clean and inviting", 3, "Outlet front and entrance not clean and inviting", "Clean and clear the entrance", "Store staff", "Immediately", 0], ["b49", "Store looks bright, fresh and no bad smell", 3, "Store not bright and fresh, or bad smell", "Clean, ventilate, check lights and AC", "Store staff", "Same day", 0], ["b50", "Racks look full, neat and front-facing", 3, "Racks not full, neat and front-facing", "Refill and face packs forward", "Store staff", "Same day", 0], ["b51", "Packs clean, sealed, not damaged or leaking", 5, "Packs dirty, unsealed, damaged or leaking", "Remove from sale and record", "Store staff", "Immediately", 0], ["b52", "Weighing scale clean and shows zero", 3, "Weighing scale not clean or not showing zero", "Clean, reset; report fault", "Store staff", "Immediately", 0], ["b53", "Fire extinguisher visible and in date", 3, "Fire extinguisher not visible or out of date", "Refill or replace", "Maintenance/HO", "Within 3 days", 0], ["b54", "Previous visit issues closed", 5, "Previous visit issues not closed", "Escalate open items with date", "Store manager", "Same day", 0]]], ["Store room", [["b55", "Clean, dry, no spider webs or leaks", 3, "Store room not clean and dry (spider web or leak)", "Clean, fix leak, keep dry", "Store staff", "Same day", 0], ["b56", "No rats or pests, no droppings or bitten packs", 8, "Rats or pests in store room", "Isolate affected stock, call pest control", "Store manager", "Immediately", 1], ["b57", "Stock off the floor and away from walls", 3, "Store-room stock on floor or against walls", "Use racks or pallets", "Store staff", "Same day", 0], ["b58", "Stock arranged by SKU with FIFO / FEFO", 3, "Store-room stock not arranged by SKU with FIFO / FEFO", "Arrange with earliest expiry in front", "Store staff", "Within 3 days", 0], ["b59", "Expired / damaged / return stock in separate labelled box", 4, "Expired / damaged / return stock not in separate labelled box", "Label Not for sale, record, send for return", "Store manager", "Immediately", 0], ["b60", "Near-expiry stock recorded and reported", 3, "Near-expiry stock not recorded and reported", "List SKU, qty, expiry; follow withdrawal timeline", "Store manager", "Same day", 0], ["b61", "No cleaning chemicals or waste near food stock", 4, "Cleaning chemicals or waste near food stock", "Move away at once", "Store staff", "Immediately", 0], ["b62", "Lights working and door handle / lock in order", 2, "Store-room lights or door handle / lock not in order", "Raise repair request", "Store manager", "Within 3 days", 0]]]];
+const OLD=[
  ['Customer engagement & staff',[['g1','Staff greet every customer (Hi / Hello / Thank you) and actively assist'],['g2','Staff not sitting or idle at the billing counter'],['g3','Staff in prescribed uniform (T-shirt, shoes, proper trousers)'],['g4','Staff wearing ID card']]],
  ['Planogram & merchandising',[['p1','Planogram followed as per bays (matches the actual number of bays)'],['p2','Merchandise racks and gifting stand arranged properly'],['p3','FSU boards filled correctly, with selling price shown'],['p4','Baskets available in customer area as per SOP'],['p5','Wooden stands available as per SOP']]],
  ['Stock, price & expiry',[['s1','All SKUs available — no out-of-stock items'],['s2','Received stock filled to racks (not left in boxes)'],['s3','Price tag and MRP updated on every product (incl. Pack of 10, gifting stand)'],['s4','No mismatched or duplicate price tags for the same product'],['s5','FIFO followed'],['s6','No near-expiry / expired stock on shelf']]],
@@ -11392,34 +11400,45 @@ const SOPN={g1:'Staff not greeting customers / not actively assisting them',g2:'
  m1:'Sampling station not neat and presentable, name cards / acrylic stand not in place',m2:'Old or stale samples not removed',
  h1:'Carton boxes or extra items (chair etc.) kept in customer area',h2:'Racks not dust-free / store room not clean',
  i1:'ACs not working / servicing pending',i2:'Shutters not working',i3:'Ceiling, rack or signage lights not working',i4:'Signage boards incomplete or not lit (logo, Kannada and tag lines)',i5:'TV not working / not playing the latest Bolas video or ad (old video still playing)',i6:'CCTV not working / playback not available',i7:'Printer not working',i8:'Insurance / licence copies not valid or not displayed'};
-const sopAll=v=>SOP.flatMap(([c,a])=>a.map(([k,l])=>({k,l,iss:SOPN[k]||l,cat:c,s:(v.chk||{})[k]||'',p:(v.chkP||{})[k]||[]}))).concat((v.cust||[]).filter(c=>c.t.trim()).map(c=>({k:'',l:c.t.trim(),iss:(c.n||'').trim()||c.t.trim(),cat:'Additional points',s:c.s||'',p:c.p||[]})));
-const sopCount=v=>{const a=sopAll(v);return{ok:a.filter(x=>x.s==='ok').length,no:a.filter(x=>x.s==='no').length,na:a.filter(x=>x.s==='na').length,tot:a.length};};
-const sopPct=c=>(c.ok+c.no)?Math.round(100*c.ok/(c.ok+c.no)):null;   // SOP score = OK ÷ (OK + Not OK)
-const dayPct=b=>{let ok=0,no=0;(b.visits||[]).forEach(v=>{const c=sopCount(v);ok+=c.ok;no+=c.no;});return sopPct({ok,no});};
+const SOPI={}; SOP.forEach(([c,a])=>a.forEach(x=>{SOPI[x[0]]={l:x[1],pts:x[2],prob:x[3],act:x[4],who:x[5],due:x[6],crit:x[7]};}));
+const sopItem=(v,k,l,c)=>{const m=SOPI[k],st=(v.chk||{})[k]||'',y=String((v.why||{})[k]||'').trim(),base=m?m.prob:(SOPN[k]||l);return{k,l,iss:base+((st==='no'||st==='avg')&&y?' ('+y+')':''),cat:c,s:st,p:(v.chkP||{})[k]||[],pts:m?m.pts:1,crit:m?m.crit:0};};
+const sopAll=v=>SOP.flatMap(([c,a])=>a.map(([k,l])=>sopItem(v,k,l,c))).concat(OLD.flatMap(([c,a])=>a.filter(([k])=>(v.chk||{})[k]).map(([k,l])=>sopItem(v,k,l,c)))).concat((v.cust||[]).filter(c=>c.t.trim()).map(c=>({k:'',l:c.t.trim(),iss:(c.n||'').trim()||c.t.trim(),cat:'Additional points',s:c.s||'',p:c.p||[],pts:1,crit:0})));
+const sopCount=v=>{const a=sopAll(v),n=x=>a.filter(y=>y.s===x).length;let got=0,max=0;a.forEach(x=>{if(x.s==='ok'||x.s==='no'||x.s==='avg'){max+=x.pts;got+=x.s==='ok'?x.pts:x.s==='avg'?x.pts/2:0;}});
+  return{ok:n('ok'),avg:n('avg'),no:n('no'),na:n('na'),tot:a.length,got,max,left:a.filter(x=>SOPI[x.k]&&!x.s).length,crit:a.some(x=>x.crit&&x.s==='no')};};
+const sopPct=c=>c.max?Math.round(100*c.got/c.max):null;
+const sopGrade=c=>{const p=sopPct(c);if(c.crit)return 'D - CRITICAL';if(p===null)return '';if(c.left)return 'Incomplete';return p>=90?'A - Excellent':p>=75?'B - Good':p>=60?'C - Needs improvement':'D - Poor';};
+const dayPct=b=>{let got=0,max=0;(b.visits||[]).forEach(v=>{const c=sopCount(v);got+=c.got;max+=c.max;});return sopPct({got,max});};
 const pctCls=p=>p>=90?'ok':(p>=70?'imp':'no');
-const sopTxt=c=>'OK '+c.ok+' · Not OK '+c.no+(sopPct(c)!==null?' · '+sopPct(c)+'%':' · '+c.tot+' points');
+const sopTxt=c=>sopPct(c)===null?c.tot+' points':sopPct(c)+'% · '+sopGrade(c)+(c.left?' · '+c.left+' left':'');
 const skuList=v=>String(v.skus||'').split(/\n/).map(x=>x.trim()).filter(Boolean);
-const ticks=(cur,ro)=>'<span class="nso-seg">'+[['ok','OK','#4CC983'],['no','Not OK','#F27676'],['na','N/A','#7D8799']].map(([x,t,c])=>'<button type="button" class="nso-tk'+(cur===x?' on':'')+'" data-act="tick" data-s="'+x+'" style="--c:'+c+'"'+(ro?' disabled':'')+'>'+t+'</button>').join('')+'</span>';
-const SOPL={}; SOP.forEach(([c,a])=>a.forEach(([k,l])=>{SOPL[k]=l;}));
+const ticks=(cur,ro)=>'<span class="nso-seg">'+[['ok','Yes','#15803d'],['avg','Average','#b45309'],['no','No','#b91c1c'],['na','N/A','#475569']].map(([x,t,c])=>'<button type="button" class="nso-tk'+(cur===x?' on':'')+'" data-act="tick" data-s="'+x+'" style="--c:'+c+'"'+(ro?' disabled':'')+'>'+t+'</button>').join('')+'</span>';
+const SOPL={}; OLD.concat(SOP).forEach(([c,a])=>a.forEach(([k,l])=>{SOPL[k]=l;}));
 // photo options that appear beside a point only when it is marked Not OK
 const phBtns=()=>'<span class="nso-pa"><button type="button" class="pro-btn sm" data-act="sopatt" title="Attach an image from this device">'+ICO.clip+'Attach</button><button type="button" class="pro-btn sm" data-act="sopcam" title="Take a photo now">'+ICO.camera+'Camera</button></span>';
 const sopThumbs=(p,ro)=>(p&&p.length)?'<div class="nso-th nso-sth">'+p.map(id=>'<span class="nso-ph"><img data-bid="'+esc(id)+'" data-act="view" alt="photo">'+(ro?'':'<i data-act="delsph" data-id="'+esc(id)+'">✕</i>')+'</span>').join('')+'</div>':'';
 function sopRow(v,k,ci,ro){
   if(ci!==null&&ci!==undefined){const x=v.cust[ci];
     return '<div class="nso-sr nso-c'+(x.s==='no'?' no':'')+'" data-ci="'+ci+'"><input data-f="ct" class="pc-input nso-ci" value="'+esc(x.t)+'" placeholder="Type a new SOP point"'+(ro?' disabled':'')+'>'+ticks(x.s,ro)+((x.s==='no'||x.s==='ok')&&!ro?phBtns():'')+(ro?'':'<button type="button" class="nso-tk nso-x" data-act="delc" title="Remove this point">✕</button>')+(x.s==='no'?'<input data-f="cn" class="pc-input nso-cn" value="'+esc(x.n||'')+'" placeholder="Write the problem as it should print, e.g. Store is not clean"'+(ro?' disabled':'')+'>':'')+(x.s==='no'||x.s==='ok'?sopThumbs(x.p,ro):'')+'</div>';}
-  const s=(v.chk||{})[k]||'';
-  return '<div class="nso-sr'+(s==='no'?' no':'')+'" data-key="'+k+'"><span class="nso-sl">'+esc(SOPL[k])+'</span>'+ticks(s,ro)+((s==='no'||s==='ok')&&!ro?phBtns():'')+(s==='no'||s==='ok'?sopThumbs((v.chkP||{})[k],ro):'')+'</div>';
+  const s=(v.chk||{})[k]||'',m=SOPI[k],bad=s==='no'||s==='avg';
+  return '<div class="nso-sr'+(s==='no'?' no':s==='avg'?' avg':'')+'" data-key="'+k+'"><span class="nso-sl">'+esc(SOPL[k])+'</span>'+ticks(s,ro)
+    +(bad?'<input data-why="'+k+'" class="pc-input nso-why" value="'+esc((v.why||{})[k]||'')+'" placeholder="Reason / qty (optional)"'+(ro?' disabled':'')+'>'+(m?'<div class="nso-act"><b>Do this:</b> '+esc(m.act)+'<br>'+esc(m.who)+' · '+esc(m.due)+'</div>':''):'')
+    +((s==='ok'||bad)&&!ro?phBtns():'')+(s==='ok'||bad?sopThumbs((v.chkP||{})[k],ro):'')+'</div>';
 }
 function rowRefresh(row,v){   // redraw one SOP row in place (keeps the checklist open and the scroll position)
   const h=row.dataset.ci!==undefined?sopRow(v,null,+row.dataset.ci,false):sopRow(v,row.dataset.key,null,false);
   row.insertAdjacentHTML('afterend',h); const n=row.nextElementSibling; row.remove();
   n.querySelectorAll('img[data-bid]').forEach(im=>BolasImg.get(im.dataset.bid).then(u=>{if(u)im.src=u;}));
+  const d=n.closest('details[data-cn]');if(d)d.querySelector('.nso-cnt').textContent=catDone(v,SOP[+d.dataset.cn][1]);
 }
+const openCat=new Set();
+const catDone=(v,a)=>a.filter(([k])=>(v.chk||{})[k]).length+'/'+a.length;
 function sopHtml(v,ro){
-  let h='<details class="nso-sop" data-sop="'+esc(v.id)+'"'+(openSop.has(v.id)?' open':'')+'><summary><span>SOP checklist</span><span class="nso-sc">'+sopTxt(sopCount(v))+'</span></summary><div class="nso-sop-b">';
-  SOP.forEach(([cat,a],ci)=>{h+='<div class="nso-sh"><span>'+esc(cat)+'</span>'+(ro?'':'<button type="button" class="pro-btn sm ghost" data-act="catok" data-cat="'+ci+'">All OK</button>')+'</div>'+a.map(([k])=>sopRow(v,k,null,ro)).join('');});
+  let h='<details class="nso-sop" data-sop="'+esc(v.id)+'"'+(openSop.has(v.id)?' open':'')+'><summary><span>Store visit checklist</span><span class="nso-sc">'+sopTxt(sopCount(v))+'</span></summary><div class="nso-sop-b"><div class="nso-hint">Tap one answer. <b>Yes</b> means it is correct.</div>';
+  SOP.forEach(([cat,a],ci)=>{const key=v.id+':'+ci;h+='<details class="nso-cat" data-catk="'+esc(key)+'" data-cn="'+ci+'"'+(openCat.has(key)?' open':'')+'><summary><span>'+(ci+1)+'. '+esc(cat)+'</span><span class="nso-cnt">'+catDone(v,a)+'</span></summary>'+(ro?'':'<button type="button" class="pro-btn sm ghost nso-allyes" data-act="catok" data-cat="'+ci+'">Mark the rest of this section Yes</button>')+a.map(([k])=>sopRow(v,k,null,ro)).join('')+'</details>';});
+  const old=OLD.flatMap(([c,a])=>a).filter(([k])=>(v.chk||{})[k]);
+  if(old.length)h+='<div class="nso-sh">Earlier checklist</div>'+old.map(([k])=>sopRow(v,k,null,ro)).join('');
   h+='<div class="nso-sh">Additional points</div>'+(v.cust||[]).map((x,i)=>sopRow(v,null,i,ro)).join('');
-  if(!ro)h+='<div class="nso-sop-act"><button type="button" class="pro-btn sm" data-act="addc">'+ICO.plus+'Add SOP point</button><button type="button" class="pro-btn sm" data-act="allok">'+ICO.good+'Mark all OK</button><button type="button" class="pro-btn sm" data-act="sop2bad" title="OK points go to Good things, Not OK points go to Bad things (with their photos)">'+ICO.share+'Add to Good / Bad things</button></div>';
+  if(!ro)h+='<div class="nso-sop-act"><button type="button" class="pro-btn sm" data-act="addc">'+ICO.plus+'Add point</button><button type="button" class="pro-btn sm" data-act="sop2bad">'+ICO.share+'Add to Good / Bad things</button></div>';
   return h+'</div></details>';
 }
 // keeps Good things / Bad things in step with the SOP ticks: OK → Good things, Not OK → Bad things (photos travel with the point)
@@ -11428,11 +11447,13 @@ function syncSop(v){
   // older saves used "Not OK — " / "OK — " prefixes: turn them into plain auto-added lines
   v.bad.forEach(f=>{const t=f.t.trim(); if(t.startsWith('Not OK — ')&&byL[t.slice(9)]){f.t=byL[t.slice(9)].iss;f.a=true;}else if(t.startsWith('SKUs not available:'))f.a=true;});
   v.good.forEach(f=>{const t=f.t.trim(); if(t.startsWith('OK — ')&&byL[t.slice(5)]){f.t=byL[t.slice(5)].l;f.a=true;}});
-  const nowNo=new Set(all.filter(x=>x.s==='no').map(x=>x.iss)), nowOk=new Set(all.filter(x=>x.s==='ok').map(x=>x.l)), sk=skuList(v);
-  v.dis=(v.dis||[]).filter(t=>nowNo.has(t)||nowOk.has(t)||(sk.length&&t==='SKUs not available:'));   // lines you removed stay removed while the point keeps the same tick
+  const avgT=x=>'Average: '+x.l+(x.iss.match(/ \([^()]*\)$/)||[''])[0], nowAvg=new Set(all.filter(x=>x.s==='avg').map(avgT)), nowNo=new Set(all.filter(x=>x.s==='no').map(x=>x.iss)), nowOk=new Set(all.filter(x=>x.s==='ok').map(x=>x.l)), sk=skuList(v);
+  v.imp=v.imp.filter(f=>!f.a||nowAvg.has(f.t.trim()));
+  v.dis=(v.dis||[]).filter(t=>nowAvg.has(t)||nowNo.has(t)||nowOk.has(t)||(sk.length&&t==='SKUs not available:'));   // lines you removed stay removed while the point keeps the same tick
   v.bad=v.bad.filter(f=>!f.a||f.t.startsWith('SKUs not available:')||nowNo.has(f.t.trim()));   // point is no longer Not OK → drop its auto line
   v.good=v.good.filter(f=>!f.a||nowOk.has(f.t.trim()));                                         // point is no longer OK → drop its auto line
   all.forEach(x=>{
+    if(x.s==='avg'){const t=avgT(x),ex=v.imp.find(f=>f.t.trim()===t);if(ex){if(ex.a)ex.p=x.p.slice();}else if(!v.dis.includes(t)){v.imp.push({t,p:x.p.slice(),a:true});}return;}
     if(x.s==='no'){const ex=v.bad.find(f=>f.t.trim()===x.iss); if(ex){if(ex.a)ex.p=x.p.slice();else x.p.forEach(id=>{if(!ex.p.includes(id))ex.p.push(id);});}else if(!v.dis.includes(x.iss)){v.bad.push({t:x.iss,p:x.p.slice(),a:true});nb++;}}
     else if(x.s==='ok'){const ex=v.good.find(f=>f.t.trim()===x.l);if(ex){if(ex.a)ex.p=x.p.slice();else x.p.forEach(id=>{if(!ex.p.includes(id))ex.p.push(id);});}else if(!v.dis.includes(x.l)){v.good.push({t:x.l,p:x.p.slice(),a:true});ng++;}}
   });
@@ -11457,7 +11478,7 @@ function closedHtml(v,i,ro){
 }
 const names=b=>[...new Set((b.visits||[]).map(v=>String(v.outlet||'').trim().toLowerCase()).filter(Boolean))];
 const pts=(b,k)=>(b.visits||[]).reduce((a,v)=>a+(v[k]||[]).filter(f=>String(f.t||'').trim()||(f.p||[]).length).length,0);
-const vIds=v=>[...new Set(KS.flatMap(k=>(v[k]||[]).flatMap(f=>f.p||[])).concat(sopAll(v).filter(x=>x.s==='no'||x.s==='ok').flatMap(x=>x.p||[])))];
+const vIds=v=>[...new Set(KS.flatMap(k=>(v[k]||[]).flatMap(f=>f.p||[])).concat(sopAll(v).filter(x=>x.s==='no'||x.s==='ok'||x.s==='avg').flatMap(x=>x.p||[])).concat((v.exp||[]).flatMap(x=>x.p||[])))];
 const nph=b=>(b.visits||[]).reduce((a,v)=>a+vIds(v).length,0);
 const normB=(x,uid)=>{const b=Object.assign({uid,name:uid===currentUser.uid?myName():'',date,visits:[],summary:''},x||{});b.visits=(b.visits||[]).map(v=>Object.assign(blankV(),v,{good:(v.good||[]).map(f=>f.a?{t:f.t||'',p:f.p||[],a:true}:{t:f.t||'',p:f.p||[],f:f.f||[]}),bad:(v.bad||[]).map(f=>f.a?{t:f.t||'',p:f.p||[],a:true}:{t:f.t||'',p:f.p||[],f:f.f||[]}),imp:(v.imp||[]).map(f=>({t:f.t||'',p:f.p||[],f:f.f||[]})),chk:v.chk||{},chkP:v.chkP||{},dis:v.dis||[],cust:(v.cust||[]).map(c=>({t:c.t||'',s:c.s||'',n:c.n||'',p:c.p||[]})),skus:v.skus||''}));b.calls=normCalls(b.calls);b.fixes=Array.isArray(b.fixes)?b.fixes:[];return b;};
 // ── PASTE NOTES (auto-fill a visit) + CALL LOG (5 calls at 10 AM, 5 at 10 PM) ──
@@ -11583,7 +11604,7 @@ function histBuild(docs){
     (v.bad||[]).filter(f=>!f.a).forEach(f=>add('bad',f.t));
     (v.imp||[]).filter(f=>!f.a).forEach(f=>add('imp',f.t));
     skuList(v).forEach(x=>add('sku',x));
-    try{const sk=skuList(v).length;sopAll(v).filter(x=>x.s==='no'&&!(x.k==='s1'&&sk)).forEach(x=>add('bad',x.iss));}catch(e){}
+    try{const sk=skuList(v).length;sopAll(v).filter(x=>x.s==='no'&&!(x.k==='b11'&&sk)).forEach(x=>add('bad',x.iss));}catch(e){}
     (v.fixed||[]).forEach(f=>{if(f&&f.k)r.fixes.push({k:f.k,d:f.d||d});});
   }));
   docs.forEach(dd=>(dd.fixes||[]).forEach(f=>{if(!f||!f.o||!f.k)return;const r=per[f.o]||(per[f.o]={items:{},fixes:[],name:f.n||f.o});r.fixes.push({k:f.k,d:f.d||dd.date||''});}));
@@ -11831,13 +11852,14 @@ function renderBook(){
   b.visits.forEach((v,i)=>{if(typeof OB_IDS!=='undefined'&&!OB_IDS.includes('nsoOut'+i))OB_IDS.push('nsoOut'+i);   // the app's outlet list opens on these boxes
     if(closed.has(v.id)){h+=closedHtml(v,i,ro);return;}
     h+='<div class="nso-v" data-vi="'+i+'"><div class="nso-vh"><div class="nso-vt"><span class="nso-vn">'+(i+1)+'</span><div class="nso-vtx"><div class="nso-vtitle">'+esc(v.outlet||'New outlet visit')+'</div><div class="nso-vsub">Outlet visit '+(i+1)+' of '+b.visits.length+'</div></div></div>'+'<div class="nso-vb">'+(savedIds.has(v.id)?'<button type="button" class="pro-btn sm ghost" data-act="closev">Close</button>':'')+(ro?'':'<button type="button" class="pro-btn sm danger" data-act="delv">Remove visit</button>')+'</div></div>'
-    +'<div class="nso-sec"><div class="nso-sech">Visit details</div><div class="nso-g"><label style="grid-column:1/-1">Outlet visited'+(ro?'':outPick(v))+'<input data-f="outlet" id="nsoOut'+i+'" autocomplete="off" class="pc-input" value="'+esc(v.outlet)+'" placeholder="Choose or type the outlet name"'+dis+'></label>'
+    +'<div class="nso-sec"><div class="nso-sech">Visit details</div><div class="nso-g"><label style="grid-column:1/-1">Outlet visited<input data-f="outlet" id="nsoOut'+i+'" autocomplete="off" class="pc-input" value="'+esc(v.outlet)+'" placeholder="🔍 Search outlet name or code"'+dis+'><div class="nso-res"></div></label>'
     +'<label>In time<span class="nso-tw"><input data-f="inT" type="time" class="pc-input" value="'+esc(v.inT)+'"'+dis+'>'+(ro?'':'<button type="button" class="pro-btn sm" data-act="now" data-f="inT">Now</button>')+'</span></label><label>Out time<span class="nso-tw"><input data-f="outT" type="time" class="pc-input" value="'+esc(v.outT)+'"'+dis+'>'+(ro?'':'<button type="button" class="pro-btn sm" data-act="now" data-f="outT">Now</button>')+'</span></label>'
     +'<label style="grid-column:1/-1">Work done at this outlet<textarea data-f="work" rows="2" class="pc-input"'+dis+'>'+esc(v.work)+'</textarea></label></div></div>'
     +(ro?'':'<div class="nso-sec nso-open"><div class="nso-sech">Open issues from earlier visits</div><div class="nso-open-body" data-oid="'+i+'">'+openHtml(v)+'</div></div>')+'<div class="nso-sec"><div class="nso-sech">Compliance</div>'+sopHtml(v,ro)
-    +'<label><span>SKUs not available <small>(one per line)</small></span><textarea data-f="skus" rows="3" class="pc-input" placeholder="e.g. Besan ladoo 400 g"'+dis+'>'+esc(v.skus)+'</textarea></label>'+(ro?'':'<div class="nso-skup"><input list="nsoSkuDl" data-skuq="1" class="pc-input" placeholder="Search your SKU list…"><button type="button" class="pro-btn sm" data-act="addsku">'+ICO.plus+'Add</button></div>')+'</div>'
+    +'<label><span>SKUs not available</span></label><div class="nso-picked">'+skuList(v).map((x,n)=>'<div><span>'+esc(x)+'</span>'+(ro?'':'<button type="button" data-act="delsku" data-n="'+n+'" aria-label="Remove">✕</button>')+'</div>').join('')+'</div>'
++(ro?'':'<div class="nso-skup"><input data-skuq="1" type="search" autocomplete="off" class="pc-input" placeholder="🔍 Search your SKU list"><button type="button" class="pro-btn sm" data-act="addsku">'+ICO.plus+'Add</button></div><div class="nso-res"></div>')+'</div>'
     +'<div class="nso-sec"><div class="nso-sech">Observations</div><div class="nso-obs">'+findsHtml(v,'good',ro)+findsHtml(v,'bad',ro)+findsHtml(v,'imp',ro)+'</div></div>'
-    +'<div class="nso-sec"><label>Remarks / action needed<textarea data-f="rem" rows="2" class="pc-input"'+dis+'>'+esc(v.rem)+'</textarea></label></div>'+(ro?'':'<div class="nso-sec nso-vsave"><button type="button" class="pro-btn primary" data-act="savev">'+ICO.save+'Save visit '+(i+1)+'</button><span class="nso-vsub">Saves this visit and closes it</span></div>')+'</div>';});
+    +extraHtml(v,ro)+'<div class="nso-sec"><label>Staff suggestions<textarea data-f="sug" rows="2" class="pc-input"'+dis+'>'+esc(v.sug||'')+'</textarea></label><label>Remarks to State Head<textarea data-f="rem" rows="2" class="pc-input"'+dis+'>'+esc(v.rem)+'</textarea></label></div>'+(ro?'':'<div class="nso-sec nso-vsave"><button type="button" class="pro-btn primary" data-act="savev">'+ICO.save+'Save visit '+(i+1)+'</button><span class="nso-vsub">Saves this visit and closes it</span></div>')+'</div>';});
   h+=(ro?'':'<button type="button" class="pro-btn nso-addv" data-act="addv">'+ICO.plus+'Add outlet visit</button>')
     +callsHtml(b,ro)+'<div class="nso-card"><label><span>Day summary <small>(optional)</small></span><textarea data-f="summary" rows="2" class="pc-input"'+dis+'>'+esc(b.summary)+'</textarea></label></div>'
     +'<div class="nso-actions"><div class="nso-ag">'+(ro?'':'<button type="button" class="pro-btn primary" data-act="save">'+ICO.save+'Save day book</button>')+'</div>'
@@ -11867,6 +11889,315 @@ $('nsoBook').addEventListener('change',e=>{
   else if(e.target.dataset.act==='pickout'){if(!e.target.value)return;dirty=true;dirtyV.add(visOf(e.target).id);visOf(e.target).outlet=e.target.value;renderBook();}
   else if(e.target.dataset.act==='quick'){if(!e.target.value)return;dirty=true;dirtyV.add(visOf(e.target).id);visOf(e.target)[e.target.dataset.k].push({t:e.target.value,p:[]});renderBook();}
 });
+$('nsoBook').addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.why;if(!k||!book)return;const v=visOf(e.target);v.why=Object.assign({},v.why,{[k]:e.target.value});dirty=true;dirtyV.add(v.id);});
+// search bars for outlet and SKU: type a few letters, tap the result
+function pickList(inp){
+  const box=inp.closest(inp.dataset.skuq?'.nso-sec':'label').querySelector('.nso-res');if(!box)return;
+  let all=[];if(inp.dataset.skuq){const dl=$('nsoSkuDl');all=dl?[...dl.options].map(o=>o.value):[];if(!all.length&&window.skuLoad)window.skuLoad().then(L=>{if(dl&&!dl.options.length&&L.length){dl.innerHTML=L.filter(x=>!x.unavailable).map(x=>'<option value="'+esc(x.sku)+'">').join('');pickList(inp);}}).catch(()=>{});}
+  else{try{all=obAll().map(o=>o.name);}catch(e){}}
+  const words=inp.value.toLowerCase().split(/\s+/).filter(Boolean);
+  box.innerHTML=all.filter(n=>words.every(w=>String(n).toLowerCase().includes(w))).slice(0,40).map(n=>'<button type="button" data-pickv="'+esc(n)+'">'+esc(n)+'</button>').join('');
+}
+const isPick=t=>t.dataset&&!t.disabled&&(t.dataset.skuq||t.dataset.f==='outlet');
+['focusin','input'].forEach(ev=>$('nsoBook').addEventListener(ev,e=>{if(isPick(e.target))pickList(e.target);}));
+$('nsoBook').addEventListener('focusout',e=>{if(!isPick(e.target))return;const l=e.target.closest(e.target.dataset.skuq?'.nso-sec':'label');setTimeout(()=>{if(!l.contains(document.activeElement)){const b=l.querySelector('.nso-res');if(b)b.innerHTML='';}},300);});
+$('nsoBook').addEventListener('mousedown',e=>{if(e.target.closest('[data-pickv]'))e.preventDefault();});
+const addSku=(v,val)=>{const a=skuList(v);if(val&&!a.some(x=>x.toLowerCase()===val.toLowerCase()))a.push(val);v.skus=a.join('\n');};
+$('nsoBook').addEventListener('click',e=>{
+  const p=e.target.closest('[data-pickv]'),d=e.target.closest('[data-act="delsku"]');if((!p&&!d)||!book)return;e.preventDefault();
+  const v=visOf(e.target);
+  if(d){const a=skuList(v);a.splice(+d.dataset.n,1);v.skus=a.join('\n');}
+  else if(p.closest('label'))v.outlet=p.dataset.pickv;
+  else addSku(v,p.dataset.pickv);
+  dirty=true;dirtyV.add(v.id);const y=window.scrollY;renderBook();window.scrollTo(0,y);
+});
+$('nsoBook').addEventListener('toggle',e=>{const c=e.target.dataset&&e.target.dataset.catk;if(c){if(e.target.open)openCat.add(c);else openCat.delete(c);}},true);
+// ══ Visit extras: last visit, actions, expiry, sign-off, GPS, report ══
+const DUE={'Immediately':0,'Same day':0,'Within 3 days':3,'Within 1 week':7};
+const addDays=(d,n)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return localDateKey(x);};
+const hm=()=>new Date().toTimeString().slice(0,5);
+const actionsOf=(v,d)=>sopAll(v).filter(x=>x.s==='no').map(x=>{const m=SOPI[x.k]||{};return{k:x.k,t:x.iss,who:((v.own||{})[x.k]||m.who||'Store manager'),due:addDays(d,DUE[m.due]??3)};});
+const mapUrl=g=>'https://maps.google.com/?q='+g.lat+','+g.lng;
+let hist={};
+async function fillLast(el){
+  const v=visOf(el),uid=book.uid,d0=date,name=v.outlet.trim().toLowerCase();if(!name)return;
+  try{
+    hist[uid]=hist[uid]||db.collection('nso_daybook').where('uid','==',uid).get().then(q=>q.docs.map(x=>x.data()));
+    const past=(await hist[uid]).filter(b=>b.date<d0).sort((a,b)=>a.date.localeCompare(b.date)),open={};let last=null;
+    past.forEach(b=>(b.visits||[]).filter(z=>String(z.outlet).trim().toLowerCase()===name).forEach(z=>{last={d:b.date,v:z};
+      actionsOf(z,b.date).forEach(a=>{open[a.k]=open[a.k]||a;});Object.entries(z.chk||{}).forEach(([k,s])=>{if(s==='ok')delete open[k];});}));
+    if(!el.isConnected)return;
+    if(!last){el.innerHTML='<div class="nso-hint">No earlier visit saved for this outlet.</div>';return;}
+    const c=sopCount(last.v),list=Object.values(open),st=(outletStats(past).get(name)||{streak:{}}).streak,times=k=>(st[k]||0)+((v.chk||{})[k]==='no'?1:0);
+    el.innerHTML='<div class="nso-box"><b>Last visit '+dmy(last.d)+(sopPct(c)!==null?' · '+sopPct(c)+'%':'')+' · '+list.length+' open</b>'+list.map(a=>{const ok=(v.chk||{})[a.k]==='ok';
+      return '<div class="nso-row"><span>'+(times(a.k)>1?'<b style="color:#F27676">🔁 Repeated in '+times(a.k)+' visits</b><br>':'')+esc(a.t)+'<small>'+esc(a.who)+' · due '+dmy(a.due)+(!ok&&a.due<d0?' · OVERDUE':'')+'</small></span>'+(ok?'<small>✓ Fixed. Add after photo below.</small>':'<button type="button" class="pro-btn sm" data-x="done" data-k="'+a.k+'">Done</button>')+'</div>';}).join('')+'</div>';
+  }catch(e){delete hist[uid];el.innerHTML='<div class="nso-hint">Last visit could not be loaded.</div>';}
+}
+function extraHtml(v,ro){
+  const b=(x,t,more)=>ro?'':'<button type="button" class="pro-btn" data-x="'+x+'"'+(more||'')+'>'+t+'</button>';
+  const g=(t,p)=>p?'<div>'+t+' '+p.t+' · <a target="_blank" rel="noopener" href="'+mapUrl(p)+'">map</a> (±'+p.acc+' m)</div>':'';
+  const acts=actionsOf(v,date);
+  return '<div class="nso-sec"><div data-last></div><div class="nso-two">'+b('gin','📍 Check in')+b('gout','📍 Check out')+'</div>'+g('Checked in',v.gin)+g('Checked out',v.gout)
+    +(acts.length?'<div class="nso-box"><b>Action list ('+acts.length+')</b>'+acts.map(a=>'<div class="nso-row"><span>'+esc(a.t)+'<small>Due '+dmy(a.due)+'</small></span><input class="pc-input" data-own="'+a.k+'" value="'+esc(a.who)+'"'+(ro?' disabled':'')+' aria-label="Person responsible"></div>').join('')+'</div>':'')
+    +'<div class="nso-box"><b>Expiry entry</b>'+(v.exp||[]).map((x,i)=>'<div class="nso-exp" data-i="'+i+'"><input class="pc-input" list="nsoSkuDl" data-ex="n" placeholder="Product" value="'+esc(x.n)+'"'+(ro?' disabled':'')+'><div class="nso-two"><input class="pc-input" type="number" min="0" inputmode="numeric" data-ex="q" placeholder="Qty" value="'+esc(x.q)+'"'+(ro?' disabled':'')+'><input class="pc-input" type="date" data-ex="d" value="'+esc(x.d)+'"'+(ro?' disabled':'')+'></div>'
+      +(x.d&&x.d<=date?'<small style="color:#F27676">EXPIRED</small>':'')+sopThumbs(x.p,true)+'<div class="nso-two">'+b('xcam','📷 Photo')+b('xdel','Remove')+'</div></div>').join('')+b('xadd','+ Add product')+'</div>'
+    +'<div class="nso-box"><b>Store manager sign-off</b>'+(v.sign?'<div>'+esc(v.sign.n)+' · '+esc(v.sign.t)+'</div><img alt="signature" src="'+esc(v.sign.img)+'" style="background:#fff;max-width:220px;border-radius:8px">':'')+b('sign',v.sign?'Sign again':'✍ Get signature')+'</div>'
+    +'<button type="button" class="pro-btn primary" data-x="report">WhatsApp this visit</button></div>';
+}
+function report(v){
+  const c=sopCount(v),L=(h,a)=>a.length?'\n\n*'+h+'*\n'+a.map(x=>'• '+x).join('\n'):'';
+  return '*Store visit: '+v.outlet+'*\n'+dmy(date)+' '+(v.inT||'')+(v.outT?' - '+v.outT:'')+'\nBy '+myName()+(sopPct(c)!==null?'\nScore '+sopPct(c)+'% · '+sopGrade(c):'')
+    +L('Actions',actionsOf(v,date).map(a=>a.t+' ('+a.who+', by '+dmy(a.due)+')'))+L('Average',sopAll(v).filter(x=>x.s==='avg').map(x=>x.l))
+    +L('Expiry',(v.exp||[]).filter(x=>x.n).map(x=>x.n+' · qty '+(x.q||'-')+' · '+(x.d?dmy(x.d):'no date')))+L('SKUs not available',skuList(v))
+    +(v.rem?'\n\nRemarks: '+v.rem:'')+(v.sign?'\n\nSigned by '+v.sign.n+' at '+v.sign.t:'')+(v.gin?'\nLocation: '+mapUrl(v.gin):'');
+}
+function signPad(done){
+  const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:9800;background:#000d;display:flex;align-items:center;justify-content:center;padding:14px';
+  o.innerHTML='<div class="setup-card" style="width:100%;max-width:400px"><input class="pc-input" placeholder="Store manager name"><canvas width="360" height="160" style="width:100%;background:#fff;border-radius:8px;margin:8px 0;touch-action:none"></canvas><div class="nso-two" style="display:flex;gap:8px"><button type="button" class="pro-btn" data-a="x">Cancel</button><button type="button" class="pro-btn" data-a="ok" style="background:#1d4ed8;color:#fff">Save signature</button></div></div>';
+  document.body.appendChild(o);const c=o.querySelector('canvas'),g=c.getContext('2d');let on=false,ink=false;g.fillStyle='#fff';g.fillRect(0,0,360,160);g.lineWidth=2.5;g.lineCap='round';
+  const pt=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*360/r.width,(e.clientY-r.top)*160/r.height];};
+  c.onpointerdown=e=>{on=true;c.setPointerCapture(e.pointerId);g.beginPath();g.moveTo(...pt(e));};c.onpointermove=e=>{if(on){g.lineTo(...pt(e));g.stroke();ink=true;}};c.onpointerup=()=>on=false;
+  o.onclick=e=>{const a=e.target.dataset.a;if(!a)return;if(a==='ok'){const n=o.querySelector('input').value.trim();if(!n||!ink)return alert('Enter the name and sign.');done({n,img:c.toDataURL('image/jpeg',.6),t:dmy(date)+' '+hm()});}o.remove();};
+}
+const touch=v=>{dirty=true;dirtyV.add(v.id);nsoDraftSoon();};
+const redraw=()=>{const y=window.scrollY;renderBook();window.scrollTo(0,y);};
+const cam=document.createElement('input');cam.type='file';cam.accept='image/*';cam.capture='environment';cam.style.display='none';document.body.appendChild(cam);let camFor=null;
+cam.onchange=async()=>{const f=cam.files[0];if(!f||!camFor)return;try{(camFor.x.p=camFor.x.p||[]).push(await BolasImg.add(f));touch(camFor.v);redraw();}catch(e){say(esc(e.message),false);}};
+$('nsoBook').addEventListener('click',e=>{
+  const t=e.target.closest('[data-x]');if(!t||!book)return;const v=visOf(t),a=t.dataset.x,i=+(t.closest('.nso-exp')||{dataset:{}}).dataset.i;
+  if(a==='report'){const s=report(v);if(navigator.share)navigator.share({text:s}).catch(()=>{});else window.open('https://wa.me/?text='+encodeURIComponent(s),'_blank');return;}
+  if(a==='gin'||a==='gout'){if(!navigator.geolocation)return say('Location is not available.',false);say('Getting location…');
+    navigator.geolocation.getCurrentPosition(p=>{const now=hm();v[a]={t:now,lat:p.coords.latitude,lng:p.coords.longitude,acc:Math.round(p.coords.accuracy)};if(a==='gin')v.inT=v.inT||now;else v.outT=v.outT||now;touch(v);redraw();say('✓ Location recorded.',true);},()=>say('Allow location access and try again.',false),{enableHighAccuracy:true,timeout:20000});return;}
+  if(a==='xcam'){camFor={v,x:v.exp[i]};cam.value='';cam.click();return;}
+  if(a==='sign'){signPad(s=>{v.sign=s;touch(v);redraw();});return;}
+  if(a==='done'){v.chk=Object.assign({},v.chk,{[t.dataset.k]:'ok'});openSop.add(v.id);}
+  if(a==='xadd')v.exp=(v.exp||[]).concat({n:'',q:'',d:'',p:[]});
+  if(a==='xdel')v.exp.splice(i,1);
+  touch(v);redraw();
+});
+$('nsoBook').addEventListener('input',e=>{const d=e.target.dataset;if(!book||!(d.ex||d.own))return;const v=visOf(e.target);if(d.own)v.own=Object.assign({},v.own,{[d.own]:e.target.value});else v.exp[+e.target.closest('.nso-exp').dataset.i][d.ex]=e.target.value;touch(v);});
+$('nsoBook').addEventListener('change',e=>{if(e.target.dataset.ex==='d')redraw();});
+// refresh after a tick so the action list matches
+$('nsoBook').addEventListener('click',e=>{if(book&&e.target.closest('[data-act="tick"]'))setTimeout(redraw,0);});
+new MutationObserver(()=>{$('nsoBook').querySelectorAll('[data-last]:not([data-f1])').forEach(el=>{el.dataset.f1=1;fillLast(el);});}).observe($('nsoBook'),{childList:true,subtree:true});
+// owner alert: expired stock reported in the last 14 days (shown when the app is opened)
+firebase.auth().onAuthStateChanged(()=>{hist={};setTimeout(async()=>{
+  if(!currentUser||!isOwner)return;
+  try{const q=await db.collection('nso_daybook').where('date','>=',addDays(today(),-14)).get(),seen=localStorage.getItem('bolasExpSeen')||'';
+    const list=q.docs.map(x=>x.data()).flatMap(b=>(b.visits||[]).flatMap(v=>(v.exp||[]).filter(x=>x.n&&x.d&&x.d<=b.date).map(x=>v.outlet+': '+x.n+' × '+(x.q||'?')))),sig=list.join('|');
+    if(list.length&&sig!==seen){alert('⚠ Expired stock reported\n\n'+list.slice(0,12).join('\n'));localStorage.setItem('bolasExpSeen',sig);}
+  }catch(e){console.warn(e);}},5000);});
+// ══ Visit planner, repeat problems and outlet score trend ══
+function outletStats(books){
+  const m=new Map();
+  books.slice().sort((a,b)=>a.date.localeCompare(b.date)).forEach(b=>(b.visits||[]).forEach(v=>{
+    const name=String(v.outlet||'').trim();if(!name)return;const key=name.toLowerCase(),o=m.get(key)||{name,last:'',scores:[],streak:{},crit:false};
+    o.last=b.date;const c=sopCount(v),p=sopPct(c);if(p!==null){o.scores.push({d:b.date,p});o.crit=c.crit;}
+    Object.entries(v.chk||{}).forEach(([k,s])=>{if(s==='no')o.streak[k]=(o.streak[k]||0)+1;else if(s==='ok'||s==='avg')delete o.streak[k];});m.set(key,o);}));
+  return m;
+}
+function suggest(names,stats,now){
+  return names.map(name=>{const o=stats.get(name.trim().toLowerCase())||{name,last:'',scores:[],streak:{}};
+    const days=o.last?Math.round((new Date(now)-new Date(o.last))/864e5):null,score=o.scores.length?o.scores[o.scores.length-1].p:null,rep=Object.values(o.streak).filter(n=>n>1).length,why=[];
+    if(days===null)why.push('Never visited');else if(days>=14)why.push(days+' days since visit');
+    if(o.crit)why.push('Critical last time');else if(score!==null&&score<75)why.push('Low score');
+    if(rep)why.push(rep+' repeat problem'+(rep>1?'s':''));
+    return{name,days,score,rep,why,scores:o.scores,rank:(o.crit?1000:0)+rep*100+(score!==null&&score<75?200:0)+(days===null?150:Math.min(days,90)*3)};
+  }).sort((a,b)=>b.rank-a.rank||a.name.localeCompare(b.name,'en',{numeric:true}));
+}
+function trend(a){
+  if(!a.length)return '<div class="nso-hint">No scores yet.</div>';
+  const s=a.slice(-6),x=i=>s.length<2?150:20+i*260/(s.length-1),y=p=>95-p*.75,diff=s[s.length-1].p-s[0].p;
+  return '<svg viewBox="0 0 300 118" style="width:100%" role="img" aria-label="Score trend"><polyline fill="none" stroke="#5B7FE0" stroke-width="2.5" points="'+s.map((z,i)=>x(i)+','+y(z.p)).join(' ')+'"/>'
+    +s.map((z,i)=>'<circle cx="'+x(i)+'" cy="'+y(z.p)+'" r="4" fill="#5B7FE0"/><text x="'+x(i)+'" y="'+(y(z.p)-8)+'" font-size="11" text-anchor="middle" fill="currentColor">'+z.p+'%</text><text x="'+x(i)+'" y="112" font-size="9" text-anchor="middle" fill="currentColor">'+dmy(z.d).slice(0,5)+'</text>').join('')+'</svg>'
+    +(s.length>1?'<div class="nso-hint">'+(diff>0?'▲ Improved by '+diff:diff<0?'▼ Down by '+(-diff):'No change')+(diff?' points':'')+'</div>':'');
+}
+(function(){
+  const sub=$('nsoSub'),after=$('nsoExp');if(!sub||!after)return;
+  const btn=document.createElement('button');btn.type='button';btn.textContent='🧭 Planner';sub.appendChild(btn);
+  const box=document.createElement('div');box.style.display='none';box.style.padding='8px';after.after(box);
+  let list=[],q='',open='',note='',seq=0;
+  const hide=()=>{box.style.display='none';btn.classList.remove('on');};
+  const draw=()=>{const rows=list.filter(o=>o.name.toLowerCase().includes(q.toLowerCase())).slice(0,q?40:15);
+    box.querySelector('[data-rows]').innerHTML=(note?'<div class="nso-hint">'+esc(note)+'</div>':'')+rows.map(o=>'<div class="nso-box"><b>'+esc(o.name)+'</b><small>'+esc(o.why.join(' · ')||(o.days+' days since visit'))+(o.score!==null?' · '+o.score+'%':'')+'</small><div class="nso-two"><button type="button" class="pro-btn" data-pl="trend" data-n="'+esc(o.name)+'">📈 Trend</button><button type="button" class="pro-btn" data-pl="add" data-n="'+esc(o.name)+'">+ Today’s plan</button></div>'+(open===o.name?trend(o.scores):'')+'</div>').join('');};
+  btn.onclick=async()=>{
+    if(!currentUser||!canUseNsoEvent())return;const n=++seq;
+    ['nsoBook','nsoExp','nsoCov','nsoPlan','nsoSum'].forEach(i=>{if($(i))$(i).style.display='none';});box.style.display='';sub.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===btn));
+    box.innerHTML='<div class="nso-hint">Outlets to visit first</div><input type="search" class="pc-input" placeholder="🔍 Search outlet"><div data-rows><div class="nso-hint">Loading…</div></div>';q='';open='';note='';
+    box.querySelector('input').oninput=e=>{q=e.target.value;draw();};
+    try{try{if(typeof obFire!=='undefined'&&!obFire.length)await p3LoadOutletDatalist();}catch(e){}
+      const c=db.collection('nso_daybook'),books=(await(isOwner?c.get():c.where('uid','==',currentUser.uid).get())).docs.map(d=>d.data());if(n!==seq)return;
+      const stats=outletStats(books);let names=[];try{names=obAll().map(o=>o.name);}catch(e){}if(!names.length)names=[...stats.values()].map(o=>o.name);
+      list=suggest(names,stats,today());draw();
+    }catch(e){box.querySelector('[data-rows]').textContent='Could not load: '+(e.code||e.message);}
+  };
+  async function addPlan(place,why){
+    const d=today(),key='bolasPlan_'+currentUser.uid+'_'+d,ref=db.collection('nso_plan').doc(currentUser.uid+'_'+d);
+    try{let items=JSON.parse(localStorage.getItem(key)||'null');if(!items){const x=await ref.get();items=x.exists?x.data().items||[]:[];}
+      if(!items.some(i=>i.place===place))items=items.concat({place,time:'',why,done:false});const body=JSON.stringify(items);localStorage.setItem(key,body);
+      ref.set({uid:currentUser.uid,name:myName(),date:d,items,updatedAt:firebase.firestore.FieldValue.serverTimestamp()}).then(()=>{if(localStorage.getItem(key)===body)localStorage.removeItem(key);}).catch(e=>console.warn(e));
+      note='✓ Added to today’s plan: '+place;}catch(e){note='Could not add: '+(e.code||e.message);}
+    draw();
+  }
+  box.addEventListener('click',e=>{const b=e.target.closest('[data-pl]');if(!b)return;const o=list.find(z=>z.name===b.dataset.n);
+    if(b.dataset.pl==='add')addPlan(o.name,o.why.join(', ').slice(0,120));else{open=open===o.name?'':o.name;draw();}});
+  sub.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b!==btn)hide();},true);
+  const _s=switchTab;switchTab=function(t){_s(t);if(t===19)hide();};
+  firebase.auth().onAuthStateChanged(()=>{seq++;list=[];box.innerHTML='';hide();});
+})();
+const STORE_REGION={"001":"Coastal Karnataka","002":"Coastal Karnataka","003":"Coastal Karnataka","004":"Coastal Karnataka","005":"Coastal Karnataka","006":"Mysore","007":"Coastal Karnataka","008":"Goa&MH","009":"Coastal Karnataka","011":"Central Karnataka","012":"Hyderabad Karnataka","013":"Central Karnataka","014":"Bangalore","015":"Goa&MH","016":"Goa&MH","017":"Hyderabad Karnataka","018":"Kittur Karnataka","019":"Mysore","020":"Central Karnataka","021":"Kittur Karnataka","022":"Kittur Karnataka","023":"Central Karnataka","024":"Central Karnataka","025":"Kittur Karnataka","026":"Mysore","027":"Mysore","028":"Mysore","029":"Mysore","030":"Coastal Karnataka","031":"Coastal Karnataka","032":"Mysore","033":"Kittur Karnataka","034":"Coastal Karnataka","035":"Coastal Karnataka","036":"Hyderabad Karnataka","037":"Mysore","038":"Coastal Karnataka","039":"Central Karnataka","040":"Coastal Karnataka","041":"Mysore","042":"Coastal Karnataka","043":"Central Karnataka","044":"Central Karnataka","045":"Mysore","046":"Central Karnataka","047":"Coastal Karnataka","048":"Coastal Karnataka","049":"Bangalore","050":"Bangalore","051":"Bangalore","052":"Bangalore","053":"Bangalore","054":"Bangalore","055":"Bangalore","056":"Bangalore","057":"Bangalore","058":"Bangalore","059":"Bangalore","060":"Bangalore","061":"Bangalore","062":"Bangalore","063":"Bangalore","064":"Bangalore","065":"Bangalore","066":"Bangalore","067":"Bangalore","068":"Coastal Karnataka","069":"Central Karnataka","070":"Bangalore","071":"Bangalore","072":"Coastal Karnataka","073":"Coastal Karnataka","074":"Kittur Karnataka","075":"Coastal Karnataka","076":"Coastal Karnataka","077":"Mysore","078":"Mysore","079":"Bangalore","080":"Coastal Karnataka","081":"Central Karnataka","082":"Bangalore","083":"Mysore","084":"Kittur Karnataka","085":"Mysore","086":"Coastal Karnataka","087":"Coastal Karnataka","088":"Bangalore","089":"Coastal Karnataka","090":"Hyderabad Karnataka","091":"Hyderabad Karnataka","092":"Bangalore","093":"Mysore","094":"Bangalore","095":"Bangalore","096":"Kittur Karnataka","097":"Kittur Karnataka","098":"Kittur Karnataka","099":"Kittur Karnataka","100":"Coastal Karnataka","101":"Central Karnataka","102":"Coastal Karnataka","103":"Coastal Karnataka","104":"Bangalore","105":"Mysore","106":"Bangalore","107":"Central Karnataka","108":"Kittur Karnataka","109":"Kittur Karnataka"};
+// ══ Head Report: one PDF for the State / Regional Head ══
+const codeOf=n=>(String(n).match(/^\s*(\d{1,3})\b/)||[])[1];
+const regionOf=n=>{const c=codeOf(n);return (c&&STORE_REGION[c.padStart(3,'0')])||'Other';};
+// books = all saved days up to "to"; the report covers from..to
+function headData(books,from,to,region){
+  const hist=new Map(),out={visits:[],urgent:[],repeat:[],help:[],fixed:[],notes:[],outlets:new Set()};
+  books.filter(b=>b.date<=to).sort((a,b)=>a.date.localeCompare(b.date)).forEach(b=>(b.visits||[]).forEach(v=>{
+    const name=String(v.outlet||'').trim();if(!name||(region&&regionOf(name)!==region))return;
+    const h=hist.get(name.toLowerCase())||{name,open:{},score:null},inP=b.date>=from,c=sopCount(v),p=sopPct(c),all=sopAll(v),acts=actionsOf(v,b.date);
+    if(inP){out.outlets.add(h.name);out.visits.push({d:b.date,name,region:regionOf(name),p,grade:sopGrade(c),change:p!==null&&h.score!==null?p-h.score:null,by:b.name||''});
+      all.filter(x=>x.s==='no'&&(x.crit||/expired|pest|\brats?\b|cctv|fire/i.test(x.l))).forEach(x=>out.urgent.push({d:b.date,name,t:x.iss,p:x.p}));
+      (v.exp||[]).filter(x=>x.n&&x.d&&x.d<=b.date).forEach(x=>out.urgent.push({d:b.date,name,t:'Expired: '+x.n+', qty '+(x.q||'-')+', expiry '+dmy(x.d),p:x.p||[]}));
+      if(v.rem||v.sug)out.notes.push({d:b.date,name,t:[v.rem,v.sug?'Staff suggestion: '+v.sug:''].filter(Boolean).join('. ')});}
+    all.forEach(x=>{if(!x.k)return;const o=h.open[x.k];
+      if(x.s==='no'){const a=acts.find(z=>z.k===x.k)||{};h.open[x.k]={t:x.iss,n:(o?o.n:0)+1,since:o?o.since:b.date,due:o?o.due:a.due,who:a.who||'',help:/Maintenance|HO/i.test(a.who||'')||/^(Maintenance|Equipment|Branding)/.test(x.cat),p:x.p};}
+      else if(x.s==='ok'&&o){if(inP)out.fixed.push({d:b.date,name,t:o.t,before:o.p,after:x.p});delete h.open[x.k];}});
+    if(p!==null)h.score=p;hist.set(name.toLowerCase(),h);}));
+  hist.forEach(h=>{if(!out.outlets.has(h.name)&&![...out.outlets].some(n=>n.toLowerCase()===h.name.toLowerCase()))return;
+    Object.values(h.open).forEach(o=>{const r=Object.assign({name:h.name},o);if(o.n>1||(o.due&&o.due<to))out.repeat.push(r);if(o.help)out.help.push(r);});});
+  return out;
+}
+async function headPdf(from,to,region,ask){
+  const c=db.collection('nso_daybook'),books=(await(isOwner?c.get():c.where('uid','==',currentUser.uid).get())).docs.map(d=>d.data());
+  const R=headData(books,from,to,region);if(!R.visits.length)throw new Error('No saved visits for these dates and region.');
+  const J=await pdfLib(),P=makePdf(J,'STORE VISIT REPORT','From '+dmy(from)+' to '+dmy(to)+'   |   Region: '+(region||'All')+'   |   Prepared by: '+(isOwner?'All managers':myName())+'   |   '+dmy(today()));
+  const sc=R.visits.filter(v=>v.p!==null),avg=sc.length?Math.round(sc.reduce((a,v)=>a+v.p,0)/sc.length):'-',list=(a,f)=>a.length?a.forEach((x,i)=>P.text((i+1)+'. '+f(x),{ind:3})):P.text('None.',{ind:3});
+  const pics=async(ids,cap)=>{if(ids&&ids.length)await P.imgs(ids.slice(0,4).map(id=>({id,cap})),4);};
+  P.bar('Summary');P.text('Visits: '+R.visits.length+'   |   Outlets: '+R.outlets.size+'   |   Average score: '+avg+(sc.length?'%':'')+'   |   Urgent: '+R.urgent.length+'   |   Repeat / overdue: '+R.repeat.length+'   |   Fixed: '+R.fixed.length,{b:1});
+  if(ask){P.text('My request:',{b:1});P.text(ask,{ind:3});}
+  P.bar('1. Urgent - needs attention now');if(!R.urgent.length)P.text('None.',{ind:3});
+  for(const u of R.urgent){P.text('- '+u.name+' ('+dmy(u.d)+'): '+u.t,{c:[190,40,40]});await pics(u.p,'');}
+  P.bar('2. Help needed from State / Regional Head');list(R.help,x=>x.name+': '+x.t+' (open since '+dmy(x.since)+(x.due?', due '+dmy(x.due):'')+')');
+  P.bar('3. Scorecard');const cols=[{w:21,a:'c'},{w:62},{w:28},{w:16,a:'c'},{w:41},{w:18,a:'c'}];P.row(cols,['Date','Outlet','Region','Score','Grade','Change'],{b:1,fill:[226,232,245]});
+  R.visits.slice().sort((a,b)=>(a.p??101)-(b.p??101)).forEach(v=>P.row(cols,[dmy(v.d),v.name,v.region,v.p===null?'-':v.p+'%',v.grade,v.change===null?'-':(v.change>0?'+':'')+v.change]));
+  P.text(' ');P.bar('4. Repeat and overdue problems');list(R.repeat,x=>x.name+': '+x.t+' (seen '+x.n+' time'+(x.n>1?'s':'')+', since '+dmy(x.since)+', '+x.who+')');
+  P.bar('5. Fixed in this period');if(!R.fixed.length)P.text('None recorded.',{ind:3});
+  for(const f of R.fixed){P.text('- '+f.name+': '+f.t+' (confirmed fixed '+dmy(f.d)+')');await pics(f.before,'Before');await pics(f.after,'After');}
+  if(R.notes.length){P.bar('6. Remarks and staff suggestions');list(R.notes,x=>x.name+' ('+dmy(x.d)+'): '+x.t);}
+  if(P.lost)P.text('Note: some non-English text could not be shown in this PDF.',{s:8,c:[190,110,10]});
+  P.d.save('Head_Report_'+(region||'All').replace(/\W+/g,'_')+'_'+from+'_to_'+to+'.pdf');logActivity('download_file',19,'Head report');
+}
+(function(){
+  const sub=$('nsoSub'),after=$('nsoExp');if(!sub||!after)return;
+  const btn=document.createElement('button');btn.type='button';btn.textContent='📑 Head Report';sub.appendChild(btn);
+  const box=document.createElement('div');box.style.cssText='display:none;padding:8px';after.after(box);
+  const hide=()=>{box.style.display='none';btn.classList.remove('on');};
+  btn.onclick=()=>{if(!currentUser||!canUseNsoEvent())return;
+    [...after.parentNode.children].forEach(x=>{if(x!==box&&x!==sub&&/^nso(Book|Exp|Cov|Plan|Sum)$/.test(x.id))x.style.display='none';});['nsoBook','nsoCov'].forEach(i=>{if($(i))$(i).style.display='none';});
+    [...after.parentNode.children].forEach(x=>{if(x!==box&&!x.id&&x.tagName==='DIV'&&x.style.padding==='8px')x.style.display='none';});
+    sub.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===btn));box.style.display='';
+    const regs=[...new Set(Object.values(STORE_REGION))].sort().concat('Other');
+    box.innerHTML='<div class="nso-box"><b>Report for State / Regional Head</b><div class="nso-two"><label>From<input type="date" class="pc-input" data-h="from" value="'+addDays(today(),-7)+'"></label><label>To<input type="date" class="pc-input" data-h="to" value="'+today()+'"></label></div><label>Region<select class="pc-input" data-h="reg"><option value="">All regions</option>'+regs.map(r=>'<option>'+esc(r)+'</option>').join('')+'</select></label><label>Your request to the head (optional)<textarea class="pc-input" rows="3" data-h="ask" placeholder="e.g. Please approve AC repair at Vijayanagara by 8 January"></textarea></label><button type="button" class="pro-btn primary" style="min-height:48px">Download PDF</button><div class="nso-hint"></div></div>';
+    const q=k=>box.querySelector('[data-h="'+k+'"]'),go=box.querySelector('button'),msg=box.querySelector('.nso-hint');
+    go.onclick=async()=>{const f=q('from').value,t=q('to').value;if(!f||!t||f>t){msg.textContent='Choose a correct date range.';return;}
+      go.disabled=true;msg.textContent='Preparing…';try{await headPdf(f,t,q('reg').value,q('ask').value.trim());msg.textContent='✓ PDF downloaded.';}catch(e){msg.textContent=e.message||e.code;}go.disabled=false;};
+  };
+  sub.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b!==btn)hide();},true);
+  const _s=switchTab;switchTab=function(t){_s(t);if(t===19)hide();};
+  firebase.auth().onAuthStateChanged(()=>{box.innerHTML='';hide();});
+})();
+// ══ Step-by-step visit, "Yet to fill", photo markup, grouped tabs ══
+const STEPS=['Start','Checklist','Notes','Actions','Finish'],stepOf=new Map();
+const vOf=el=>(book&&book.visits[+el.dataset.vi])||{id:'n'+el.dataset.vi,chk:{}};
+const leftKeys=v=>SOP.flatMap(([c,a],ci)=>a.filter(([k])=>!(v.chk||{})[k]).map(([k])=>({k,ci})));
+const RSK=()=>'bolasResume_'+(currentUser?currentUser.uid:'');
+const resumeGet=()=>{try{return JSON.parse(localStorage.getItem(RSK()));}catch(e){return null;}};
+const resumeSet=o=>{try{if(o)localStorage.setItem(RSK(),JSON.stringify(o));else localStorage.removeItem(RSK());}catch(e){}};
+const REMARKS=['Lights not working','AC not working','Stock not available','Near-expiry items found','Cleaning required','Price tags missing','Planogram to be corrected','Staff training needed','CCTV not working','Licence / certificate pending'];
+function setStep(el,n){stepOf.set(vOf(el).id,n);el.dataset.step=n;el.querySelectorAll('[data-go]').forEach(b=>b.classList.toggle('on',+b.dataset.go===n));
+  el.querySelectorAll('details.nso-sop').forEach(d=>{if(n===2)d.open=true;});}
+function decorate(el){
+  el.dataset.wz=1;const v=vOf(el);
+  [...el.children].forEach(c=>{
+    if(!c.classList.contains('nso-sec')||c.classList.contains('nso-vsave'))return;
+    if(c.querySelector('[data-last]')){[...c.children].forEach(x=>{const box=x.classList.contains('nso-box'),fin=(box&&x.querySelector('[data-x="sign"],img[alt="signature"]'))||x.dataset.x==='report';x.dataset.s=fin?5:box?4:1;});return;}
+    c.dataset.s=c.querySelector('[data-f="outlet"]')||c.classList.contains('nso-open')?1:c.querySelector('.nso-sop')?2:c.querySelector('[data-f="rem"]')?5:3;
+    if(c.dataset.s==='2'){const n=leftKeys(v).length,b=document.createElement('button');b.type='button';b.className='pro-btn nso-yet';b.dataset.yet=1;b.textContent=n?'⏭ Yet to fill ('+n+')':'✓ All points answered';b.disabled=!n;c.prepend(b);}
+  });
+  const bar=document.createElement('div');bar.className='nso-steps';bar.innerHTML=STEPS.map((t,i)=>'<button type="button" data-go="'+(i+1)+'"><b>'+(i+1)+'</b>'+t+'</button>').join('');
+  const next=document.createElement('button');next.type='button';next.className='pro-btn nso-next';next.dataset.next=1;next.textContent='Next →';
+  const back=document.createElement('button');back.type='button';back.className='pro-btn nso-back';back.dataset.back=1;back.textContent='← Back';
+  const nav=document.createElement('div');nav.className='nso-nav';nav.append(back,next);
+  const head=el.querySelector('.nso-vh');if(head)head.after(bar);else el.prepend(bar);
+  const save=el.querySelector('.nso-vsave');if(save)save.prepend(nav);else el.append(nav);
+  const rem=el.querySelector('textarea[data-f="rem"]:not([disabled])');
+  if(rem){const c=document.createElement('div');c.className='nso-quick';c.innerHTML=REMARKS.map(t=>'<button type="button" data-quick="'+esc(t)+'">+ '+esc(t)+'</button>').join('');rem.closest('label').after(c);}
+  const r=resumeGet();setStep(el,stepOf.get(v.id)||(r&&r.id===v.id?r.step:1));
+}
+function addPens(){$('nsoBook').querySelectorAll('.nso-v img[data-bid]:not([data-pen])').forEach(im=>{im.dataset.pen=1;if(!im.closest('.nso-v').querySelector('.nso-vsave'))return;
+  const b=document.createElement('button');b.type='button';b.className='nso-pen';b.dataset.mark=im.dataset.bid;b.textContent='✏️ Mark';im.parentElement.after(b);});}
+new MutationObserver(()=>{$('nsoBook').querySelectorAll('.nso-v:not([data-wz])').forEach(decorate);addPens();addResume();}).observe($('nsoBook'),{childList:true,subtree:true});
+const swap=(o,from,to)=>{if(!o||typeof o!=='object')return;Object.keys(o).forEach(k=>{if(o[k]===from)o[k]=to;else swap(o[k],from,to);});};
+async function markPhoto(v,id){
+  const src=await BolasImg.get(id);if(!src)return say('Photo could not be loaded.',false);
+  const im=new Image();await new Promise((res,rej)=>{im.onload=res;im.onerror=rej;im.src=src;});
+  const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:9800;background:#000;display:flex;flex-direction:column;padding:calc(10px + env(safe-area-inset-top,0px)) 10px 10px;gap:10px';
+  o.innerHTML='<div style="color:#fff;text-align:center;font-size:14px">Draw around the problem</div><div style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center"><canvas style="max-width:100%;max-height:100%;touch-action:none"></canvas></div><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">'+[['x','Cancel','#334155'],['undo','Undo','#334155'],['ok','Save','#1d4ed8']].map(a=>'<button type="button" data-a="'+a[0]+'" style="min-height:48px;border:0;border-radius:10px;color:#fff;font-weight:700;background:'+a[2]+'">'+a[1]+'</button>').join('')+'</div>';
+  document.body.appendChild(o);const c=o.querySelector('canvas'),g=c.getContext('2d'),lines=[];c.width=im.naturalWidth;c.height=im.naturalHeight;let cur=null;
+  const draw=()=>{g.drawImage(im,0,0);g.strokeStyle='#ff1f1f';g.lineWidth=Math.max(4,c.width/110);g.lineCap=g.lineJoin='round';lines.forEach(l=>{g.beginPath();l.forEach((p,i)=>g[i?'lineTo':'moveTo'](p[0],p[1]));g.stroke();});};draw();
+  const pt=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height];};
+  c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);cur=[pt(e)];lines.push(cur);};c.onpointermove=e=>{if(cur){cur.push(pt(e));draw();}};c.onpointerup=c.onpointercancel=()=>cur=null;
+  o.onclick=async e=>{const a=e.target.dataset.a;if(!a)return;if(a==='undo'){lines.pop();draw();return;}
+    if(a==='ok'&&lines.length){e.target.disabled=true;try{const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.92)),nid=await BolasImg.add(new File([blob],'marked.jpg',{type:'image/jpeg'}));swap(v,id,nid);touch(v);redraw();}catch(x){e.target.disabled=false;return alert('Could not save the marked photo.');}}
+    o.remove();};
+}
+const keepPlace=el=>{const v=vOf(el);if(el.querySelector('.nso-vsave'))resumeSet({id:v.id,step:+el.dataset.step||1,date,outlet:v.outlet||''});};
+['click','input'].forEach(ev=>$('nsoBook').addEventListener(ev,e=>{const el=e.target.closest('.nso-v');if(!el)return;if(e.target.closest('[data-act="savev"],[data-act="delv"]'))resumeSet(null);else setTimeout(()=>{if(el.isConnected)keepPlace(el);},0);}));
+$('nsoBook').addEventListener('click',e=>{const q=e.target.closest('[data-quick]');if(!q)return;const t=q.closest('.nso-sec').querySelector('textarea[data-f="rem"]'),w=q.dataset.quick;
+  if(!t.value.toLowerCase().includes(w.toLowerCase())){t.value=(t.value.trim()?t.value.trim().replace(/[.;,]$/,'')+'. ':'')+w;t.dispatchEvent(new Event('input',{bubbles:true}));}});
+$('nsoBook').addEventListener('click',e=>{if(!e.target.closest('[data-resume]'))return;const r=resumeGet(),el=r&&[...$('nsoBook').querySelectorAll('.nso-v')].find(x=>vOf(x).id===r.id);if(!el)return;setStep(el,r.step);el.querySelector('.nso-steps').scrollIntoView({behavior:'smooth',block:'start'});});
+function addResume(){
+  const r=resumeGet(),box=$('nsoBook'),old=box.querySelector('[data-resume]');
+  const el=r&&r.date===date&&[...box.querySelectorAll('.nso-v')].find(x=>vOf(x).id===r.id&&x.querySelector('.nso-vsave'));
+  if(!el){if(old)old.remove();return;}if(old)return;
+  const b=document.createElement('button');b.type='button';b.dataset.resume=1;b.className='pro-btn primary nso-resume';b.textContent='↩ Resume visit: '+(r.outlet||'new outlet')+' · '+STEPS[r.step-1];box.prepend(b);
+}
+$('nsoBook').addEventListener('click',e=>{
+  const el=e.target.closest('.nso-v');if(!el)return;const go=e.target.closest('[data-go],[data-next],[data-back],[data-yet],[data-mark]');if(!go)return;
+  if(go.dataset.mark){e.preventDefault();markPhoto(vOf(el),go.dataset.mark);return;}
+  if(go.dataset.yet){const v=vOf(el),f=leftKeys(v)[0];if(!f)return;openSop.add(v.id);openCat.add(v.id+':'+f.ci);const row=el.querySelector('[data-key="'+f.k+'"]');if(!row)return;
+    for(let d=row.closest('details');d;d=d.parentElement.closest('details'))d.open=true;row.scrollIntoView({behavior:'smooth',block:'center'});row.classList.add('nso-flash');setTimeout(()=>row.classList.remove('nso-flash'),1600);return;}
+  const n=go.dataset.go?+go.dataset.go:go.dataset.back?Math.max(1,(+el.dataset.step||1)-1):Math.min(5,(+el.dataset.step||1)+1);setStep(el,n);el.querySelector('.nso-steps').scrollIntoView({behavior:'smooth',block:'start'});
+});
+// four tab groups instead of one long row
+setTimeout(()=>{
+  const sub=$('nsoSub');if(!sub||$('nsoGroups'))return;
+  const G=[['Visit',/Day Book|Documents/],['Plan',/Day Plan|Planner|Coverage/],['Expenses',/Expenses/],['Summary',/Summary|Head Report/]];
+  const bar=document.createElement('div');bar.id='nsoGroups';bar.innerHTML=G.map(([n],i)=>'<button type="button" data-g="'+i+'">'+n+'</button>').join('');sub.before(bar);
+  const idx=b=>G.findIndex(([,re])=>re.test(b.textContent));let cur=0;
+  const show=()=>{[...sub.querySelectorAll('button')].forEach(b=>b.classList.toggle('nso-off',idx(b)>=0&&idx(b)!==cur));[...bar.children].forEach((b,i)=>b.classList.toggle('on',i===cur));};
+  new MutationObserver(()=>show()).observe(sub,{childList:true});
+  sub.addEventListener('click',e=>{const x=e.target.closest('button');if(x&&idx(x)>=0){cur=idx(x);show();}},true);
+  // the reminder banners open a tab directly, so follow them too
+  document.addEventListener('click',e=>{const g=e.target.closest('#plRemind button')?1:e.target.closest('#dcRemind button')?0:-1;if(g>=0){cur=g;show();}},true);
+  bar.onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;cur=+b.dataset.g;show();const f=[...sub.querySelectorAll('button')].find(x=>idx(x)===cur&&x.style.display!=='none');if(f)f.click();};
+  show();
+},0);
+// ══ Less tapping on phones: move to the next question, swipe between steps ══
+$('nsoBook').addEventListener('click',e=>{
+  const t=e.target.closest('[data-act="tick"]'),row=t&&t.closest('[data-key]'),el=t&&t.closest('.nso-v');
+  // only after Yes / N/A: Average and No stay put for the reason and photo
+  if(!row||!el||!['ok','na'].includes(t.dataset.s))return;const vi=el.dataset.vi,key=row.dataset.key;
+  setTimeout(()=>{const cur=$('nsoBook').querySelector('.nso-v[data-vi="'+vi+'"] [data-key="'+key+'"]');const next=cur&&cur.nextElementSibling;
+    if(next&&next.dataset.key&&!next.querySelector('.nso-tk.on'))next.scrollIntoView({behavior:'smooth',block:'center'});},250);
+});
+let touchAt=null;
+$('nsoBook').addEventListener('touchstart',e=>{touchAt=e.touches.length===1&&!e.target.closest('input,textarea,select,canvas,.nso-res,img')?[e.touches[0].clientX,e.touches[0].clientY]:null;},{passive:true});
+$('nsoBook').addEventListener('touchend',e=>{
+  const el=e.target.closest('.nso-v');if(!touchAt||!el)return;const dx=e.changedTouches[0].clientX-touchAt[0],dy=e.changedTouches[0].clientY-touchAt[1];touchAt=null;
+  if(Math.abs(dx)<80||Math.abs(dy)>Math.abs(dx)/2)return;const now=+el.dataset.step||1,n=Math.max(1,Math.min(5,now+(dx<0?1:-1)));
+  if(n!==now){setStep(el,n);el.querySelector('.nso-steps').scrollIntoView({behavior:'smooth',block:'start'});}
+},{passive:true});
 $('nsoBook').addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.sop){if(d.open)openSop.add(d.dataset.sop);else openSop.delete(d.dataset.sop);}},true);
 $('nsoBook').addEventListener('click',async e=>{
   const a=e.target.dataset.act; if(!a||!book)return; const vc=e.target.closest('[data-vi]'),fe=e.target.closest('.nso-f');
@@ -11896,7 +12227,7 @@ $('nsoBook').addEventListener('click',async e=>{
     say(r.nb||r.ng?'✓ '+r.ng+' OK point'+(r.ng===1?'':'s')+' added to Good things · '+r.nb+' Not OK point'+(r.nb===1?'':'s')+' added to Bad things (photos included).':'Nothing new to add — Good / Bad things already match the SOP ticks.',true);}
   else if(a==='save')saveBook();
   else if(a==='wa'||a==='waph')waPhotos();
-  else if(a==='pdf'||a==='sharepdf'){const any=book.visits.some(v=>{const c=sopCount(v);return c.ok+c.no+c.na>0;}),m=any?await askSopMode():'all';if(m)runBusy(()=>bookPdf(book,a==='sharepdf',m));}
+  else if(a==='pdf'||a==='sharepdf'){const any=book.visits.some(v=>{const c=sopCount(v);return c.ok+c.avg+c.no+c.na>0;}),m=any?await askSopMode():'all';if(m)runBusy(()=>bookPdf(book,a==='sharepdf',m));}
   else if(a==='xlsx')runBusy(()=>bookXlsx(book));
 });
 async function pickedFiles(fs,cam){
@@ -11933,9 +12264,10 @@ async function saveBook0(one){   // one = id of a single visit ("Save visit"), o
   else if(v.some(x=>!x.outlet.trim()))return say('Choose the outlet for every visit.',false);
   const bad=typeof obCheck==='function'?(one?[tgt]:v).find(x=>!obCheck(x.outlet)):null; if(bad)return say('“'+esc(bad.outlet)+'” — '+esc(obBlockMsg(bad.outlet)),false);
   const clean=x=>{syncSop(x);return Object.assign({},x,{
-    cust:x.cust.filter(c=>c.t.trim()).map(c=>({t:c.t,s:c.s||'',n:c.s==='no'?(c.n||''):'',p:c.s==='no'||c.s==='ok'?(c.p||[]):[]})),
+    cust:x.cust.filter(c=>c.t.trim()).map(c=>({t:c.t,s:c.s||'',n:c.s==='no'?(c.n||''):'',p:['no','ok','avg'].includes(c.s)?(c.p||[]):[]})),
     good:x.good.filter(f=>f.t.trim()||f.p.length||(f.f||[]).length),bad:x.bad.filter(f=>f.t.trim()||f.p.length||(f.f||[]).length),imp:x.imp.filter(f=>f.t.trim()||f.p.length||(f.f||[]).length),
-    chkP:Object.fromEntries(Object.entries(x.chkP||{}).filter(([k,a])=>['no','ok'].includes((x.chk||{})[k])&&a.length))});};
+    chkP:Object.fromEntries(Object.entries(x.chkP||{}).filter(([k,a])=>['no','ok','avg'].includes((x.chk||{})[k])&&a.length))});};
+  if(!navigator.onLine){nsoDraftNow();return say('No internet. Your visit and photos are kept on this phone — press Save when you are online.',false);}
   const pay=(one?v.filter(x=>x.outlet.trim()):v).map(clean);   // a visit still without an outlet is left out until it is filled
   try{
     await BolasImg.flush(pay.flatMap(vIds).concat(pay.flatMap(x=>KS.flatMap(k=>x[k].flatMap(f=>(f.f||[]).map(q=>q.id))))));
@@ -11952,11 +12284,11 @@ async function saveBook0(one){   // one = id of a single visit ("Save visit"), o
 }
 function bookText(b){
   // WhatsApp message in the NSO's own style: Store Visit - outlet / Main Issues / SKU Out of stock / Store Maintenance (/ Good Things)
-  const ph=f=>f.t.trim()||'(see photo)', bl=a=>a.map(x=>'• '+x).join('\n'), INFRA='Infrastructure & maintenance';
+  const ph=f=>f.t.trim()||'(see photo)', bl=a=>a.map(x=>'• '+x).join('\n'), INFRA=/^(Infrastructure|Maintenance|Equipment)/;
   const blocks=(b.visits||[]).map(v=>{
     const all=sopAll(v).filter(x=>x.s==='no');
-    const main=all.filter(x=>x.cat!==INFRA&&!(x.k==='s1'&&skuList(v).length)).map(x=>x.iss).concat(manual(v,'bad').map(ph));
-    const maint=all.filter(x=>x.cat===INFRA).map(x=>x.iss).concat(v.imp.filter(f=>f.t.trim()||f.p.length).map(ph));
+    const main=all.filter(x=>!INFRA.test(x.cat)&&!(x.k==='b11'&&skuList(v).length)).map(x=>x.iss).concat(manual(v,'bad').map(ph));
+    const maint=all.filter(x=>INFRA.test(x.cat)).map(x=>x.iss).concat(v.imp.filter(f=>f.t.trim()||f.p.length).map(ph));
     const good=manual(v,'good').map(ph), sku=skuList(v);
     let t='Store Visit - '+(v.outlet||'Outlet');
     if(main.length)t+='\n\nMain Issues -\n'+bl(main);
@@ -11965,6 +12297,7 @@ function bookText(b){
     const fx=(v.fixed||[]).filter(f=>f.d===b.date&&f.t).map(f=>f.t);
     if(fx.length)t+='\n\nResolved Since Last Visit -\n'+bl(fx);
     if(good.length)t+='\n\nGood Things -\n'+bl(good);
+    if(v.sug&&v.sug.trim())t+='\n\nStaff Suggestions - '+v.sug.trim();
     if(v.rem&&v.rem.trim())t+='\n\nRemarks - '+v.rem.trim();
     return t;});
   let t=blocks.join('\n\n————————————\n\n');
@@ -11975,7 +12308,7 @@ function bookText(b){
 async function waPhotos(){
   say('Preparing photos…'); const files=[];
   const seenP=new Set();
-  for(const v of book.visits){const jobs=sopAll(v).filter(x=>x.s==='no'||x.s==='ok').flatMap(x=>x.p.map(id=>[id,x.s==='ok'?'good':'sop'])).concat(KS.flatMap(k=>v[k].flatMap(f=>f.p.map(id=>[id,k]))));
+  for(const v of book.visits){const jobs=sopAll(v).filter(x=>x.s==='no'||x.s==='ok'||x.s==='avg').flatMap(x=>x.p.map(id=>[id,x.s==='ok'?'good':x.s==='avg'?'imp':'sop'])).concat(KS.flatMap(k=>v[k].flatMap(f=>f.p.map(id=>[id,k]))));
     for(const [id,k] of jobs){if(seenP.has(id))continue;seenP.add(id);const u=await BolasImg.get(id);if(u){const bl=await (await fetch(u)).blob();files.push(new File([bl],(v.outlet||'visit').replace(/\W+/g,'_')+'_'+k+'_'+(files.length+1)+'.jpg',{type:'image/jpeg'}));}}}
   const text=bookText(book);
   if(files.length&&navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files,text});say('');return;}catch(e){if(e&&e.name==='AbortError'){say('');return;}}}
@@ -11991,11 +12324,11 @@ async function bookPdf(b,share,mode){   // mode 'all' = SOP OK points under Good
     const seen=new Set();   // a photo is printed once even when it also sits in Bad things
     P.bar((i+1)+'. '+(v.outlet||'Outlet')+(v.inT||v.outT?'   ('+(v.inT||'?')+' - '+(v.outT||'?')+')':''));
     if(v.work){P.text('Work done',{b:1});P.text(v.work,{ind:3});}
-    {const sc=sopCount(v),all=sopAll(v),sk=skuList(v),no=all.filter(x=>x.s==='no'),okk=all.filter(x=>x.s==='ok'),pc=sopPct(sc),s1=no.find(x=>x.k==='s1');
-     if(sc.ok+sc.no)P.text('SOP checklist:  Followed '+sc.ok+'  |  Issues '+sc.no+(sc.na?'  |  N/A '+sc.na:'')+(pc!==null?'  |  Score '+pc+'%':'')+(mode==='no'?'   (issues only)':''),{b:1});
+    {const sc=sopCount(v),all=sopAll(v),sk=skuList(v),no=all.filter(x=>x.s==='no'),okk=all.filter(x=>x.s==='ok'),pc=sopPct(sc),s1=no.find(x=>x.k==='b11');
+     if(sc.ok+sc.no+sc.avg)P.text('Checklist:  Yes '+sc.ok+'  |  Average '+sc.avg+'  |  No '+sc.no+(sc.na?'  |  N/A '+sc.na:'')+(pc!==null?'  |  Score '+pc+'%  |  Grade '+sopGrade(sc):'')+(mode==='no'?'   (issues only)':''),{b:1});
      const secs=[
        ['GOOD THINGS',[10,130,70],(mode==='all'?okk.map(x=>({t:x.l,p:x.p})):[]).concat(manual(v,'good')),[]],
-       ['BAD THINGS',[190,40,40],no.filter(x=>!(x.k==='s1'&&sk.length)).map(x=>({t:x.iss,p:x.p})).concat(manual(v,'bad')),sk],
+       ['BAD THINGS',[190,40,40],no.filter(x=>!(x.k==='b11'&&sk.length)).map(x=>({t:x.iss,p:x.p})).concat(manual(v,'bad')),sk],
        ['IMPROVEMENT NEEDED',[190,110,10],v.imp.filter(f=>f.t.trim()||f.p.length),[]]];
      for(const [lab,c,a,skus] of secs){
        if(!a.length&&!skus.length)continue; P.need(18); P.text(lab,{b:1,c});
@@ -12003,7 +12336,11 @@ async function bookPdf(b,share,mode){   // mode 'all' = SOP OK points under Good
          if(s1&&s1.p.length){const ids=s1.p.filter(id=>!seen.has(id));ids.forEach(id=>seen.add(id));if(ids.length)await P.imgs(ids.map(id=>({id,cap:''})),5);}}
        for(const f of a){P.text('- '+(f.t.trim()||'(photo only)'),{ind:3}); const ids=f.p.filter(id=>!seen.has(id)); ids.forEach(id=>seen.add(id)); if(ids.length)await P.imgs(ids.map(id=>({id,cap:''})),5);}
      }}
-    if(v.rem){P.text('Remarks / action needed',{b:1});P.text(v.rem,{ind:3});} P.text(' ');
+    {const ac=actionsOf(v,b.date),ex=(v.exp||[]).filter(x=>x.n);if(ac.length){P.text('Action list',{b:1});ac.forEach((a,j)=>P.text((j+1)+'. '+a.t+' - '+a.who+', by '+dmy(a.due),{ind:3}));}
+       if(ex.length){P.text('Expiry entry',{b:1});for(const x of ex){P.text('- '+x.n+' | qty '+(x.q||'-')+' | '+(x.d?dmy(x.d):'no date'),{ind:3});if(x.p&&x.p.length)await P.imgs(x.p.map(id=>({id,cap:''})),5);}}
+       if(v.gin)P.text('Check-in location: '+v.gin.lat.toFixed(5)+', '+v.gin.lng.toFixed(5)+' at '+v.gin.t);if(v.sign)P.text('Store manager sign-off (signed on device): '+v.sign.n+', '+v.sign.t);}
+     if(v.sug){P.text('Staff suggestions',{b:1});P.text(v.sug,{ind:3});}
+     if(v.rem){P.text('Remarks to State Head',{b:1});P.text(v.rem,{ind:3});} P.text(' ');
   }
     if(callsUsed(b.calls)){P.bar('Daily call log');for(const [k,lab] of [['am','10 AM calls'],['pm','10 PM calls']]){const rows=b.calls[k].filter(callUsedRow);if(!rows.length)continue;P.need(18);P.text(lab,{b:1});rows.forEach((r,j)=>P.text((j+1)+'. '+callLine(k,r).replace(/—/g,'-'),{ind:3}));}}
     if(P.lost){P.text(' ');P.text('Note: some text typed in a non-English script could not be shown in this PDF — use WhatsApp or Excel for the full text.',{c:[190,110,10],s:8.5});}
@@ -12017,12 +12354,13 @@ async function bookXlsx(b){
   const wb=new ExcelJS.Workbook(); wb.creator='Bolas Stock Suite'; const w=wb.addWorksheet('Day Book');
   xlHead(w,'NSO DAY BOOK — '+(b.name||'')+' — '+dmy(b.date),['S.No','Outlet visited','In','Out','Work done','Good things','Bad things','Improvement needed','Remarks / action','Photos','SOP — Issues found','SKUs not available','SOP — OK points','SOP score'],[7,34,9,9,44,44,44,44,36,9,44,36,44,10]);
   const li=(v,k)=>(k==='imp'?v[k].filter(f=>f.t.trim()||f.p.length):manual(v,k)).map((f,j)=>(j+1)+'. '+(f.t.trim()||'(photo)')+(f.p.length?'  ['+f.p.length+' photo'+(f.p.length>1?'s':'')+']':'')).join('\n');
-  b.visits.forEach((v,i)=>{const r=3+i;xlCell(w,r,1,i+1,{h:'center'});xlCell(w,r,2,v.outlet,{b:1});xlCell(w,r,3,v.inT,{h:'center'});xlCell(w,r,4,v.outT,{h:'center'});xlCell(w,r,5,v.work);xlCell(w,r,6,li(v,'good'));xlCell(w,r,7,li(v,'bad'));xlCell(w,r,8,li(v,'imp'));xlCell(w,r,9,v.rem);xlCell(w,r,10,vIds(v).length,{h:'center'});xlCell(w,r,11,sopAll(v).filter(x=>x.s==='no').map((x,j)=>(j+1)+'. '+x.iss).join('\n'));xlCell(w,r,12,skuList(v).map((x,j)=>(j+1)+'. '+x).join('\n'));xlCell(w,r,13,sopAll(v).filter(x=>x.s==='ok').map((x,j)=>(j+1)+'. '+x.l).join('\n'));{const pc=sopPct(sopCount(v));xlCell(w,r,14,pc!==null?pc+'%':'',{h:'center'});}});
+  b.visits.forEach((v,i)=>{const r=3+i;xlCell(w,r,1,i+1,{h:'center'});xlCell(w,r,2,v.outlet,{b:1});xlCell(w,r,3,v.inT,{h:'center'});xlCell(w,r,4,v.outT,{h:'center'});xlCell(w,r,5,v.work);xlCell(w,r,6,li(v,'good'));xlCell(w,r,7,li(v,'bad'));xlCell(w,r,8,li(v,'imp'));xlCell(w,r,9,[v.rem,v.sug?'Staff suggestions: '+v.sug:''].filter(Boolean).join('\n'));xlCell(w,r,10,vIds(v).length,{h:'center'});xlCell(w,r,11,sopAll(v).filter(x=>x.s==='no').map((x,j)=>(j+1)+'. '+x.iss).join('\n'));xlCell(w,r,12,skuList(v).map((x,j)=>(j+1)+'. '+x).join('\n'));xlCell(w,r,13,sopAll(v).filter(x=>x.s==='ok').map((x,j)=>(j+1)+'. '+x.l).join('\n'));{const pc=sopPct(sopCount(v));xlCell(w,r,14,pc!==null?pc+'%':'',{h:'center'});}});
   const t=3+b.visits.length+1; w.getCell(t,2).value='Outlets visited: '+names(b).length; w.getCell(t,2).font={bold:true}; if(b.summary){w.getCell(t+1,2).value='Summary: '+b.summary;w.getCell(t+1,2).font={italic:true};}
   const KL={good:'GOOD',bad:'BAD',imp:'IMPROVEMENT NEEDED'};
   const items=[],seenX=new Set(); b.visits.forEach((v,i)=>{const pre='Visit '+(i+1)+' · '+(v.outlet||'Outlet')+' · ';
     sopAll(v).filter(x=>x.s==='no').forEach(x=>x.p.forEach(id=>{if(seenX.has(id))return;seenX.add(id);items.push({id,cap:pre+'SOP issue · '+x.iss});}));
-    sopAll(v).filter(x=>x.s==='ok').forEach(x=>x.p.forEach(id=>{if(seenX.has(id))return;seenX.add(id);items.push({id,cap:pre+'GOOD · '+x.l});}));
+    sopAll(v).filter(x=>x.s==='avg').forEach(x=>x.p.forEach(id=>{if(seenX.has(id))return;seenX.add(id);items.push({id,cap:pre+'AVERAGE · '+x.l});}));
+sopAll(v).filter(x=>x.s==='ok').forEach(x=>x.p.forEach(id=>{if(seenX.has(id))return;seenX.add(id);items.push({id,cap:pre+'GOOD · '+x.l});}));
 KS.forEach(k=>v[k].forEach(f=>f.p.forEach(id=>{if(seenX.has(id))return;seenX.add(id);items.push({id,cap:pre+KL[k]+(f.t.trim()?' · '+f.t.trim():'')});})));});
   if(items.length)await BolasXl.imgSheet(wb,'Photos','NSO DAY BOOK PHOTOS — '+dmy(b.date),items);
   if(callsUsed(b.calls)){const w2=wb.addWorksheet('Call Log');w2.addRow(['Slot','#','Outlet','Status','Actual time','Work completed','Remarks']);[['am','10 AM'],['pm','10 PM']].forEach(([k,lab])=>b.calls[k].forEach((r,j)=>{if(callUsedRow(r))w2.addRow([lab,j+1,r.n,CALL_L[k][r.s]||'',r.tm||'',CALL_W[r.w]||'',r.t]);}));w2.getRow(1).font={bold:true};[8,5,30,18,12,16,46].forEach((x,i)=>{w2.getColumn(i+1).width=x;});}
@@ -12089,7 +12427,7 @@ function tripHtml(d){
    +(v.length>1&&!P.every(Boolean)?'<small style="color:#D6923B">Type the km yourself: no saved location for '+esc(v.filter(x=>!point(x)).map(stopName).join(', '))+'.</small>':'<small style="color:var(--muted)">Km is an estimate from saved locations. Correct it if your route differs.</small>')+'</div>';
 }
 const detText=x=>[x.det,x.route||'',num(x.km)>0?x.km+' km':'',x.place].filter(Boolean).join(' · ');
-const STMT_CSS='<style>.nsx{background:#fff;color:#111827;border-radius:6px;border:1px solid #cbd5e1;overflow:hidden;margin:12px 0;font-size:13px}.nsx-h{background:#172554;color:#fff;text-align:center;padding:12px}.nsx-h b{display:block;font-size:16px;letter-spacing:1px}.nsx-h span{font-size:11px;letter-spacing:2px}.nsx-m{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;padding:10px 12px;border-bottom:2px solid #172554}.nsx table{width:100%;border-collapse:collapse;min-width:0}.nsx th{background:#e8ecf5;color:#172554;font-size:11px;text-transform:uppercase;padding:7px 8px;text-align:left}.nsx td{padding:9px 8px;border-top:1px solid #e2e8f0;vertical-align:top;text-align:left;color:#111827}.nsx .r{text-align:right;white-space:nowrap}.nsx .d td{background:#f8fafc;font-weight:700;color:#172554;font-size:12px}.nsx small{display:block;color:#475569;margin-top:2px}.nsx .nb{color:#b91c1c;font-weight:700}.nsx button{font-size:11px;padding:4px 10px;margin:6px 6px 0 0;border:1px solid #94a3b8;border-radius:4px;background:#fff;color:#172554;cursor:pointer}.nsx .t td{background:#172554;color:#fff;font-weight:700;font-size:14px}</style>';
+const STMT_CSS='<style>.nsx{background:#fff;color:#111827;border-radius:6px;border:1px solid #cbd5e1;overflow:hidden;margin:12px 0;font-size:13px}.nsx-h{background:#172554;color:#fff;text-align:center;padding:12px}.nsx-h b{display:block;font-size:16px;letter-spacing:1px}.nsx-h span{font-size:11px;letter-spacing:2px}.nsx-m{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;padding:10px 12px;border-bottom:2px solid #172554}.nsx table{width:100%;border-collapse:collapse;min-width:0}.nsx th{background:#e8ecf5;color:#172554;font-size:11px;text-transform:uppercase;padding:7px 8px;text-align:left}.nsx td{padding:9px 8px;border-top:1px solid #e2e8f0;vertical-align:top;text-align:left;color:#111827}.nsx .r{text-align:right;white-space:nowrap}.nsx .d td{background:#f8fafc;font-weight:700;color:#172554;font-size:12px}.nsx small{display:block;color:#475569;margin-top:2px}.nsx .nb{color:#b91c1c;font-weight:700}.nsx button{font-size:11px;padding:4px 10px;margin:6px 6px 0 0;border:1px solid #94a3b8;border-radius:4px;background:#fff;color:#172554;cursor:pointer}.nsx .t td{background:#172554;color:#fff;font-weight:700;font-size:14px}.nsx,.nsx .nsx-m,.nsx .nsx-m *,.nsx tbody tr td,.nsx tbody tr td b,.nsx tbody tr:hover td{color:#111827!important}.nsx tbody tr td,.nsx tbody tr:hover td{background:#fff!important;font-size:13px}.nsx tbody tr td small{color:#374151!important;font-size:12px}.nsx tbody tr td .nb,.nsx tbody tr td small.nb{color:#b91c1c!important}.nsx thead tr th{background:#e8ecf5!important;color:#172554!important}.nsx .nsx-h,.nsx .nsx-h b,.nsx .nsx-h span{color:#fff!important}.nsx tbody tr.d td{background:#eef1f8!important;color:#172554!important}.nsx tbody tr.t td,.nsx tbody tr.t:hover td{background:#172554!important;color:#fff!important}.nsx button{background:#fff!important;color:#172554!important;min-height:34px;font-size:13px!important}</style>';
 function statement(L,tot){
   let h=STMT_CSS+'<div class="nsx"><div class="nsx-h"><b>BOLAS AGRO</b><span>EXPENSE STATEMENT</span></div><div class="nsx-m"><div>Name: <b>'+esc(whoName())+'</b></div><div>Period: <b>'+esc(periodName())+'</b></div></div><table><thead><tr><th>No.</th><th>Particulars</th><th class="r">Amount (₹)</th></tr></thead><tbody>';
   let day=null;
@@ -14400,7 +14738,7 @@ async function remind(){
     const d=await ref(t).get();
     if(d.exists&&(d.data().items||[]).length){hideReminder();return;}
     if(!$('plRemind')){const r=document.createElement('div');r.id='plRemind';r.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:9000;background:#172554;color:#fff;border-radius:12px;padding:12px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 20px #0008';
-      r.innerHTML='<span style="flex:1;font-size:14px">📌 Add today’s visit plan</span><button type="button" style="padding:8px 12px;border:0;border-radius:8px;font-weight:700">Add plan</button><button type="button" aria-label="Later" style="background:none;border:0;color:#fff;font-size:18px">✕</button>';
+      r.innerHTML='<span style="flex:1;font-size:14px">📌 Add today’s visit plan</span><button type="button" style="padding:8px 12px;border:0;border-radius:8px;font-weight:700;background:#fff;color:#172554">Add plan</button><button type="button" aria-label="Later" style="background:none;border:0;color:#fff;font-size:18px">✕</button>';
       const b=r.querySelectorAll('button');b[0].onclick=()=>{hideReminder();openPlan();};b[1].onclick=hideReminder;document.body.appendChild(r);}
     if(notified!==t&&window.Notification&&Notification.permission==='granted'&&navigator.serviceWorker&&navigator.serviceWorker.controller){notified=t;navigator.serviceWorker.ready.then(s=>s.showNotification('📌 Add today’s visit plan',{body:'Where will you visit today?',tag:'bolas-dayplan'})).catch(()=>{});}
   }catch(e){console.warn('nso_plan:',e);}
@@ -14442,7 +14780,7 @@ function push(){
 function ask(){
   if(document.getElementById('nsoGate'))return;
   const g=document.createElement('div');g.id='nsoGate';g.style.cssText='position:fixed;inset:0;z-index:9500;background:#000c;display:flex;align-items:center;justify-content:center;padding:18px';
-  g.innerHTML='<div class="setup-card" style="width:100%;max-width:360px"><h3 style="margin:0 0 6px">NSO manager details</h3><p style="font-size:13px;color:var(--muted);margin:0 0 10px">Both are required. They are printed on your expense claim.</p><label style="display:block">Manager name *<input id="gName" class="pc-input" maxlength="60" autocomplete="name"></label><label style="display:block;margin-top:8px">Employee ID *<input id="gId" class="pc-input" maxlength="30"></label><div id="gMsg" style="color:#E15C5C;font-size:12px;margin-top:6px"></div><div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="pro-btn primary" id="gSave">Save and continue</button><button type="button" class="pro-btn" id="gBack">Back</button></div></div>';
+  g.innerHTML='<div class="setup-card" style="width:100%;max-width:360px"><h3 style="margin:0 0 6px">NSO manager details</h3><p style="font-size:13px;color:var(--muted);margin:0 0 10px">Both are required. They are printed on your expense claim.</p><label style="display:block">Manager name *<input id="gName" class="pc-input" maxlength="60" autocomplete="name"></label><label style="display:block;margin-top:8px">Employee ID *<input id="gId" class="pc-input" maxlength="30"></label><div id="gMsg" style="color:#E15C5C;font-size:12px;margin-top:6px"></div><button type="button" id="gSave" style="display:block;width:100%;min-height:48px;border-radius:10px;font-size:15px;font-weight:700;margin-top:14px;border:0;background:#1d4ed8;color:#fff">✓ Save and continue</button><button type="button" id="gBack" style="display:block;width:100%;min-height:48px;border-radius:10px;font-size:15px;font-weight:700;margin-top:10px;border:1px solid #8D97AB;background:#1f2533;color:#fff">← Leave without saving</button></div>';
   document.body.appendChild(g);
   const $=i=>document.getElementById(i),c=cache();$('gName').value=c.name||'';$('gId').value=c.id||'';
   $('gBack').onclick=()=>{close();switchTab(5);};
@@ -14450,6 +14788,7 @@ function ask(){
     const name=$('gName').value.trim(),id=$('gId').value.trim();
     if(name.length<3||!id){$('gMsg').textContent='Enter your full name and Employee ID.';return;}
     keep({name,id,synced:false});close();push();
+    const t=document.createElement('div');t.textContent='✓ Details saved';t.style.cssText='position:fixed;left:16px;right:16px;top:calc(16px + env(safe-area-inset-top,0px));z-index:9600;background:#166534;color:#fff;padding:12px;border-radius:10px;text-align:center;font-weight:700';document.body.appendChild(t);setTimeout(()=>t.remove(),3000);
   };
 }
 async function check(){
@@ -14517,4 +14856,121 @@ function init(){
 init();
 })();
 </script>
+<style>
+#panel19 .nso-hint{font-size:13px;color:var(--muted);padding:8px 2px}
+#panel19 details.nso-cat{border:1px solid var(--border);border-radius:12px;margin:8px 0;padding:0 10px}
+#panel19 details.nso-cat>summary{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:52px;font-size:15px;font-weight:700;cursor:pointer}
+#panel19 .nso-cnt{font-size:12px;color:var(--muted);white-space:nowrap}
+#panel19 .nso-allyes{width:100%;min-height:40px;margin-bottom:6px}
+#panel19 .nso-sr{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:12px 0;border-top:1px solid var(--border)}
+#panel19 .nso-sr .nso-sl{font-size:15px;line-height:1.4}
+#panel19 .nso-sr .nso-seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:100%}
+#panel19 .nso-sr .nso-seg .nso-tk{min-height:46px;width:100%;padding:0 2px;font-size:13px;font-weight:700;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text)}
+#panel19 .nso-sr .nso-seg .nso-tk.on{background:var(--c);border-color:var(--c);color:#fff}
+#panel19 .nso-act{font-size:12.5px;line-height:1.5;border-left:3px solid #b45309;padding:4px 10px}
+#panel19 .nso-sr .nso-pa{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#panel19 .nso-sr .nso-pa button{min-height:46px;justify-content:center}
+#panel19 .nso-res{display:flex;flex-direction:column;max-height:264px;overflow:auto;border-radius:10px}
+#panel19 .nso-res button{min-height:46px;flex:none;text-align:left;padding:8px 12px;border:0;border-bottom:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:14px}
+#panel19 .nso-picked{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+#panel19 .nso-picked div{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--border);border-radius:10px;padding:4px 4px 4px 12px;font-size:14px}
+#panel19 .nso-picked button{min-width:44px;min-height:40px;border:0;background:none;color:#F27676;font-size:18px}
+#panel19 .nso-sop-act{display:grid;grid-template-columns:1fr;gap:8px}
+#panel19 .nso-sop-b{padding-left:0;padding-right:0}
+</style>
+<style>#panel19 .nso-box{border:1px solid var(--border);border-radius:12px;padding:12px;margin:10px 0;display:flex;flex-direction:column;gap:8px}#panel19 .nso-row{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--border);padding-top:8px}#panel19 .nso-row small{display:block;color:var(--muted)}#panel19 .nso-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}#panel19 [data-x]{min-height:46px;justify-content:center}#panel19 .nso-exp{display:flex;flex-direction:column;gap:8px}</style>
+<script>
+// ══ OUTLET DOCUMENT EXPIRY REMINDERS — Firestore nso_docs/{outlet_type} ══
+(function(){
+const $=id=>document.getElementById(id), esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TYPES=['FSSAI certificate','Trade licence','Insurance','Labour licence','FoSTaC certificate','Fire extinguisher','Weighing scale stamping','Other'];
+const today=()=>localDateKey(new Date()), left=d=>Math.round((new Date(d)-new Date(today()))/864e5), dmy=d=>d.split('-').reverse().join('-');
+const can=()=>currentUser&&typeof canUseNsoEvent==='function'&&canUseNsoEvent();
+const status=n=>n<0?['Expired '+(-n)+' days ago','#F27676']:n===0?['Expires today','#F27676']:n<=30?[n+' days left','#D6923B']:[n+' days left','#4CC983'];
+let docs=[],box,btn,q='',note='';
+const read=async()=>(await db.collection('nso_docs').get()).docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>a.exp.localeCompare(b.exp));
+const outlets=()=>{try{return obAll().map(o=>o.name);}catch(e){return[];}};
+function rows(){
+  const list=docs.filter(d=>(d.outlet+' '+d.type).toLowerCase().includes(q.toLowerCase()));
+  box.querySelector('[data-rows]').innerHTML=list.length?list.map(d=>{const s=status(left(d.exp));return '<div class="nso-box"><b>'+esc(d.outlet)+'</b><span>'+esc(d.type)+' · '+dmy(d.exp)+'</span><b style="color:'+s[1]+'">'+s[0]+'</b><div class="nso-two"><button type="button" class="pro-btn" data-d="renew" data-id="'+esc(d.id)+'">Update date</button>'+(isOwner?'<button type="button" class="pro-btn" data-d="del" data-id="'+esc(d.id)+'">Delete</button>':'')+'</div></div>';}).join(''):'<div class="nso-hint">No documents found.</div>';
+}
+async function open(){
+  if(!can())return;switchTab(19);
+  ['nsoBook','nsoExp','nsoCov','nsoPlan','nsoSum'].forEach(i=>{if($(i))$(i).style.display='none';});
+  $('nsoSub').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===btn));box.style.display='';q='';
+  box.innerHTML='<div class="nso-box"><b>Add or update a document</b><input id="dcOut" class="pc-input" list="dcList" placeholder="🔍 Search outlet" autocomplete="off"><datalist id="dcList"></datalist><select id="dcType" class="pc-input">'+TYPES.map(t=>'<option>'+t+'</option>').join('')+'</select><label>Expiry date<input type="date" id="dcExp" class="pc-input"></label><button type="button" class="pro-btn primary" data-d="save">Save</button><div id="dcMsg" class="nso-hint">'+esc(note)+'</div></div><input type="search" id="dcQ" class="pc-input" placeholder="🔍 Search saved documents"><div data-rows><div class="nso-hint">Loading…</div></div>';
+  $('dcQ').oninput=e=>{q=e.target.value;rows();};
+  try{try{if(typeof obFire!=='undefined'&&!obFire.length)await p3LoadOutletDatalist();}catch(e){}$('dcList').innerHTML=outlets().map(n=>'<option value="'+esc(n)+'">').join('');docs=await read();rows();remind(docs);}
+  catch(e){box.querySelector('[data-rows]').textContent=e.code==='permission-denied'?'Publish the new Firestore rules, then reload.':'Could not load: '+(e.code||e.message);}
+}
+function save(){
+  const outlet=$('dcOut').value.trim(),type=$('dcType').value,exp=$('dcExp').value,msg=$('dcMsg');
+  if(!outlet||!exp){msg.textContent='Choose the outlet and expiry date.';return;}
+  if(outlets().length&&!outlets().includes(outlet)){msg.textContent='Choose the outlet from the list.';return;}
+  const id=(outlet+'_'+type).toLowerCase().replace(/[\/\s]+/g,'-').slice(0,150),d={outlet,type,exp,uid:currentUser.uid,by:currentUser.displayName||currentUser.email,at:Date.now()};
+  docs=docs.filter(x=>x.id!==id).concat(Object.assign({id},d)).sort((a,b)=>a.exp.localeCompare(b.exp));rows();msg.textContent='Sending…';
+  db.collection('nso_docs').doc(id).set(d).then(()=>{msg.textContent='✓ Saved.';}).catch(e=>{msg.textContent='Could not save ('+(e.code||e.message)+').';});
+}
+function remind(list){
+  const old=$('dcRemind');if(old)old.remove();
+  const due=list.filter(d=>left(d.exp)<=30);if(!due.length||box.style.display!=='none')return;
+  const r=document.createElement('div');r.id='dcRemind';r.style.cssText='position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:9000;background:#7c2d12;color:#fff;border-radius:12px;padding:12px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 20px #0008';
+  r.innerHTML='<span style="flex:1;font-size:14px">📄 '+due.length+' outlet document'+(due.length>1?'s':'')+' expired or due in 30 days</span><button type="button" style="padding:8px 14px;border:0;border-radius:8px;background:#fff;color:#7c2d12;font-weight:700">View</button><button type="button" aria-label="Later" style="background:none;border:0;color:#fff;font-size:18px">✕</button>';
+  const b=r.querySelectorAll('button');b[0].onclick=()=>{r.remove();open();};b[1].onclick=()=>r.remove();document.body.appendChild(r);
+}
+function init(){
+  const sub=$('nsoSub'),after=$('nsoExp');if(!sub||!after)return;
+  btn=document.createElement('button');btn.type='button';btn.textContent='📄 Documents';sub.appendChild(btn);
+  box=document.createElement('div');box.style.cssText='display:none;padding:8px';after.after(box);
+  const hide=()=>{box.style.display='none';btn.classList.remove('on');};
+  btn.onclick=()=>{note='';open();};
+  sub.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b!==btn)hide();},true);
+  const _s=switchTab;switchTab=function(t){_s(t);if(t===19)hide();};
+  box.addEventListener('click',async e=>{const b=e.target.closest('[data-d]');if(!b)return;const a=b.dataset.d,d=docs.find(x=>x.id===b.dataset.id);
+    if(a==='save')save();
+    else if(a==='renew'&&d){$('dcOut').value=d.outlet;$('dcType').value=d.type;$('dcExp').value=d.exp;$('dcExp').focus();$('dcOut').scrollIntoView({behavior:'smooth',block:'center'});}
+    else if(a==='del'&&d&&isOwner&&confirm('Delete this document date?')){try{await db.collection('nso_docs').doc(d.id).delete();docs=docs.filter(x=>x.id!==d.id);rows();}catch(x){alert('Could not delete ('+(x.code||x.message)+').');}}});
+  firebase.auth().onAuthStateChanged(()=>{docs=[];hide();const r=$('dcRemind');if(r)r.remove();setTimeout(async()=>{if(!can())return;try{remind(await read());}catch(e){console.warn('nso_docs:',e);}},6000);});
+}
+init();
+})();
+</script>
+<style>
+#nsoGroups{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
+#nsoGroups button{min-height:48px;border-radius:12px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-weight:700;font-size:13px}
+#nsoGroups button.on{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+#nsoSub button.nso-off{display:none!important}
+#panel19 .nso-steps{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface,#151922);padding:8px 0}
+#panel19 .nso-steps button{min-height:50px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:11px;padding:2px}
+#panel19 .nso-steps button b{display:block;font-size:15px}
+#panel19 .nso-steps button.on{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+#panel19 .nso-v[data-step="1"] [data-s]:not([data-s="1"]),#panel19 .nso-v[data-step="2"] [data-s]:not([data-s="2"]),#panel19 .nso-v[data-step="3"] [data-s]:not([data-s="3"]),#panel19 .nso-v[data-step="4"] [data-s]:not([data-s="4"]),#panel19 .nso-v[data-step="5"] [data-s]:not([data-s="5"]){display:none!important}
+#panel19 .nso-next,#panel19 .nso-yet{width:100%;min-height:48px;justify-content:center;margin:8px 0}
+#panel19 .nso-v[data-step="5"] .nso-next{display:none}
+#panel19 .nso-pen{min-height:36px;border:1px solid var(--border);border-radius:8px;background:var(--surface2);color:var(--text);font-size:12px;padding:0 10px}
+#panel19 .nso-flash{outline:3px solid #5B7FE0;outline-offset:2px}
+</style>
+<style>
+@media (max-width:700px){
+#panel19 .nso-v{overflow:visible;padding-left:8px;padding-right:8px}
+#panel19 .nso-sec{padding-left:6px;padding-right:6px}
+#panel19 .nso-g{grid-template-columns:1fr}
+#panel19 input:not([type=checkbox]),#panel19 select,#panel19 textarea{font-size:16px;min-height:48px;width:100%;box-sizing:border-box}
+#panel19 .nso-v button,#panel19 .pro-btn{min-height:46px;touch-action:manipulation}
+#panel19 .nso-res button{font-size:16px;min-height:52px}
+}
+#panel19 .nso-nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+#panel19 .nso-nav button{justify-content:center;font-size:15px;font-weight:700}
+#panel19 .nso-v .nso-vsave{position:sticky;bottom:0;z-index:6;background:var(--surface,#151922);border-top:1px solid var(--border);display:flex;flex-direction:column;gap:6px;padding-top:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+#panel19 .nso-v .nso-vsave [data-act="savev"]{width:100%!important;align-self:stretch!important;justify-content:center}
+@media (max-width:700px){#panel19 .section-head p{display:none}}
+#panel19 .nso-vsave .nso-vsub{display:none}
+#panel19 .nso-v[data-step="1"] .nso-back{visibility:hidden}
+#panel19 .nso-v[data-step="5"] .nso-next{display:flex;visibility:hidden}
+</style>
+<style>
+#panel19 .nso-quick{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+#panel19 .nso-quick button{min-height:44px;padding:6px 12px;border-radius:22px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:13px}
+#panel19 .nso-resume{width:100%;min-height:52px;justify-content:center;margin:8px 0}
+</style>
 </body>
