@@ -11421,7 +11421,7 @@ function sopRow(v,k,ci,ro){
     return '<div class="nso-sr nso-c'+(x.s==='no'?' no':'')+'" data-ci="'+ci+'"><input data-f="ct" class="pc-input nso-ci" value="'+esc(x.t)+'" placeholder="Type a new SOP point"'+(ro?' disabled':'')+'>'+ticks(x.s,ro)+((x.s==='no'||x.s==='ok')&&!ro?phBtns():'')+(ro?'':'<button type="button" class="nso-tk nso-x" data-act="delc" title="Remove this point">✕</button>')+(x.s==='no'?'<input data-f="cn" class="pc-input nso-cn" value="'+esc(x.n||'')+'" placeholder="Write the problem as it should print, e.g. Store is not clean"'+(ro?' disabled':'')+'>':'')+(x.s==='no'||x.s==='ok'?sopThumbs(x.p,ro):'')+'</div>';}
   const s=(v.chk||{})[k]||'',m=SOPI[k],bad=s==='no'||s==='avg';
   return '<div class="nso-sr'+(s==='no'?' no':s==='avg'?' avg':'')+'" data-key="'+k+'"><span class="nso-sl">'+esc(SOPL[k])+'</span>'+ticks(s,ro)
-    +(bad?'<input data-why="'+k+'" class="pc-input nso-why" value="'+esc((v.why||{})[k]||'')+'" placeholder="Reason / qty (optional)"'+(ro?' disabled':'')+'>'+(m?'<div class="nso-act"><b>Do this:</b> '+esc(m.act)+'<br>'+esc(m.who)+' · '+esc(m.due)+'</div>':''):'')
+    +(bad?partsHtml(v,k,ro)+'<input data-why="'+k+'" class="pc-input nso-why" value="'+esc((v.why||{})[k]||'')+'" placeholder="Reason / qty (optional)"'+(ro?' disabled':'')+'>'+(m?'<div class="nso-act"><b>Do this:</b> '+esc(m.act)+'<br>'+esc(m.who)+' · '+esc(m.due)+'</div>':''):'')
     +((s==='ok'||bad)&&!ro?phBtns():'')+(s==='ok'||bad?sopThumbs((v.chkP||{})[k],ro):'')+'</div>';
 }
 function rowRefresh(row,v){   // redraw one SOP row in place (keeps the checklist open and the scroll position)
@@ -11430,6 +11430,13 @@ function rowRefresh(row,v){   // redraw one SOP row in place (keeps the checklis
   n.querySelectorAll('img[data-bid]').forEach(im=>BolasImg.get(im.dataset.bid).then(u=>{if(u)im.src=u;}));
   const d=n.closest('details[data-cn]');if(d)d.querySelector('.nso-cnt').textContent=catDone(v,SOP[+d.dataset.cn][1]);
 }
+// points that cover several things: on No / Average, tap which one is not good
+const PARTS=[[/^Floor, mat/i,'Floor|Mat|Front glass|Billing counter'],[/spider web/i,'Signage|Lights|Ceiling'],[/^Fridge clean/i,'Inside|Top'],[/^No cartons/i,'Cartons|Water can|Waste|Customer area|Entrance'],
+  [/^Racks and products/i,'Racks|Products'],[/^Fridge branding/i,'Fridge branding|Front glass sticker'],[/^Signage board/i,'Signage board|Bolas logo'],[/^Shutter/i,'Shutter|Door handle|Ceiling|Wall'],[/^Wi-?Fi/i,'Wi-Fi|CCTV backup'],
+  [/^TV, printer/i,'TV|Printer|Laptop|Scanner'],[/^Chairs/i,'Chairs|Stool|Water can stand|Standee'],[/^Packs /i,'Dirty|Unsealed|Damaged|Leaking'],[/^Uniform/i,'Uniform|T-shirt|Shoes'],[/^Price tags/i,'Racks|Island|Fridge'],[/^Spoon/i,'Spoon|Tissue']];
+const partsOf=k=>{const p=PARTS.find(x=>x[0].test(SOPL[k]||''));return p?p[1].split('|'):[];};
+const whyList=t=>String(t||'').split(',').map(x=>x.trim()).filter(Boolean);
+const partsHtml=(v,k,ro)=>{const a=partsOf(k),on=whyList((v.why||{})[k]);return a.length?'<div class="nso-hint">What is not good?</div><div class="nso-parts">'+a.map(p=>'<button type="button" data-part="'+esc(p)+'" class="'+(on.includes(p)?'on':'')+'"'+(ro?' disabled':'')+'>'+esc(p)+'</button>').join('')+'</div>':'';};
 const openCat=new Set();
 const catDone=(v,a)=>a.filter(([k])=>(v.chk||{})[k]).length+'/'+a.length;
 function sopHtml(v,ro){
@@ -11564,9 +11571,9 @@ function callsHtml(b,ro){
        +'<input type="time" class="pc-input"'+a+' data-k="tm" title="Actual '+(k==='am'?'opening':'closing')+' time" value="'+esc(r.tm)+'"'+dis+'>'
        +'<select class="pc-input"'+a+' data-k="w"'+dis+'><option value="">Work completed?</option>'+Object.keys(CALL_W).map(x=>'<option value="'+x+'"'+(r.w===x?' selected':'')+'>Work completed: '+CALL_W[x]+'</option>').join('')+'</select>'
        +'<input class="pc-input"'+a+' data-k="t" placeholder="Remarks — reason, who you spoke to" value="'+esc(r.t)+'"'+dis+'></div>';}).join('')+'</div>';
-  return '<div class="nso-card nso-calls">'+dl+'<div class="nso-sech">Daily call log <small>· '+callSummary(c)+'</small></div>'
+  return '<details class="nso-card nso-calls"'+(window.nsoCallsOpen?' open':'')+' ontoggle="window.nsoCallsOpen=this.open"><summary class="nso-sech" style="min-height:48px;cursor:pointer">📞 Daily call log <small>· '+callSummary(c)+' · tap to open</small></summary>'+dl
     +slot('am','10 AM calls','Is the outlet open? Opened on time or late, and the actual opening time.')+slot('pm','10 PM calls','Did it close on time or early? Was the day’s work completed?')
-    +(ro?'':'<div class="nso-ag"><button type="button" class="pro-btn sm" data-act="callprev">↻ Use outlets from my last call log</button><button type="button" class="pro-btn sm" data-act="callics">📅 Add daily reminders (issues + calls) to phone calendar</button>'+(window.Notification&&Notification.permission==='default'?'<button type="button" class="pro-btn sm" data-act="callnotif">🔔 Turn on notifications</button>':'')+'</div>')+'</div>';
+    +(ro?'':'<div class="nso-ag"><button type="button" class="pro-btn sm" data-act="callprev">↻ Use outlets from my last call log</button><button type="button" class="pro-btn sm" data-act="callics">📅 Add daily reminders (issues + calls) to phone calendar</button>'+(window.Notification&&Notification.permission==='default'?'<button type="button" class="pro-btn sm" data-act="callnotif">🔔 Turn on notifications</button>':'')+'</div>')+'</details>';
 }
 function refreshCalls(){const el=document.querySelector('#nsoBook .nso-calls');if(el&&book)el.outerHTML=callsHtml(book,false);const bn=$('nsoCallBanner');if(bn)bn.innerHTML=bannerHtml();const sx=$('nsoStat');if(sx)sx.innerHTML=statHtml();}
 $('nsoBook').addEventListener('input',e=>{const t=e.target; if(t.id==='nsoPasteTxt'){pasteTxt=t.value;return;}
@@ -12120,9 +12127,9 @@ function decorate(el){
   el.dataset.wz=1;const v=vOf(el);
   [...el.children].forEach(c=>{
     if(!c.classList.contains('nso-sec')||c.classList.contains('nso-vsave'))return;
-    if(c.querySelector('[data-last]')){[...c.children].forEach(x=>{const box=x.classList.contains('nso-box'),fin=(box&&x.querySelector('[data-x="sign"],img[alt="signature"]'))||x.dataset.x==='report';x.dataset.s=fin?5:box?4:1;});return;}
-    c.dataset.s=c.querySelector('[data-f="outlet"]')||c.classList.contains('nso-open')?1:c.querySelector('.nso-sop')?2:c.querySelector('[data-f="rem"]')?5:3;
-    if(c.dataset.s==='2'){const n=leftKeys(v).length,b=document.createElement('button');b.type='button';b.className='pro-btn nso-yet';b.dataset.yet=1;b.textContent=n?'⏭ Yet to fill ('+n+')':'✓ All points answered';b.disabled=!n;c.prepend(b);}
+    if(c.querySelector('[data-last]')){[...c.children].forEach(x=>{const box=x.classList.contains('nso-box'),fin=(box&&x.querySelector('[data-x="sign"],img[alt="signature"]'))||x.dataset.x==='report';x.dataset.sec=fin?5:box?4:1;});return;}
+    c.dataset.sec=c.querySelector('[data-f="outlet"]')||c.classList.contains('nso-open')?1:c.querySelector('.nso-sop')?2:c.querySelector('[data-f="rem"]')?5:3;
+    if(c.dataset.sec==='2'){const n=leftKeys(v).length,b=document.createElement('button');b.type='button';b.className='pro-btn nso-yet';b.dataset.yet=1;b.textContent=n?'⏭ Yet to fill ('+n+')':'✓ All points answered';b.disabled=!n;c.prepend(b);}
   });
   const bar=document.createElement('div');bar.className='nso-steps';bar.innerHTML=STEPS.map((t,i)=>'<button type="button" data-go="'+(i+1)+'"><b>'+(i+1)+'</b>'+t+'</button>').join('');
   const next=document.createElement('button');next.type='button';next.className='pro-btn nso-next';next.dataset.next=1;next.textContent='Next →';
@@ -12172,17 +12179,27 @@ $('nsoBook').addEventListener('click',e=>{
 // four tab groups instead of one long row
 setTimeout(()=>{
   const sub=$('nsoSub');if(!sub||$('nsoGroups'))return;
-  const G=[['Visit',/Day Book|Documents/],['Plan',/Day Plan|Planner|Coverage/],['Expenses',/Expenses/],['Summary',/Summary|Head Report/]];
+  const G=[['Plan',/Day Plan|Planner|Coverage/],['Visit',/Day Book|Documents/],['Expenses',/Expenses/],['Summary',/Summary|Head Report/]];
   const bar=document.createElement('div');bar.id='nsoGroups';bar.innerHTML=G.map(([n],i)=>'<button type="button" data-g="'+i+'">'+n+'</button>').join('');sub.before(bar);
   const idx=b=>G.findIndex(([,re])=>re.test(b.textContent));let cur=0;
   const show=()=>{[...sub.querySelectorAll('button')].forEach(b=>b.classList.toggle('nso-off',idx(b)>=0&&idx(b)!==cur));[...bar.children].forEach((b,i)=>b.classList.toggle('on',i===cur));};
   new MutationObserver(()=>show()).observe(sub,{childList:true});
   sub.addEventListener('click',e=>{const x=e.target.closest('button');if(x&&idx(x)>=0){cur=idx(x);show();}},true);
   // the reminder banners open a tab directly, so follow them too
-  document.addEventListener('click',e=>{const g=e.target.closest('#plRemind button')?1:e.target.closest('#dcRemind button')?0:-1;if(g>=0){cur=g;show();}},true);
+  document.addEventListener('click',e=>{const g=e.target.closest('#plRemind button')?0:e.target.closest('#dcRemind button')?1:-1;if(g>=0){cur=g;show();}},true);
   bar.onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;cur=+b.dataset.g;show();const f=[...sub.querySelectorAll('button')].find(x=>idx(x)===cur&&x.style.display!=='none');if(f)f.click();};
   show();
+  document.addEventListener('click',e=>{if(e.target.closest('.tab[data-tab="19"]'))setTimeout(()=>{const p=$('nsoPlanBtn');if(p)p.click();},50);});
 },0);
+// “Start visit” from the Day Plan opens that outlet in the Day Book
+window.nsoStartVisit=name=>{
+  const day=[...$('nsoSub').querySelectorAll('button[data-v="book"]')][0];if(day)day.click();
+  let tries=0;(function go(){
+    if(!book||date!==today()||book.uid!==currentUser.uid){if(++tries<25)return setTimeout(go,200);return say('Choose today’s date in the Day Book, then select the outlet.',false);}
+    let v=book.visits.find(x=>x.outlet===name)||book.visits.find(x=>!String(x.outlet).trim());
+    if(!v){v=blankV();book.visits.push(v);}v.outlet=name;stepOf.set(v.id,1);touch(v);renderBook();
+  })();
+};
 // ══ Less tapping on phones: move to the next question, swipe between steps ══
 $('nsoBook').addEventListener('click',e=>{
   const t=e.target.closest('[data-act="tick"]'),row=t&&t.closest('[data-key]'),el=t&&t.closest('.nso-v');
@@ -12198,6 +12215,8 @@ $('nsoBook').addEventListener('touchend',e=>{
   if(Math.abs(dx)<80||Math.abs(dy)>Math.abs(dx)/2)return;const now=+el.dataset.step||1,n=Math.max(1,Math.min(5,now+(dx<0?1:-1)));
   if(n!==now){setStep(el,n);el.querySelector('.nso-steps').scrollIntoView({behavior:'smooth',block:'start'});}
 },{passive:true});
+$('nsoBook').addEventListener('click',e=>{const b=e.target.closest('[data-part]');if(!b||!book)return;const row=b.closest('[data-key]'),k=row.dataset.key,v=visOf(b),a=whyList((v.why||{})[k]),p=b.dataset.part,i=a.indexOf(p);
+  if(i<0)a.push(p);else a.splice(i,1);v.why=Object.assign({},v.why,{[k]:a.join(', ')});b.classList.toggle('on',i<0);row.querySelector('[data-why]').value=v.why[k];touch(v);});
 $('nsoBook').addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.sop){if(d.open)openSop.add(d.dataset.sop);else openSop.delete(d.dataset.sop);}},true);
 $('nsoBook').addEventListener('click',async e=>{
   const a=e.target.dataset.act; if(!a||!book)return; const vc=e.target.closest('[data-vi]'),fe=e.target.closest('.nso-f');
@@ -14705,7 +14724,7 @@ function render(){
     +'<div class="nso-sec"><label>Outlet / place to visit<input id="plPlace" list="plList" class="pc-input ob-free" autocomplete="off" placeholder="Type to search"></label><datalist id="plList">'+names().map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist>'
     +'<label>Time<input type="time" id="plTime" class="pc-input"></label><label>Purpose<input id="plWhy" class="pc-input" placeholder="e.g. stock check, staff training"></label>'
     +'<button type="button" class="pro-btn primary" data-act="add" style="margin-top:8px">+ Add to plan</button><div style="font-size:12px;color:var(--muted);margin-top:6px">'+esc(note)+'</div></div>'
-    +items.map((x,i)=>'<div class="nso-sec" data-i="'+i+'" style="display:flex;gap:10px;align-items:center"><input type="checkbox" data-act="done" '+(x.done?'checked':'')+' style="width:22px;height:22px" aria-label="Visited"><div style="flex:1"><b>'+(x.time?esc(x.time)+' · ':'')+esc(x.place)+'</b><div style="font-size:12px;color:var(--muted)">'+esc(x.why||'')+(x.done?' · Visited':'')+'</div></div><button type="button" class="pro-btn sm danger" data-act="del">Remove</button></div>').join('')
+    +items.map((x,i)=>'<div class="nso-sec" data-i="'+i+'" style="display:flex;gap:10px;align-items:center"><input type="checkbox" data-act="done" '+(x.done?'checked':'')+' style="width:22px;height:22px" aria-label="Visited"><div style="flex:1"><b>'+(x.time?esc(x.time)+' · ':'')+esc(x.place)+'</b><div style="font-size:12px;color:var(--muted)">'+esc(x.why||'')+(x.done?' · Visited':'')+'</div></div>'+(day===today()&&!x.done?'<button type="button" class="pro-btn sm primary" data-act="start">Start visit</button>':'')+'<button type="button" class="pro-btn sm danger" data-act="del">Remove</button></div>').join('')
     +(others.length?'<h3 style="margin:14px 0 6px;font-size:14px">Team plans</h3>'+others.map(o=>'<div class="nso-sec"><b>'+esc(o.name)+'</b>'+(o.items||[]).map(x=>'<div style="font-size:13px">'+(x.done?'✅ ':'• ')+(x.time?esc(x.time)+' · ':'')+esc(x.place)+(x.why?' — '+esc(x.why):'')+'</div>').join('')+'</div>').join(''):'')+'</div>';
   box.innerHTML=h;
 }
@@ -14737,8 +14756,8 @@ async function remind(){
     if(p){send(t,p);if(p.length){hideReminder();return;}}
     const d=await ref(t).get();
     if(d.exists&&(d.data().items||[]).length){hideReminder();return;}
-    if(!$('plRemind')){const r=document.createElement('div');r.id='plRemind';r.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:9000;background:#172554;color:#fff;border-radius:12px;padding:12px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 20px #0008';
-      r.innerHTML='<span style="flex:1;font-size:14px">📌 Add today’s visit plan</span><button type="button" style="padding:8px 12px;border:0;border-radius:8px;font-weight:700;background:#fff;color:#172554">Add plan</button><button type="button" aria-label="Later" style="background:none;border:0;color:#fff;font-size:18px">✕</button>';
+    if(!$('plRemind')){const r=document.createElement('div');r.id='plRemind';r.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:450;background:#172554;color:#fff;border-radius:12px;padding:12px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 20px #0008';
+      r.innerHTML='<span style="flex:1;font-size:14px">📌 Add today’s visit plan</span><button type="button" style="padding:8px 12px;border:0;border-radius:8px;font-weight:700;background:#fff!important;color:#172554!important;-webkit-text-fill-color:#172554!important">Add plan</button><button type="button" aria-label="Later" style="background:none;border:0;color:#fff;font-size:18px">✕</button>';
       const b=r.querySelectorAll('button');b[0].onclick=()=>{hideReminder();openPlan();};b[1].onclick=hideReminder;document.body.appendChild(r);}
     if(notified!==t&&window.Notification&&Notification.permission==='granted'&&navigator.serviceWorker&&navigator.serviceWorker.controller){notified=t;navigator.serviceWorker.ready.then(s=>s.showNotification('📌 Add today’s visit plan',{body:'Where will you visit today?',tag:'bolas-dayplan'})).catch(()=>{});}
   }catch(e){console.warn('nso_plan:',e);}
@@ -14755,6 +14774,7 @@ function init(){
   box.addEventListener('click',e=>{const a=e.target.dataset.act;
     if(a==='add'){const place=$('plPlace').value.trim();if(!place){note='Choose where you will visit.';return render();}
       save(items.concat({place,time:$('plTime').value,why:$('plWhy').value.trim(),done:false}).sort((x,y)=>(x.time||'99').localeCompare(y.time||'99')));}
+    else if(a==='start'){const i=+e.target.closest('[data-i]').dataset.i;if(window.nsoStartVisit)window.nsoStartVisit(items[i].place);}
     else if(a==='del'){const i=+e.target.closest('[data-i]').dataset.i;save(items.filter((x,j)=>j!==i));}});
   firebase.auth().onAuthStateChanged(()=>{hideReminder();setTimeout(remind,4000);});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)remind();});
@@ -14914,8 +14934,8 @@ function save(){
 function remind(list){
   const old=$('dcRemind');if(old)old.remove();
   const due=list.filter(d=>left(d.exp)<=30);if(!due.length||box.style.display!=='none')return;
-  const r=document.createElement('div');r.id='dcRemind';r.style.cssText='position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:9000;background:#7c2d12;color:#fff;border-radius:12px;padding:12px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 20px #0008';
-  r.innerHTML='<span style="flex:1;font-size:14px">📄 '+due.length+' outlet document'+(due.length>1?'s':'')+' expired or due in 30 days</span><button type="button" style="padding:8px 14px;border:0;border-radius:8px;background:#fff;color:#7c2d12;font-weight:700">View</button><button type="button" aria-label="Later" style="background:none;border:0;color:#fff;font-size:18px">✕</button>';
+  const r=document.createElement('div');r.id='dcRemind';r.style.cssText='position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:450;background:#7c2d12;color:#fff;border-radius:12px;padding:12px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 20px #0008';
+  r.innerHTML='<span style="flex:1;font-size:14px">📄 '+due.length+' outlet document'+(due.length>1?'s':'')+' expired or due in 30 days</span><button type="button" style="padding:8px 14px;border:0;border-radius:8px;background:#fff!important;color:#7c2d12!important;-webkit-text-fill-color:#7c2d12!important;font-weight:700">View</button><button type="button" aria-label="Later" style="background:none;border:0;color:#fff;font-size:18px">✕</button>';
   const b=r.querySelectorAll('button');b[0].onclick=()=>{r.remove();open();};b[1].onclick=()=>r.remove();document.body.appendChild(r);
 }
 function init(){
@@ -14944,7 +14964,7 @@ init();
 #panel19 .nso-steps button{min-height:50px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:11px;padding:2px}
 #panel19 .nso-steps button b{display:block;font-size:15px}
 #panel19 .nso-steps button.on{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
-#panel19 .nso-v[data-step="1"] [data-s]:not([data-s="1"]),#panel19 .nso-v[data-step="2"] [data-s]:not([data-s="2"]),#panel19 .nso-v[data-step="3"] [data-s]:not([data-s="3"]),#panel19 .nso-v[data-step="4"] [data-s]:not([data-s="4"]),#panel19 .nso-v[data-step="5"] [data-s]:not([data-s="5"]){display:none!important}
+#panel19 .nso-v[data-step="1"] [data-sec]:not([data-sec="1"]),#panel19 .nso-v[data-step="2"] [data-sec]:not([data-sec="2"]),#panel19 .nso-v[data-step="3"] [data-sec]:not([data-sec="3"]),#panel19 .nso-v[data-step="4"] [data-sec]:not([data-sec="4"]),#panel19 .nso-v[data-step="5"] [data-sec]:not([data-sec="5"]){display:none!important}
 #panel19 .nso-next,#panel19 .nso-yet{width:100%;min-height:48px;justify-content:center;margin:8px 0}
 #panel19 .nso-v[data-step="5"] .nso-next{display:none}
 #panel19 .nso-pen{min-height:36px;border:1px solid var(--border);border-radius:8px;background:var(--surface2);color:var(--text);font-size:12px;padding:0 10px}
@@ -14972,5 +14992,10 @@ init();
 #panel19 .nso-quick{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 #panel19 .nso-quick button{min-height:44px;padding:6px 12px;border-radius:22px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:13px}
 #panel19 .nso-resume{width:100%;min-height:52px;justify-content:center;margin:8px 0}
+</style>
+<style>
+#panel19 .nso-parts{display:flex;flex-wrap:wrap;gap:8px}
+#panel19 .nso-parts button{min-height:46px;padding:6px 14px;border-radius:23px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:14px}
+#panel19 .nso-parts button.on{background:#b91c1c;border-color:#b91c1c;color:#fff}
 </style>
 </body>
