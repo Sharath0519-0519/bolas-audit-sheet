@@ -11858,7 +11858,7 @@ function renderBook(){
   if(!b.visits.length)h+='<div class="nso-empty"><span class="nso-empty-i">'+ICO.book+'</span><b>No outlet visits for this date</b><span>'+(ro?'This manager has not added any visits yet.':'Add your first outlet visit to start the day book.')+'</span></div>';
   b.visits.forEach((v,i)=>{if(typeof OB_IDS!=='undefined'&&!OB_IDS.includes('nsoOut'+i))OB_IDS.push('nsoOut'+i);   // the app's outlet list opens on these boxes
     if(closed.has(v.id)){h+=closedHtml(v,i,ro);return;}
-    h+='<div class="nso-v" data-vi="'+i+'"><div class="nso-vh"><div class="nso-vt"><span class="nso-vn">'+(i+1)+'</span><div class="nso-vtx"><div class="nso-vtitle">'+esc(v.outlet||'New outlet visit')+'</div><div class="nso-vsub">Outlet visit '+(i+1)+' of '+b.visits.length+'</div></div></div>'+'<div class="nso-vb">'+(savedIds.has(v.id)?'<button type="button" class="pro-btn sm ghost" data-act="closev">Close</button>':'')+(ro?'':'<button type="button" class="pro-btn sm danger" data-act="delv">Remove visit</button>')+'</div></div>'
+    h+='<div class="nso-v" data-vi="'+i+'"><div class="nso-vh"><div class="nso-vt"><span class="nso-vn">'+(i+1)+'</span><div class="nso-vtx"><div class="nso-vtitle">'+esc(v.outlet||'New outlet visit')+'</div><div class="nso-vsub">Outlet visit '+(i+1)+' of '+b.visits.length+'</div></div></div>'+'<div class="nso-vb">'+(savedIds.has(v.id)?'<button type="button" class="pro-btn sm ghost" data-act="closev">Close</button>':'')+(ro?(isOwner?'<button type="button" class="pro-btn sm danger" data-act="odel">Delete visit report</button>':''):'<button type="button" class="pro-btn sm danger" data-act="delv">Remove visit</button>')+'</div></div>'
     +'<div class="nso-sec"><div class="nso-sech">Visit details</div><div class="nso-g"><label style="grid-column:1/-1">Outlet visited<input data-f="outlet" id="nsoOut'+i+'" autocomplete="off" class="pc-input" value="'+esc(v.outlet)+'" placeholder="🔍 Search outlet name or code"'+dis+'><div class="nso-res"></div></label>'
     +'<label>In time<span class="nso-tw"><input data-f="inT" type="time" class="pc-input" value="'+esc(v.inT)+'"'+dis+'>'+(ro?'':'<button type="button" class="pro-btn sm" data-act="now" data-f="inT">Now</button>')+'</span></label><label>Out time<span class="nso-tw"><input data-f="outT" type="time" class="pc-input" value="'+esc(v.outT)+'"'+dis+'>'+(ro?'':'<button type="button" class="pro-btn sm" data-act="now" data-f="outT">Now</button>')+'</span></label>'
     +'<label style="grid-column:1/-1">Work done at this outlet<textarea data-f="work" rows="2" class="pc-input"'+dis+'>'+esc(v.work)+'</textarea></label></div></div>'
@@ -11972,7 +11972,7 @@ const cam=document.createElement('input');cam.type='file';cam.accept='image/*';c
 cam.onchange=async()=>{const f=cam.files[0];if(!f||!camFor)return;try{(camFor.x.p=camFor.x.p||[]).push(await BolasImg.add(f));touch(camFor.v);redraw();}catch(e){say(esc(e.message),false);}};
 $('nsoBook').addEventListener('click',e=>{
   const t=e.target.closest('[data-x]');if(!t||!book)return;const v=visOf(t),a=t.dataset.x,i=+(t.closest('.nso-exp')||{dataset:{}}).dataset.i;
-  if(a==='report'){const s=report(v);if(navigator.share)navigator.share({text:s}).catch(()=>{});else window.open('https://wa.me/?text='+encodeURIComponent(s),'_blank');return;}
+  if(a==='report'){shareSheet([v]);return;}
   if(a==='gin'||a==='gout'){if(!navigator.geolocation)return say('Location is not available.',false);say('Getting location…');
     navigator.geolocation.getCurrentPosition(p=>{const now=hm();v[a]={t:now,lat:p.coords.latitude,lng:p.coords.longitude,acc:Math.round(p.coords.accuracy)};if(a==='gin')v.inT=v.inT||now;else v.outT=v.outT||now;touch(v);redraw();say('✓ Location recorded.',true);},()=>say('Allow location access and try again.',false),{enableHighAccuracy:true,timeout:20000});return;}
   if(a==='xcam'){camFor={v,x:v.exp[i]};cam.value='';cam.click();return;}
@@ -12217,6 +12217,112 @@ $('nsoBook').addEventListener('touchend',e=>{
 },{passive:true});
 $('nsoBook').addEventListener('click',e=>{const b=e.target.closest('[data-part]');if(!b||!book)return;const row=b.closest('[data-key]'),k=row.dataset.key,v=visOf(b),a=whyList((v.why||{})[k]),p=b.dataset.part,i=a.indexOf(p);
   if(i<0)a.push(p);else a.splice(i,1);v.why=Object.assign({},v.why,{[k]:a.join(', ')});b.classList.toggle('on',i<0);row.querySelector('[data-why]').value=v.why[k];touch(v);});
+// ══ Share by section, owner delete, Day Plan → visit list ══
+const done=v=>sopAll(v).some(x=>x.s);
+function secRows(v){
+  return SOP.map(([cat,a],i)=>{const pts=a.map(([k,l])=>sopItem(v,k,l,cat)),bad=pts.filter(x=>x.s==='no'||x.s==='avg'),left=pts.filter(x=>!x.s).length;
+    return{title:(i+1)+'. '+cat,pts,bad,left,state:left===pts.length?'Not checked':!bad.length&&!left?'All good':''};});
+}
+const pointLine=(v,x)=>{const y=String((v.why||{})[x.k]||'').trim();return (x.s==='no'?'No: ':'Average: ')+SOPL[x.k]+(y?' - '+y:'');};
+const extraNotes=v=>[['Good things',manual(v,'good')],['Other issues',manual(v,'bad')],['Improvements',v.imp.filter(f=>!f.a)]].map(([h,a])=>[h,a.filter(f=>f.t.trim()||f.p.length)]).filter(x=>x[1].length);
+function visitText(v,d){
+  let t='*Store Visit - '+(v.outlet||'Outlet')+'*\n'+dmy(d)+(v.inT?'  '+v.inT+(v.outT?' - '+v.outT:''):'');
+  const c=sopCount(v);if(sopPct(c)!==null)t+='\nScore '+sopPct(c)+'% - '+sopGrade(c);
+  if(done(v))secRows(v).forEach(s=>{t+='\n\n*'+s.title+'*'+(s.state?' - '+s.state+(s.state==='All good'?' ✅':''):'');
+    s.bad.forEach(x=>{t+='\n• '+pointLine(v,x);});if(!s.state&&s.left)t+='\n• '+s.left+' not checked';});
+  extraNotes(v).forEach(([h,a])=>{t+='\n\n*'+h+'*\n'+a.map(f=>'• '+(f.t.trim()||'(see photo)')).join('\n');});
+  const sk=skuList(v),ex=(v.exp||[]).filter(x=>x.n);
+  if(sk.length)t+='\n\n*SKUs not available*\n'+sk.map(x=>'• '+x).join('\n');
+  if(ex.length)t+='\n\n*Expiry entry*\n'+ex.map(x=>'• '+x.n+', qty '+(x.q||'-')+', '+(x.d?dmy(x.d):'no date')).join('\n');
+  if(v.work)t+='\n\nWork done - '+v.work;
+  if(v.sug&&v.sug.trim())t+='\n\nStaff suggestions - '+v.sug.trim();
+  if(v.rem&&v.rem.trim())t+='\n\nRemarks - '+v.rem.trim();
+  return t;
+}
+async function sectionPdf(b,visits){
+  const J=await pdfLib(),P=makePdf(J,'STORE VISIT REPORT','Manager: '+(b.name||'')+'   |   Date: '+dmy(b.date));
+  const pics=async ids=>{if(ids&&ids.length)await P.imgs(ids.map(id=>({id,cap:''})),3);};
+  for(const v of visits){
+    const c=sopCount(v);P.bar((v.outlet||'Outlet')+(sopPct(c)!==null?'   |   Score '+sopPct(c)+'%  '+sopGrade(c):''));
+    if(done(v))for(const s of secRows(v)){P.need(16);
+      P.text(s.title+(s.state?' - '+s.state:''),{b:1,c:s.state==='All good'?[10,130,70]:[20,30,70]});
+      for(const x of s.bad){P.text('- '+pointLine(v,x),{ind:3,c:x.s==='no'?[190,40,40]:[190,110,10]});await pics(x.p);}
+      if(!s.state&&s.left)P.text('- '+s.left+' not checked',{ind:3});
+      await pics(s.pts.filter(x=>x.s==='ok').flatMap(x=>x.p));}
+    for(const [h,a] of extraNotes(v)){P.text(h,{b:1});for(const f of a){P.text('- '+(f.t.trim()||'(photo)'),{ind:3});await pics(f.p);}}
+    const sk=skuList(v),ex=(v.exp||[]).filter(x=>x.n);
+    if(sk.length)P.text('SKUs not available: '+sk.join(', '));
+    for(const x of ex){P.text('Expiry: '+x.n+', qty '+(x.q||'-')+', '+(x.d?dmy(x.d):'no date'));await pics(x.p);}
+    if(v.work)P.text('Work done - '+v.work);if(v.sug)P.text('Staff suggestions - '+v.sug);if(v.rem)P.text('Remarks - '+v.rem);
+  }
+  if(P.lost)P.text('Note: some non-English text could not be shown in this PDF.',{s:8,c:[190,110,10]});
+  return new File([P.d.output('blob')],'Visit_'+b.date+'.pdf',{type:'application/pdf'});
+}
+// photos for the message, in section order, each labelled with its outlet and point
+async function labelledPhotos(visits){
+  const jobs=[],seen=new Set(),add=(ids,cap)=>(ids||[]).forEach(id=>{if(!seen.has(id)){seen.add(id);jobs.push([id,cap]);}});
+  for(const v of visits){const o=v.outlet||'Outlet';
+    secRows(v).forEach(s=>s.pts.forEach(x=>add(x.p,o+' | '+s.title+' | '+(x.s==='ok'?'Good: '+SOPL[x.k]:pointLine(v,x)))));
+    extraNotes(v).forEach(([h,a])=>a.forEach(f=>add(f.p,o+' | '+h+' | '+f.t)));
+    (v.exp||[]).forEach(x=>add(x.p,o+' | Expiry | '+x.n));}
+  const files=[];
+  for(const [id,cap] of jobs){const u=await BolasImg.get(id);if(!u)continue;
+    const im=new Image();await new Promise((res,rej)=>{im.onload=res;im.onerror=rej;im.src=u;});
+    const c=document.createElement('canvas'),g=c.getContext('2d'),w=im.naturalWidth,fs=Math.max(16,Math.round(w/38)),pad=Math.round(fs*.6);
+    c.width=w;g.font='bold '+fs+'px sans-serif';const lines=[];let line='';
+    cap.split(' ').forEach(t=>{const n=line?line+' '+t:t;if(g.measureText(n).width>w-pad*2&&line){lines.push(line);line=t;}else line=n;});lines.push(line);
+    const band=lines.length*Math.round(fs*1.3)+pad*2;c.height=im.naturalHeight+band;
+    g.fillStyle='#111827';g.fillRect(0,0,w,c.height);g.drawImage(im,0,0);g.fillStyle='#fff';g.font='bold '+fs+'px sans-serif';g.textBaseline='top';
+    lines.forEach((l,i)=>g.fillText(l,pad,im.naturalHeight+pad+i*Math.round(fs*1.3),w-pad*2));
+    const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));files.push(new File([blob],'photo_'+(files.length+1)+'.jpg',{type:'image/jpeg'}));}
+  return files;
+}
+function shareSheet(visits){
+  const b=book,text=visits.map(v=>visitText(v,b.date)).join('\n\n------------\n\n');
+  const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:9800;background:#000c;display:flex;align-items:flex-end;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px))';
+  const bs='display:block;width:100%;min-height:52px;margin-top:10px;border-radius:12px;border:0;font-size:16px;font-weight:700;color:#fff;-webkit-text-fill-color:#fff;';
+  o.innerHTML='<div class="setup-card" style="width:100%"><b>Share on WhatsApp</b><button type="button" data-a="pdf" style="'+bs+'background:#166534" disabled>Preparing report with photos…</button><button type="button" data-a="txt" style="'+bs+'background:#1d4ed8" disabled>Preparing photos…</button><button type="button" data-a="x" style="'+bs+'background:#475569">Close</button></div>';
+  document.body.appendChild(o);const btn=o.querySelector('[data-a="pdf"]');let file=null,photos=null;const msg=o.querySelector('[data-a="txt"]');
+  labelledPhotos(visits).then(f=>{photos=f;msg.disabled=false;msg.textContent=f.length?'Send message with '+f.length+' photo'+(f.length>1?'s':''):'Send message (no photos added)';})
+    .catch(e=>{console.warn(e);photos=[];msg.disabled=false;msg.textContent='Send message only (photos could not load)';});
+  sectionPdf(b,visits).then(f=>{file=f;btn.disabled=false;btn.textContent='Send report with photos (PDF)';}).catch(e=>{console.warn(e);btn.textContent='Photo report could not be made (check internet)';});
+  o.onclick=async e=>{const a=e.target.dataset.a;if(!a)return;
+    if(a==='txt'){
+      if(!photos||!photos.length)window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');
+      else if(navigator.canShare&&navigator.canShare({files:photos})){
+        if(navigator.clipboard)navigator.clipboard.writeText(text).catch(()=>{});   // backup: paste if WhatsApp drops the text
+        try{await navigator.share({files:photos,text});}catch(x){if(x.name!=='AbortError')alert('Could not share the photos: '+x.message);return;}}
+      else{alert('This browser cannot attach photos. The message will open without them; use the PDF button for photos.');window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');}
+    }
+    if(a==='pdf'&&file){if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],text});}catch(x){if(x.name!=='AbortError')alert('Could not share: '+x.message);return;}}
+      else{const l=document.createElement('a');l.href=URL.createObjectURL(file);l.download=file.name;document.body.appendChild(l);l.click();l.remove();alert('The PDF was downloaded. Attach it in WhatsApp.');}}
+    o.remove();};
+}
+// owner: delete one visit from a manager's report
+async function ownerDelete(v){
+  if(!isOwner||!book||!confirm('Delete the visit report for '+(v.outlet||'this outlet')+'? This cannot be undone.'))return;
+  try{const ref=db.collection('nso_daybook').doc(book.uid+'_'+book.date),d=await ref.get();if(!d.exists)return;
+    await ref.update({visits:(d.data().visits||[]).filter(x=>x.id!==v.id)});book.visits=book.visits.filter(x=>x.id!==v.id);renderBook();say('✓ Visit report deleted.',true);
+  }catch(e){say('Could not delete ('+(e.code||e.message)+'). Publish the new rules.',false);}
+}
+$('nsoBook').addEventListener('click',e=>{const t=e.target.closest('[data-act="odel"]');if(t&&book)ownerDelete(visOf(t));});
+// Day Plan outlets appear in today's visit list, and follow changes to the plan
+const untouched=v=>!done(v)&&!String(v.work||'').trim()&&!v.rem&&!v.sug&&!v.inT&&!v.sign&&!v.gin&&!skuList(v).length&&!(v.exp||[]).length&&!KS.some(k=>(v[k]||[]).length)&&!(v.cust||[]).length;
+let planItems=null;const planDone=new WeakSet();
+function applyPlan(){
+  if(!planItems||!book||date!==today()||!currentUser||book.uid!==currentUser.uid)return;
+  const want=planItems.map(x=>x.place),same=(a,b)=>String(a).trim().toLowerCase()===String(b).trim().toLowerCase();let changed=false;
+  const keep=book.visits.filter(v=>!(v.planned&&untouched(v)&&!want.some(w=>same(w,v.outlet))));if(keep.length!==book.visits.length){book.visits=keep;changed=true;}
+  want.forEach(w=>{if(book.visits.some(v=>same(v.outlet,w)))return;const blank=book.visits.find(v=>!String(v.outlet).trim()&&untouched(v));
+    if(blank){blank.outlet=w;blank.planned=true;}else book.visits.push(Object.assign(blankV(),{outlet:w,planned:true}));changed=true;});
+  if(changed)renderBook();
+}
+window.nsoPlanChanged=items=>{planItems=items;applyPlan();};
+new MutationObserver(()=>{if(!book||!currentUser||planDone.has(book)||date!==today()||book.uid!==currentUser.uid)return;const b=book;planDone.add(b);
+  const key='bolasPlan_'+currentUser.uid+'_'+date;let p=null;try{p=JSON.parse(localStorage.getItem(key));}catch(e){}
+  const use=items=>{if(book===b){planItems=items;applyPlan();}};
+  if(p)use(p);else db.collection('nso_plan').doc(currentUser.uid+'_'+date).get().then(d=>use(d.exists?d.data().items||[]:[])).catch(e=>console.warn('nso_plan:',e));
+}).observe($('nsoBook'),{childList:true});
 $('nsoBook').addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.sop){if(d.open)openSop.add(d.dataset.sop);else openSop.delete(d.dataset.sop);}},true);
 $('nsoBook').addEventListener('click',async e=>{
   const a=e.target.dataset.act; if(!a||!book)return; const vc=e.target.closest('[data-vi]'),fe=e.target.closest('.nso-f');
@@ -12287,7 +12393,7 @@ async function saveBook0(one){   // one = id of a single visit ("Save visit"), o
     good:x.good.filter(f=>f.t.trim()||f.p.length||(f.f||[]).length),bad:x.bad.filter(f=>f.t.trim()||f.p.length||(f.f||[]).length),imp:x.imp.filter(f=>f.t.trim()||f.p.length||(f.f||[]).length),
     chkP:Object.fromEntries(Object.entries(x.chkP||{}).filter(([k,a])=>['no','ok','avg'].includes((x.chk||{})[k])&&a.length))});};
   if(!navigator.onLine){nsoDraftNow();return say('No internet. Your visit and photos are kept on this phone — press Save when you are online.',false);}
-  const pay=(one?v.filter(x=>x.outlet.trim()):v).map(clean);   // a visit still without an outlet is left out until it is filled
+  const pay=(one?v.filter(x=>x.outlet.trim()):v).filter(x=>!(x.planned&&untouched(x))).map(clean);   // a visit still without an outlet is left out until it is filled
   try{
     await BolasImg.flush(pay.flatMap(vIds).concat(pay.flatMap(x=>KS.flatMap(k=>x[k].flatMap(f=>(f.f||[]).map(q=>q.id))))));
     await db.collection('nso_daybook').doc(currentUser.uid+'_'+date).set({uid:currentUser.uid,name:myName(),date,fixes:book.fixes||[],visits:pay,summary:book.summary||'',calls:normCalls(book.calls),updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
@@ -12324,17 +12430,7 @@ function bookText(b){
   if(b.summary&&b.summary.trim())t+='\n\nSummary - '+b.summary.trim();
   return t;
 }
-async function waPhotos(){
-  say('Preparing photos…'); const files=[];
-  const seenP=new Set();
-  for(const v of book.visits){const jobs=sopAll(v).filter(x=>x.s==='no'||x.s==='ok'||x.s==='avg').flatMap(x=>x.p.map(id=>[id,x.s==='ok'?'good':x.s==='avg'?'imp':'sop'])).concat(KS.flatMap(k=>v[k].flatMap(f=>f.p.map(id=>[id,k]))));
-    for(const [id,k] of jobs){if(seenP.has(id))continue;seenP.add(id);const u=await BolasImg.get(id);if(u){const bl=await (await fetch(u)).blob();files.push(new File([bl],(v.outlet||'visit').replace(/\W+/g,'_')+'_'+k+'_'+(files.length+1)+'.jpg',{type:'image/jpeg'}));}}}
-  const text=bookText(book);
-  if(files.length&&navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files,text});say('');return;}catch(e){if(e&&e.name==='AbortError'){say('');return;}}}
-  window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');
-  if(!files.length){say('');return;}
-  say('This browser cannot send photos straight to WhatsApp — the text was opened in WhatsApp. Use <b>Share PDF</b> or <b>⬇ PDF</b> to send the photos.',false);
-}
+function waPhotos(){const v=book.visits.filter(x=>String(x.outlet).trim()&&!(x.planned&&untouched(x)));if(!v.length)return say('No visit to share yet.',false);shareSheet(v);}
 async function bookPdf(b,share,mode){   // mode 'all' = SOP OK points under Good things + issues under Bad things · 'no' = only the issues
   mode=mode||'all';
   const J=await pdfLib(),P=makePdf(J,'NSO DAY BOOK','Manager: '+(b.name||'')+'   |   Date: '+dmy(b.date)+'   |   Outlets visited: '+names(b).length+'   |   Good things: '+pts(b,'good')+'   |   Bad things: '+pts(b,'bad')+'   |   Improvements: '+pts(b,'imp')+(dayPct(b)!==null?'   |   SOP score: '+dayPct(b)+'%':''));
@@ -14737,7 +14833,7 @@ function send(d,list){
    .catch(e=>{if(day===d){note='Saved on this phone only ('+(e.code||e.message)+').';render();}});
 }
 function save(next){
-  items=next;
+  items=next;if(day===today()&&window.nsoPlanChanged)window.nsoPlanChanged(next);
   try{localStorage.setItem(PK(day),JSON.stringify(next));}catch(e){}
   note='Saved on this phone. Sending… it will sync when you are online.';
   if(day===today()&&next.length)hideReminder();render();send(day,next);
@@ -14998,4 +15094,5 @@ init();
 #panel19 .nso-parts button{min-height:46px;padding:6px 14px;border-radius:23px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:14px}
 #panel19 .nso-parts button.on{background:#b91c1c;border-color:#b91c1c;color:#fff}
 </style>
+<style>#nsoToast button{background:#fff!important;color:#172554!important;-webkit-text-fill-color:#172554!important;min-height:40px;min-width:44px;border-radius:8px;margin:3px;font-weight:700}</style>
 </body>
