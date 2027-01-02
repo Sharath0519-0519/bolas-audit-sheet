@@ -12233,7 +12233,7 @@ const SKIP=new Set('and the all not are has with new good correct condition avai
 const pointLine=(v,x)=>{
   const label=SOPL[x.k]||x.l||'',hit=PLAIN.find(p=>p[0].test(label)),m=SOPI[x.k]||{},problem=hit?hit[1]:(m.prob||SOPN[x.k]||label);
   const note=String((v.why||{})[x.k]||'').trim().replace(/^\d+\s*[.)]\s+/,'').replace(/^all good,? but\s+/i,''),parts=partsOf(x.k);
-  if(!note)return x.s==='avg'?label.replace(/\s*\([^)]*\)/g,'')+' - needs improvement':problem;
+  if(!note)return x.s==='avg'?label.replace(/\s*\([^)]*\)/g,'')+' - not fully OK':problem;
   if(note.split(',').every(t=>parts.includes(t.trim())))return problem+': '+note;
   if(m.crit||/^(All SKUs|Chairs)/i.test(label))return problem+': '+note;
   // no heading needed when the note already names the thing
@@ -12243,14 +12243,14 @@ const pointLine=(v,x)=>{
 };
 const extraNotes=v=>[['Good things',manual(v,'good')],['Other problems',manual(v,'bad')],['Improvements',v.imp.filter(f=>!f.a)]].map(([h,a])=>[h,a.filter(f=>f.t.trim()||f.p.length)]).filter(x=>x[1].length);
 const HEADS={'Documents (in frame and valid)':'Documents','Expiry and returns':'Expiry','Planogram, price and display':'Price and display','Sampling station':'Sampling','Cleanliness':'Cleaning','Maintenance':'Repairs','Equipment and needs':'Items needed','First impression (walking in)':'Shop appearance'};
-const overall=c=>c.crit?'URGENT action needed':c.left?'Checking not finished':sopPct(c)>=90?'Very good':sopPct(c)>=75?'Good':sopPct(c)>=60?'Needs improvement':'Poor';
+const overall=c=>c.crit?'URGENT action needed':c.left?'Checking not finished':sopPct(c)>=90?'Very good':sopPct(c)>=75?'Good':sopPct(c)>=60?'Some problems':'Poor';
 function visitText(v,d){
   let t='*Store Visit - '+(v.outlet||'Outlet')+'*\n'+dmy(d)+(v.inT?'  '+v.inT+(v.outT?' - '+v.outT:''):'');
   const c=sopCount(v);if(myName())t+='\nVisited by: '+((book&&book.name)||myName());
   if(sopPct(c)!==null)t+='\nOverall: '+overall(c)+' (score '+sopPct(c)+'%)';
   if(done(v))secRows(v).forEach(s=>{t+='\n\n*'+s.title.replace(/^(\d+\. )(.*)$/,(m,n,h)=>n+(HEADS[h]||h))+'*'+(s.state?' - '+s.state+(s.state==='All good'?' ✅':''):'');
     s.bad.forEach(x=>{t+='\n• '+pointLine(v,x);});if(!s.state&&s.left)t+='\n• '+s.left+' not checked';});
-  extraNotes(v).forEach(([h,a])=>{t+='\n\n*'+h+'*\n'+a.map(f=>'• '+(f.t.trim()||'(see photo)')).join('\n');});
+  extraNotes(v).filter(([h])=>h!=='Improvements').forEach(([h,a])=>{t+='\n\n*'+h+'*\n'+a.map(f=>'• '+(f.t.trim()||'(see photo)')).join('\n');});
   const sk=skuList(v),ex=(v.exp||[]).filter(x=>x.n);
   if(sk.length)t+='\n\n*Products not available*\n'+sk.map(x=>'• '+x).join('\n');
   if(ex.length)t+='\n\n*Expiry details*\n'+ex.map(x=>'• '+x.n+', qty '+(x.q||'-')+', '+(x.d?dmy(x.d):'no date')).join('\n');
@@ -12297,24 +12297,49 @@ async function labelledPhotos(visits){
     const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));files.push(new File([blob],'photo_'+(files.length+1)+'.jpg',{type:'image/jpeg'}));}
   return files;
 }
+// more than 10 photos: place several on one picture so that all go in one share
+async function onTenSheets(files){
+  if(files.length<=10)return files;
+  const per=Math.ceil(files.length/10),cols=Math.ceil(Math.sqrt(per)),rows=Math.ceil(per/cols),W=900,H=1200,out=[];
+  for(let i=0;i<files.length;i+=per){
+    const group=files.slice(i,i+per),c=document.createElement('canvas'),used=Math.ceil(group.length/cols);c.width=cols*W;c.height=used*H;
+    const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
+    for(let n=0;n<group.length;n++){const url=URL.createObjectURL(group[n]),im=new Image();await new Promise((res,rej)=>{im.onload=res;im.onerror=rej;im.src=url;});
+      const k=Math.min((W-12)/im.naturalWidth,(H-12)/im.naturalHeight),w=im.naturalWidth*k,h=im.naturalHeight*k;
+      g.drawImage(im,(n%cols)*W+(W-w)/2,Math.floor(n/cols)*H+(H-h)/2,w,h);URL.revokeObjectURL(url);}
+    const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));out.push(new File([blob],'photos_'+(out.length+1)+'.jpg',{type:'image/jpeg'}));
+  }
+  return out;
+}
 function shareSheet(visits,src){
-  const b=src||book,text=visits.map(v=>visitText(v,b.date)).join('\n\n------------\n\n');
+  const b=src||book,summary=String(b.summary||'').trim(),text=visits.map(v=>visitText(v,b.date)).join('\n\n------------\n\n')+(summary?'\n\n*Day summary*\n'+summary:'');
   const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:9800;background:#000c;display:flex;align-items:flex-end;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px))';
   const bs='display:block;width:100%;min-height:52px;margin-top:10px;border-radius:12px;border:0;font-size:16px;font-weight:700;color:#fff;-webkit-text-fill-color:#fff;';
   o.innerHTML='<div class="setup-card" style="width:100%"><b>Share on WhatsApp</b><button type="button" data-a="pdf" style="'+bs+'background:#166534" disabled>Preparing report with photos…</button><button type="button" data-a="txt" style="'+bs+'background:#1d4ed8" disabled>Preparing photos…</button><button type="button" data-a="x" style="'+bs+'background:#475569">Close</button></div>';
-  document.body.appendChild(o);const btn=o.querySelector('[data-a="pdf"]');let file=null,photos=null;const msg=o.querySelector('[data-a="txt"]');
-  labelledPhotos(visits).then(f=>{photos=f;msg.disabled=false;msg.textContent=f.length?'Send message with '+f.length+' photo'+(f.length>1?'s':''):'Send message (no photos added)';})
+  document.body.appendChild(o);const btn=o.querySelector('[data-a="pdf"]');let file=null,photos=null;const msg=o.querySelector('[data-a="txt"]');let sent=0;
+  const saveFiles=a=>a.forEach(f=>{const l=document.createElement('a');l.href=URL.createObjectURL(f);l.download=f.name;document.body.appendChild(l);l.click();l.remove();});
+  labelledPhotos(visits).then(async all=>{const f=await onTenSheets(all);photos=f;msg.disabled=false;
+    msg.textContent=all.length?'Send message with all '+all.length+' photo'+(all.length>1?'s':'')+(f.length<all.length?' (on '+f.length+' pictures)':''):'Send message (no photos added)';})
     .catch(e=>{console.warn(e);photos=[];msg.disabled=false;msg.textContent='Send message only (photos could not load)';});
   sectionPdf(b,visits).then(f=>{file=f;btn.disabled=false;btn.textContent='Send report with photos (PDF)';}).catch(e=>{console.warn(e);btn.textContent='Photo report could not be made (check internet)';});
-  o.onclick=async e=>{const a=e.target.dataset.a;if(!a)return;
+  o.onclick=async e=>{const a=e.target.dataset.a;if(!a||e.target.disabled)return;
     if(a==='txt'){
-      if(!photos||!photos.length)window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');
-      else if(navigator.canShare&&navigator.canShare({files:photos})){
-        if(navigator.clipboard)navigator.clipboard.writeText(text).catch(()=>{});   // backup: paste if WhatsApp drops the text
-        try{await navigator.share({files:photos,text});}catch(x){if(x.name!=='AbortError')alert('Could not share the photos: '+x.message);return;}}
-      else{alert('This browser cannot attach photos. The message will open without them; use the PDF button for photos.');window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');}
+      if(!photos)return;
+      if(!photos.length)window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');
+      else{
+        // Chrome on Android accepts at most 10 files in one share, so they go in groups
+        const group=photos.slice(sent,sent+10);
+        if(navigator.clipboard&&!sent)navigator.clipboard.writeText(text).catch(()=>{});
+        if(!(navigator.canShare&&navigator.canShare({files:group}))){saveFiles(photos);alert('This phone cannot share photos from the app. They were downloaded: attach them in WhatsApp.');}
+        else{
+          try{await navigator.share(sent?{files:group}:{files:group,text});}
+          catch(x){if(x.name!=='AbortError'){saveFiles(group);alert('Sharing was blocked, so these '+group.length+' photos were downloaded. Attach them in WhatsApp.');}else return;}
+          sent+=group.length;
+          if(sent<photos.length){msg.textContent='Send photos '+(sent+1)+' to '+Math.min(sent+10,photos.length)+' of '+photos.length;return;}
+        }
+      }
     }
-    if(a==='pdf'&&file){if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],text});}catch(x){if(x.name!=='AbortError')alert('Could not share: '+x.message);return;}}
+    if(a==='pdf'&&file){if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],text});}catch(x){if(x.name==='AbortError')return;saveFiles([file]);alert('Sharing was blocked, so the PDF was downloaded. Attach it in WhatsApp.');}}
       else{const l=document.createElement('a');l.href=URL.createObjectURL(file);l.download=file.name;document.body.appendChild(l);l.click();l.remove();alert('The PDF was downloaded. Attach it in WhatsApp.');}}
     o.remove();};
 }
