@@ -2056,9 +2056,11 @@ textarea.ml-in{min-height:170px;resize:vertical;font-family:'DM Mono',monospace;
   const note=on=>{ let n=document.getElementById('libNote'); if(!n){ n=document.createElement('div'); n.id='libNote'; n.textContent='Preparing the Excel tools… one moment'; n.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1C222D;color:#F5F7FB;border:1px solid #3A4355;border-radius:999px;padding:10px 18px;font:600 13px system-ui,sans-serif;z-index:99999;box-shadow:0 10px 30px rgba(0,0,0,.5)'; document.body.appendChild(n); } n.style.display=on?'block':'none'; };
   document.addEventListener('dragenter',()=>{ if(!libsReady())loadLibs().catch(()=>{}); },true);
   document.addEventListener('click',e=>{ if(libsReady()||e.__replayed)return; const t=e.target.closest&&e.target.closest('button,[onclick],label,.upload-zone'); if(!t||!NEED.test((t.textContent||'')+' '+(t.id||'')))return;
+ // Day Book buttons (save, send, share) must work at once, even when the Excel tools cannot load
+ if((t.closest('#panel19,#nsoGate')||t.matches('[data-a],[data-v]'))&&!/excel|download|csv|upload/i.test(t.textContent||''))return;
     e.stopImmediatePropagation(); e.preventDefault(); t.setAttribute('aria-busy','true'); note(true);
     loadLibs().then(()=>{ t.removeAttribute('aria-busy'); note(false); const ev=new MouseEvent('click',{bubbles:true,cancelable:true}); ev.__replayed=true; t.dispatchEvent(ev); }).catch(err=>{ t.removeAttribute('aria-busy'); note(false); alert(err.message); }); },true);
-  document.addEventListener('change',e=>{ const t=e.target; if(libsReady()||!t||t.type!=='file'||e.__replayed)return; e.stopImmediatePropagation();
+  document.addEventListener('change',e=>{ const t=e.target; if(libsReady()||!t||t.type!=='file'||e.__replayed||/image|video/.test(t.accept||''))return; e.stopImmediatePropagation();
     loadLibs().then(()=>{ const ev=new Event('change',{bubbles:true}); ev.__replayed=true; t.dispatchEvent(ev); }).catch(err=>alert(err.message)); },true);
   // Settings: switch for fast mode
   addEventListener('DOMContentLoaded',()=>{ const p=document.getElementById('panel7'); if(!p)return; const d=document.createElement('div'); d.className='setup-card'; d.style.marginTop='14px';
@@ -11421,7 +11423,7 @@ function sopRow(v,k,ci,ro){
     return '<div class="nso-sr nso-c'+(x.s==='no'?' no':'')+'" data-ci="'+ci+'"><input data-f="ct" class="pc-input nso-ci" value="'+esc(x.t)+'" placeholder="Type a new SOP point"'+(ro?' disabled':'')+'>'+ticks(x.s,ro)+((x.s==='no'||x.s==='ok')&&!ro?phBtns():'')+(ro?'':'<button type="button" class="nso-tk nso-x" data-act="delc" title="Remove this point">✕</button>')+(x.s==='no'?'<input data-f="cn" class="pc-input nso-cn" value="'+esc(x.n||'')+'" placeholder="Write the problem as it should print, e.g. Store is not clean"'+(ro?' disabled':'')+'>':'')+(x.s==='no'||x.s==='ok'?sopThumbs(x.p,ro):'')+'</div>';}
   const s=(v.chk||{})[k]||'',m=SOPI[k],bad=s==='no'||s==='avg';
   return '<div class="nso-sr'+(s==='no'?' no':s==='avg'?' avg':'')+'" data-key="'+k+'"><span class="nso-sl">'+esc(SOPL[k])+'</span>'+ticks(s,ro)
-    +(bad?partsHtml(v,k,ro)+'<input data-why="'+k+'" class="pc-input nso-why" value="'+esc((v.why||{})[k]||'')+'" placeholder="Reason / qty (optional)"'+(ro?' disabled':'')+'>'+(m?'<div class="nso-act"><b>Do this:</b> '+esc(m.act)+'<br>'+esc(m.who)+' · '+esc(m.due)+'</div>':''):'')
+    +(isSkuPoint(k)&&(bad||skuList(v).length)?skuBox(v,ro):'')+(bad?partsHtml(v,k,ro)+'<input '+(isSkuPoint(k)&&!(v.why||{})[k]?'style="display:none" ':'')+'data-why="'+k+'" class="pc-input nso-why" value="'+esc((v.why||{})[k]||'')+'" placeholder="Reason / qty (optional)"'+(ro?' disabled':'')+'>'+(m?'<div class="nso-act"><b>Do this:</b> '+esc(m.act)+'<br>'+esc(m.who)+' · '+esc(m.due)+'</div>':''):'')
     +((s==='ok'||bad)&&!ro?phBtns():'')+(s==='ok'||bad?sopThumbs((v.chkP||{})[k],ro):'')+'</div>';
 }
 function rowRefresh(row,v){   // redraw one SOP row in place (keeps the checklist open and the scroll position)
@@ -11437,6 +11439,11 @@ const PARTS=[[/^Floor, mat/i,'Floor|Mat|Front glass|Billing counter'],[/spider w
 const partsOf=k=>{const p=PARTS.find(x=>x[0].test(SOPL[k]||''));return p?p[1].split('|'):[];};
 const whyList=t=>String(t||'').split(',').map(x=>x.trim()).filter(Boolean);
 const partsHtml=(v,k,ro)=>{const a=partsOf(k),on=whyList((v.why||{})[k]);return a.length?'<div class="nso-hint">What is not good?</div><div class="nso-parts">'+a.map(p=>'<button type="button" data-part="'+esc(p)+'" class="'+(on.includes(p)?'on':'')+'"'+(ro?' disabled':'')+'>'+esc(p)+'</button>').join('')+'</div>':'';};
+const isSkuPoint=k=>/^All SKUs/i.test(SOPL[k]||'');
+function skuBox(v,ro){
+  return '<div class="nso-skubox"><div class="nso-hint">Which products are not available?</div><div class="nso-picked">'+skuList(v).map((x,n)=>'<div><span>'+esc(x)+'</span>'+(ro?'':'<button type="button" data-act="delsku" data-n="'+n+'" aria-label="Remove">✕</button>')+'</div>').join('')+'</div>'
+    +(ro?'':'<div class="nso-skup"><input data-skuq="1" type="search" autocomplete="off" class="pc-input" placeholder="🔍 Search your SKU list"><button type="button" class="pro-btn sm" data-act="addsku">'+ICO.plus+'Add</button></div><div class="nso-res"></div>')+'</div>';
+}
 const openCat=new Set();
 const catDone=(v,a)=>a.filter(([k])=>(v.chk||{})[k]).length+'/'+a.length;
 function sopHtml(v,ro){
@@ -11866,8 +11873,7 @@ function renderBook(){
     +'<label>In time<span class="nso-tw"><input data-f="inT" type="time" class="pc-input" value="'+esc(v.inT)+'"'+dis+'>'+(ro?'':'<button type="button" class="pro-btn sm" data-act="now" data-f="inT">Now</button>')+'</span></label><label>Out time<span class="nso-tw"><input data-f="outT" type="time" class="pc-input" value="'+esc(v.outT)+'"'+dis+'>'+(ro?'':'<button type="button" class="pro-btn sm" data-act="now" data-f="outT">Now</button>')+'</span></label>'
     +'<label style="grid-column:1/-1">Work done at this outlet<textarea data-f="work" rows="2" class="pc-input"'+dis+'>'+esc(v.work)+'</textarea></label></div></div>'
     +(ro?'':'<div class="nso-sec nso-open"><div class="nso-sech">Open issues from earlier visits</div><div class="nso-open-body" data-oid="'+i+'">'+openHtml(v)+'</div></div>')+'<div class="nso-sec"><div class="nso-sech">Compliance</div>'+sopHtml(v,ro)
-    +'<label><span>SKUs not available</span></label><div class="nso-picked">'+skuList(v).map((x,n)=>'<div><span>'+esc(x)+'</span>'+(ro?'':'<button type="button" data-act="delsku" data-n="'+n+'" aria-label="Remove">✕</button>')+'</div>').join('')+'</div>'
-+(ro?'':'<div class="nso-skup"><input data-skuq="1" type="search" autocomplete="off" class="pc-input" placeholder="🔍 Search your SKU list"><button type="button" class="pro-btn sm" data-act="addsku">'+ICO.plus+'Add</button></div><div class="nso-res"></div>')+'</div>'
+    +'</div>'
     +'<div class="nso-sec"><div class="nso-sech">Observations</div><div class="nso-obs">'+findsHtml(v,'good',ro)+findsHtml(v,'bad',ro)+findsHtml(v,'imp',ro)+'</div></div>'
     +extraHtml(v,ro)+'<div class="nso-sec"><label>Staff suggestions<textarea data-f="sug" rows="2" class="pc-input"'+dis+'>'+esc(v.sug||'')+'</textarea></label><label>Remarks to State Head<textarea data-f="rem" rows="2" class="pc-input"'+dis+'>'+esc(v.rem)+'</textarea></label></div>'+(ro?'':'<div class="nso-sec nso-vsave"><button type="button" class="pro-btn primary" data-act="savev">'+ICO.save+'Save visit '+(i+1)+'</button><span class="nso-vsub">Saves this visit and closes it</span></div>')+'</div>';});
   h+=(ro?'':'<button type="button" class="pro-btn nso-addv" data-act="addv">'+ICO.plus+'Add outlet visit</button>')
@@ -11902,7 +11908,7 @@ $('nsoBook').addEventListener('change',e=>{
 $('nsoBook').addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.why;if(!k||!book)return;const v=visOf(e.target);v.why=Object.assign({},v.why,{[k]:e.target.value});dirty=true;dirtyV.add(v.id);});
 // search bars for outlet and SKU: type a few letters, tap the result
 function pickList(inp){
-  const box=inp.closest(inp.dataset.skuq?'.nso-sec':'label').querySelector('.nso-res');if(!box)return;
+  const box=inp.closest(inp.dataset.skuq?'.nso-skubox':'label').querySelector('.nso-res');if(!box)return;
   let all=[];if(inp.dataset.skuq){const dl=$('nsoSkuDl');all=dl?[...dl.options].map(o=>o.value):[];if(!all.length&&window.skuLoad)window.skuLoad().then(L=>{if(dl&&!dl.options.length&&L.length){dl.innerHTML=L.filter(x=>!x.unavailable).map(x=>'<option value="'+esc(x.sku)+'">').join('');pickList(inp);}}).catch(()=>{});}
   else{try{all=obAll().map(o=>o.name);}catch(e){}}
   const words=inp.value.toLowerCase().split(/\s+/).filter(Boolean);
@@ -11910,7 +11916,7 @@ function pickList(inp){
 }
 const isPick=t=>t.dataset&&!t.disabled&&(t.dataset.skuq||t.dataset.f==='outlet');
 ['focusin','input'].forEach(ev=>$('nsoBook').addEventListener(ev,e=>{if(isPick(e.target))pickList(e.target);}));
-$('nsoBook').addEventListener('focusout',e=>{if(!isPick(e.target))return;const l=e.target.closest(e.target.dataset.skuq?'.nso-sec':'label');setTimeout(()=>{if(!l.contains(document.activeElement)){const b=l.querySelector('.nso-res');if(b)b.innerHTML='';}},300);});
+$('nsoBook').addEventListener('focusout',e=>{if(!isPick(e.target))return;const l=e.target.closest(e.target.dataset.skuq?'.nso-skubox':'label');setTimeout(()=>{if(!l.contains(document.activeElement)){const b=l.querySelector('.nso-res');if(b)b.innerHTML='';}},300);});
 $('nsoBook').addEventListener('mousedown',e=>{if(e.target.closest('[data-pickv]'))e.preventDefault();});
 const addSku=(v,val)=>{const a=skuList(v);if(val&&!a.some(x=>x.toLowerCase()===val.toLowerCase()))a.push(val);v.skus=a.join('\n');};
 $('nsoBook').addEventListener('click',e=>{
@@ -12142,7 +12148,7 @@ function decorate(el){
   const save=el.querySelector('.nso-vsave');if(save)save.prepend(nav);else el.append(nav);
   const rem=el.querySelector('textarea[data-f="rem"]:not([disabled])');
   if(rem){const c=document.createElement('div');c.className='nso-quick';c.innerHTML=REMARKS.map(t=>'<button type="button" data-quick="'+esc(t)+'">+ '+esc(t)+'</button>').join('');rem.closest('label').after(c);}
-  workPhotos(el);
+  workPhotos(el);videoBox(el);
   const r=resumeGet();setStep(el,stepOf.get(v.id)||(r&&r.id===v.id?r.step:1));
 }
 function addPens(){$('nsoBook').querySelectorAll('.nso-v img[data-bid]:not([data-pen])').forEach(im=>{im.dataset.pen=1;if(!im.closest('.nso-v').querySelector('.nso-vsave'))return;
@@ -12239,22 +12245,24 @@ const pointLine=(v,x)=>{
   // no heading needed when the note already names the thing
   const words=label.toLowerCase().replace(/\([^)]*\)/g,'').match(/[a-z]{3,}/g)||[],low=note.toLowerCase();
   if(words.some(w=>!SKIP.has(w)&&low.includes(w.replace(/s$/,''))))return note.charAt(0).toUpperCase()+note.slice(1);
-  return label.replace(/\s*\([^)]*\)/g,'')+': '+note;
+  const head=label.replace(/\s*\([^)]*\)/g,'');
+  return (/\b(working|clean|correct|available|proper|neat|arranged|filled|followed)\b/i.test(head)?problem:head)+': '+note;
 };
-const extraNotes=v=>[['Good things',manual(v,'good')],['Other problems',manual(v,'bad')],['Improvements',v.imp.filter(f=>!f.a)]].map(([h,a])=>[h,a.filter(f=>f.t.trim()||f.p.length)]).filter(x=>x[1].length);
+const extraNotes=v=>(auto=>[['Good things',manual(v,'good')],['Other problems',manual(v,'bad')],['Improvements',v.imp.filter(f=>!f.a)]].map(([h,a])=>[h,a.filter(f=>(f.t.trim()||f.p.length)&&!/^Average:/.test(f.t)&&!auto.has(f.t.trim()))]).filter(x=>x[1].length))(new Set(sopAll(v).filter(x=>x.s==='no'||x.s==='avg').map(x=>x.iss)));
 const HEADS={'Documents (in frame and valid)':'Documents','Expiry and returns':'Expiry','Planogram, price and display':'Price and display','Sampling station':'Sampling','Cleanliness':'Cleaning','Maintenance':'Repairs','Equipment and needs':'Items needed','First impression (walking in)':'Shop appearance'};
 const overall=c=>c.crit?'URGENT action needed':c.left?'Checking not finished':sopPct(c)>=90?'Very good':sopPct(c)>=75?'Good':sopPct(c)>=60?'Some problems':'Poor';
 function visitText(v,d){
   let t='*Store Visit - '+(v.outlet||'Outlet')+'*\n'+dmy(d)+(v.inT?'  '+v.inT+(v.outT?' - '+v.outT:''):'');
-  const c=sopCount(v);if(myName())t+='\nVisited by: '+((book&&book.name)||myName());
-  if(sopPct(c)!==null)t+='\nOverall: '+overall(c)+' (score '+sopPct(c)+'%)';
-  if(done(v))secRows(v).forEach(s=>{t+='\n\n*'+s.title.replace(/^(\d+\. )(.*)$/,(m,n,h)=>n+(HEADS[h]||h))+'*'+(s.state?' - '+s.state+(s.state==='All good'?' ✅':''):'');
-    s.bad.forEach(x=>{t+='\n• '+pointLine(v,x);});if(!s.state&&s.left)t+='\n• '+s.left+' not checked';});
+  if(done(v))secRows(v).forEach(s=>{
+    const bad=skuList(v).length?s.bad.filter(x=>!/^All SKUs/i.test(SOPL[x.k]||'')):s.bad;
+    if(s.bad.length&&!bad.length&&!s.left)return;if(s.state==='All good'&&/First impression/.test(s.title))return;
+    t+='\n\n*'+s.title.replace(/^(\d+\. )(.*)$/,(m,n,h)=>n+(HEADS[h]||h))+'*'+(s.state?' - '+s.state+(s.state==='All good'?' ✅':''):'');
+    bad.forEach(x=>{t+='\n• '+pointLine(v,x);});if(!s.state&&s.left)t+='\n• '+s.left+' not checked';});
   extraNotes(v).filter(([h])=>h!=='Improvements').forEach(([h,a])=>{t+='\n\n*'+h+'*\n'+a.map(f=>'• '+(f.t.trim()||'(see photo)')).join('\n');});
   const sk=skuList(v),ex=(v.exp||[]).filter(x=>x.n);
   if(sk.length)t+='\n\n*Products not available*\n'+sk.map(x=>'• '+x).join('\n');
   if(ex.length)t+='\n\n*Expiry details*\n'+ex.map(x=>'• '+x.n+', qty '+(x.q||'-')+', '+(x.d?dmy(x.d):'no date')).join('\n');
-  if(v.work)t+='\n\nWork done - '+v.work;
+  const work=String(v.work||'').split(/\n|\.\s+/).map(x=>x.replace(/^[\s*•-]+/,'').trim()).filter(Boolean);if(work.length)t+='\n\nWork done -\n'+work.map(x=>'• '+x).join('\n');
   if(v.sug&&v.sug.trim())t+='\n\nStaff suggestions - '+v.sug.trim();
   if(v.rem&&v.rem.trim())t+='\n\nRemarks - '+v.rem.trim();
   return t;
@@ -12316,7 +12324,7 @@ function shareSheet(visits,src){
   const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:9800;background:#000c;display:flex;align-items:flex-end;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px))';
   const bs='display:block;width:100%;min-height:52px;margin-top:10px;border-radius:12px;border:0;font-size:16px;font-weight:700;color:#fff;-webkit-text-fill-color:#fff;';
   o.innerHTML='<div class="setup-card" style="width:100%"><b>Share on WhatsApp</b><button type="button" data-a="pdf" style="'+bs+'background:#166534" disabled>Preparing report with photos…</button><button type="button" data-a="txt" style="'+bs+'background:#1d4ed8" disabled>Preparing photos…</button><button type="button" data-a="x" style="'+bs+'background:#475569">Close</button></div>';
-  document.body.appendChild(o);const btn=o.querySelector('[data-a="pdf"]');let file=null,photos=null;const msg=o.querySelector('[data-a="txt"]');let sent=0;
+  document.body.appendChild(o);videoShare(o,visits);const btn=o.querySelector('[data-a="pdf"]');let file=null,photos=null;const msg=o.querySelector('[data-a="txt"]');let sent=0;
   const saveFiles=a=>a.forEach(f=>{const l=document.createElement('a');l.href=URL.createObjectURL(f);l.download=f.name;document.body.appendChild(l);l.click();l.remove();});
   labelledPhotos(visits).then(async all=>{const f=await onTenSheets(all);photos=f;msg.disabled=false;
     msg.textContent=all.length?'Send message with all '+all.length+' photo'+(all.length>1?'s':'')+(f.length<all.length?' (on '+f.length+' pictures)':''):'Send message (no photos added)';})
@@ -12505,6 +12513,36 @@ pick.onchange=async()=>{const v=pickFor,files=[...pick.files];if(!v||!files.leng
 $('nsoBook').addEventListener('click',e=>{const a=e.target.closest('[data-wadd],[data-wdel]');if(!a||!book)return;e.preventDefault();const v=visOf(a);
   if(a.dataset.wdel){v.workShot={p:v.workShot.p.filter(x=>x!==a.dataset.wdel)};touch(v);redraw();return;}
   if(a.dataset.wadd==='cam'){v.workShot=v.workShot||{p:[]};camFor={v,x:v.workShot};cam.value='';cam.click();}else{pickFor=v;pick.value='';pick.click();}});
+// ══ Visit videos: kept on this phone (IndexedDB) and sent through WhatsApp ══
+let vdb=null;const VMAX=45*1024*1024;
+const vstore=()=>vdb||(vdb=new Promise((res,rej)=>{const r=indexedDB.open('bolasVideos',1);r.onupgradeneeded=()=>r.result.createObjectStore('v');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}));
+const vop=async(mode,fn)=>{const d=await vstore();return new Promise((res,rej)=>{const t=d.transaction('v',mode),r=fn(t.objectStore('v'));t.oncomplete=()=>res(r.result);t.onerror=t.onabort=()=>rej(t.error);});};
+const vidGet=async id=>{try{return(await vop('readonly',o=>o.get(id)))||[];}catch(e){console.warn(e);return[];}};
+const vidPut=(id,a)=>vop('readwrite',o=>a.length?o.put(a,id):o.delete(id));
+const vidFiles=async visits=>(await Promise.all(visits.map(async v=>(await vidGet(v.id)).map((x,i)=>new File([x.blob],((v.outlet||'visit').replace(/[^\w]+/g,'_'))+'_video_'+(i+1)+(/quicktime/.test(x.type)?'.mov':/webm/.test(x.type)?'.webm':'.mp4'),{type:x.type||'video/mp4'}))))).flat();
+const vin=document.createElement('input');vin.type='file';vin.accept='video/*';vin.style.display='none';document.body.appendChild(vin);let vinFor=null;
+vin.onchange=async()=>{const f=vin.files[0],id=vinFor;if(!f||!id)return;
+  if(f.size>VMAX)return alert('This video is too large ('+Math.round(f.size/1048576)+' MB). Record a shorter one, under 45 MB.');
+  try{await vidPut(id,(await vidGet(id)).concat({id:rid('m'),type:f.type,blob:f}));redraw();say('✓ Video added. It stays on this phone.',true);}catch(e){alert('Could not keep the video: the phone may be out of space.');}};
+function videoBox(el){
+  const t=el.querySelector('textarea[data-f="work"]'),v=vOf(el);if(!t||!el.querySelector('.nso-vsave'))return;
+  const d=document.createElement('div');d.className='nso-video';
+  d.innerHTML='<div data-vlist></div><div class="nso-two"><button type="button" class="pro-btn" data-vadd="file">🎞 Attach video</button><button type="button" class="pro-btn" data-vadd="cam">🎥 Record video</button></div><small class="nso-hint">Videos stay on this phone. Send them with WhatsApp.</small>';
+  (el.querySelector('.nso-work')||t.closest('label')||t).after(d);
+  vidGet(v.id).then(a=>{d.querySelector('[data-vlist]').innerHTML=a.map(x=>'<div><video controls playsinline preload="metadata" src="'+URL.createObjectURL(x.blob)+'"></video><button type="button" class="pro-btn sm danger" data-vdel="'+x.id+'">Remove video</button></div>').join('');});
+}
+$('nsoBook').addEventListener('click',async e=>{const b=e.target.closest('[data-vadd],[data-vdel]');if(!b||!book)return;e.preventDefault();const id=visOf(b).id;
+  if(b.dataset.vadd){vinFor=id;if(b.dataset.vadd==='cam')vin.setAttribute('capture','environment');else vin.removeAttribute('capture');vin.value='';vin.click();return;}
+  if(!confirm('Remove this video?'))return;await vidPut(id,(await vidGet(id)).filter(x=>x.id!==b.dataset.vdel));redraw();});
+// share sheet: a separate button, because each share needs its own tap
+function videoShare(o,visits){
+  vidFiles(visits).then(files=>{if(!files.length||!o.isConnected)return;let i=0;const b=document.createElement('button');b.type='button';b.dataset.a='vid';
+    b.style.cssText='display:block;width:100%;min-height:52px;margin-top:10px;border-radius:12px;border:0;font-size:16px;font-weight:700;background:#7c3aed;color:#fff;-webkit-text-fill-color:#fff';
+    const label=()=>{b.textContent=files.length===1?'Send video':'Send video '+(i+1)+' of '+files.length;};label();o.firstElementChild.appendChild(b);
+    b.onclick=async e=>{e.stopPropagation();const f=files[i];
+      try{if(!(navigator.canShare&&navigator.canShare({files:[f]})))throw new Error('not supported');await navigator.share({files:[f]});i=(i+1)%files.length;label();}
+      catch(x){if(x.name==='AbortError')return;const l=document.createElement('a');l.href=URL.createObjectURL(f);l.download=f.name;document.body.appendChild(l);l.click();l.remove();alert('Sharing was blocked, so the video was downloaded. Attach it in WhatsApp.');}};});
+}
 $('nsoBook').addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.sop){if(d.open)openSop.add(d.dataset.sop);else openSop.delete(d.dataset.sop);}},true);
 $('nsoBook').addEventListener('click',async e=>{
   const a=e.target.dataset.act; if(!a||!book)return; const vc=e.target.closest('[data-vi]'),fe=e.target.closest('.nso-f');
@@ -12534,7 +12572,7 @@ $('nsoBook').addEventListener('click',async e=>{
     say(r.nb||r.ng?'✓ '+r.ng+' OK point'+(r.ng===1?'':'s')+' added to Good things · '+r.nb+' Not OK point'+(r.nb===1?'':'s')+' added to Bad things (photos included).':'Nothing new to add — Good / Bad things already match the SOP ticks.',true);}
   else if(a==='save')saveBook();
   else if(a==='wa'||a==='waph')waPhotos();
-  else if(a==='pdf'||a==='sharepdf'){const any=book.visits.some(v=>{const c=sopCount(v);return c.ok+c.avg+c.no+c.na>0;}),m=any?await askSopMode():'all';if(m)runBusy(()=>bookPdf(book,a==='sharepdf',m));}
+  else if(a==='pdf'||a==='sharepdf'){const any=book.visits.some(v=>{const c=sopCount(v);return c.ok+c.avg+c.no+c.na>0;}),m=any?await askSopMode():'all';if(m){const all=sendable(),sel=all.length>1?await pickVisits(all):book.visits;if(sel)runBusy(()=>bookPdf(Object.assign({},book,{visits:sel}),a==='sharepdf',m));}}
   else if(a==='xlsx')runBusy(()=>bookXlsx(book));
 });
 async function pickedFiles(fs,cam){
@@ -12612,7 +12650,19 @@ function bookText(b){
   if(b.summary&&b.summary.trim())t+='\n\nSummary - '+b.summary.trim();
   return t;
 }
-function waPhotos(){const v=book.visits.filter(x=>String(x.outlet).trim()&&!(x.planned&&untouched(x)));if(!v.length)return say('No visit to share yet.',false);shareSheet(v);}
+const sendable=()=>book.visits.filter(x=>String(x.outlet).trim()&&!(x.planned&&untouched(x)));
+// more than one visit: ask which one to send (numbered as on screen)
+function pickVisits(list){
+  if(list.length<2)return Promise.resolve(list);
+  return new Promise(done=>{
+    const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:9800;background:#000c;display:flex;align-items:flex-end;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px))';
+    const bs='display:block;width:100%;min-height:52px;margin-top:10px;border-radius:12px;border:0;font-size:15px;font-weight:700;color:#fff;-webkit-text-fill-color:#fff;text-align:left;padding:10px 14px;';
+    o.innerHTML='<div class="setup-card" style="width:100%;max-height:85vh;overflow:auto"><b>Which store visit do you want to send?</b>'+list.map((v,i)=>'<button type="button" data-v="'+i+'" style="'+bs+'background:#1d4ed8">Visit '+(book.visits.indexOf(v)+1)+' - '+esc(v.outlet)+'</button>').join('')
+      +'<button type="button" data-v="all" style="'+bs+'background:#166534">All visits</button><button type="button" data-v="x" style="'+bs+'background:#475569">Cancel</button></div>';
+    o.onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;o.remove();done(b.dataset.v==='x'?null:b.dataset.v==='all'?list:[list[+b.dataset.v]]);};
+    document.body.appendChild(o);});
+}
+async function waPhotos(){const v=sendable();if(!v.length)return say('No visit to share yet.',false);const sel=await pickVisits(v);if(sel)shareSheet(sel);}
 async function bookPdf(b,share,mode){   // mode 'all' = SOP OK points under Good things + issues under Bad things · 'no' = only the issues
   mode=mode||'all';
   const J=await pdfLib(),P=makePdf(J,'NSO DAY BOOK','Manager: '+(b.name||'')+'   |   Date: '+dmy(b.date)+'   |   Outlets visited: '+names(b).length+'   |   Good things: '+pts(b,'good')+'   |   Bad things: '+pts(b,'bad')+'   |   Improvements: '+pts(b,'imp')+(dayPct(b)!==null?'   |   SOP score: '+dayPct(b)+'%':''));
@@ -15330,4 +15380,5 @@ init();
 })();
 </script>
 <style>#panel19 .nso-work{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}#panel19 .nso-wimg{position:relative;width:96px}#panel19 .nso-wimg img{width:96px;height:96px;object-fit:cover;border-radius:10px;display:block}#panel19 .nso-wimg>button[data-wdel]{position:absolute;top:2px;right:2px;min-height:32px;width:32px;border:0;border-radius:16px;background:#000b;color:#fff;-webkit-text-fill-color:#fff}</style>
+<style>#panel19 .nso-video{display:flex;flex-direction:column;gap:8px;margin:8px 0}#panel19 .nso-video video{width:100%;max-height:260px;border-radius:10px;background:#000;display:block;margin-bottom:6px}</style>
 </body>
