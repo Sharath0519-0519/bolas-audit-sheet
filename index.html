@@ -11401,7 +11401,7 @@ const SOPN={g1:'Staff not greeting customers / not actively assisting them',g2:'
  h1:'Carton boxes or extra items (chair etc.) kept in customer area',h2:'Racks not dust-free / store room not clean',
  i1:'ACs not working / servicing pending',i2:'Shutters not working',i3:'Ceiling, rack or signage lights not working',i4:'Signage boards incomplete or not lit (logo, Kannada and tag lines)',i5:'TV not working / not playing the latest Bolas video or ad (old video still playing)',i6:'CCTV not working / playback not available',i7:'Printer not working',i8:'Insurance / licence copies not valid or not displayed'};
 const SOPI={}; SOP.forEach(([c,a])=>a.forEach(x=>{SOPI[x[0]]={l:x[1],pts:x[2],prob:x[3],act:x[4],who:x[5],due:x[6],crit:x[7]};}));
-const sopItem=(v,k,l,c)=>{const m=SOPI[k],st=(v.chk||{})[k]||'',y=String((v.why||{})[k]||'').trim(),base=m?m.prob:(SOPN[k]||l);return{k,l,iss:base+((st==='no'||st==='avg')&&y?' ('+y+')':''),cat:c,s:st,p:(v.chkP||{})[k]||[],pts:m?m.pts:1,crit:m?m.crit:0};};
+const sopItem=(v,k,l,c)=>{const m=SOPI[k],st=(v.chk||{})[k]||'',y=String((v.why||{})[k]||'').trim(),base=m?m.prob:(SOPN[k]||l);return{k,l,iss:st==='no'||st==='avg'?pointLine(v,{k,s:st,l}):base,cat:c,s:st,p:(v.chkP||{})[k]||[],pts:m?m.pts:1,crit:m?m.crit:0};};
 const sopAll=v=>SOP.flatMap(([c,a])=>a.map(([k,l])=>sopItem(v,k,l,c))).concat(OLD.flatMap(([c,a])=>a.filter(([k])=>(v.chk||{})[k]).map(([k,l])=>sopItem(v,k,l,c)))).concat((v.cust||[]).filter(c=>c.t.trim()).map(c=>({k:'',l:c.t.trim(),iss:(c.n||'').trim()||c.t.trim(),cat:'Additional points',s:c.s||'',p:c.p||[],pts:1,crit:0})));
 const sopCount=v=>{const a=sopAll(v),n=x=>a.filter(y=>y.s===x).length;let got=0,max=0;a.forEach(x=>{if(x.s==='ok'||x.s==='no'||x.s==='avg'){max+=x.pts;got+=x.s==='ok'?x.pts:x.s==='avg'?x.pts/2:0;}});
   return{ok:n('ok'),avg:n('avg'),no:n('no'),na:n('na'),tot:a.length,got,max,left:a.filter(x=>SOPI[x.k]&&!x.s).length,crit:a.some(x=>x.crit&&x.s==='no')};};
@@ -11454,7 +11454,7 @@ function syncSop(v){
   // older saves used "Not OK — " / "OK — " prefixes: turn them into plain auto-added lines
   v.bad.forEach(f=>{const t=f.t.trim(); if(t.startsWith('Not OK — ')&&byL[t.slice(9)]){f.t=byL[t.slice(9)].iss;f.a=true;}else if(t.startsWith('SKUs not available:'))f.a=true;});
   v.good.forEach(f=>{const t=f.t.trim(); if(t.startsWith('OK — ')&&byL[t.slice(5)]){f.t=byL[t.slice(5)].l;f.a=true;}});
-  const avgT=x=>'Average: '+x.l+(x.iss.match(/ \([^()]*\)$/)||[''])[0], nowAvg=new Set(all.filter(x=>x.s==='avg').map(avgT)), nowNo=new Set(all.filter(x=>x.s==='no').map(x=>x.iss)), nowOk=new Set(all.filter(x=>x.s==='ok').map(x=>x.l)), sk=skuList(v);
+  const avgT=x=>x.iss, nowAvg=new Set(all.filter(x=>x.s==='avg').map(avgT)), nowNo=new Set(all.filter(x=>x.s==='no').map(x=>x.iss)), nowOk=new Set(all.filter(x=>x.s==='ok').map(x=>x.l)), sk=skuList(v);
   v.imp=v.imp.filter(f=>!f.a||nowAvg.has(f.t.trim()));
   v.dis=(v.dis||[]).filter(t=>nowAvg.has(t)||nowNo.has(t)||nowOk.has(t)||(sk.length&&t==='SKUs not available:'));   // lines you removed stay removed while the point keeps the same tick
   v.bad=v.bad.filter(f=>!f.a||f.t.startsWith('SKUs not available:')||nowNo.has(f.t.trim()));   // point is no longer Not OK → drop its auto line
@@ -11485,7 +11485,7 @@ function closedHtml(v,i,ro){
 }
 const names=b=>[...new Set((b.visits||[]).map(v=>String(v.outlet||'').trim().toLowerCase()).filter(Boolean))];
 const pts=(b,k)=>(b.visits||[]).reduce((a,v)=>a+(v[k]||[]).filter(f=>String(f.t||'').trim()||(f.p||[]).length).length,0);
-const vIds=v=>[...new Set(KS.flatMap(k=>(v[k]||[]).flatMap(f=>f.p||[])).concat(sopAll(v).filter(x=>x.s==='no'||x.s==='ok'||x.s==='avg').flatMap(x=>x.p||[])).concat((v.exp||[]).flatMap(x=>x.p||[])))];
+const vIds=v=>[...new Set(KS.flatMap(k=>(v[k]||[]).flatMap(f=>f.p||[])).concat(sopAll(v).filter(x=>x.s==='no'||x.s==='ok'||x.s==='avg').flatMap(x=>x.p||[])).concat((v.exp||[]).flatMap(x=>x.p||[])).concat((v.workShot||{}).p||[]))];
 const nph=b=>(b.visits||[]).reduce((a,v)=>a+vIds(v).length,0);
 const normB=(x,uid)=>{const b=Object.assign({uid,name:uid===currentUser.uid?myName():'',date,visits:[],summary:''},x||{});b.visits=(b.visits||[]).map(v=>Object.assign(blankV(),v,{good:(v.good||[]).map(f=>f.a?{t:f.t||'',p:f.p||[],a:true}:{t:f.t||'',p:f.p||[],f:f.f||[]}),bad:(v.bad||[]).map(f=>f.a?{t:f.t||'',p:f.p||[],a:true}:{t:f.t||'',p:f.p||[],f:f.f||[]}),imp:(v.imp||[]).map(f=>({t:f.t||'',p:f.p||[],f:f.f||[]})),chk:v.chk||{},chkP:v.chkP||{},dis:v.dis||[],cust:(v.cust||[]).map(c=>({t:c.t||'',s:c.s||'',n:c.n||'',p:c.p||[]})),skus:v.skus||''}));b.calls=normCalls(b.calls);b.fixes=Array.isArray(b.fixes)?b.fixes:[];return b;};
 // ── PASTE NOTES (auto-fill a visit) + CALL LOG (5 calls at 10 AM, 5 at 10 PM) ──
@@ -12142,6 +12142,7 @@ function decorate(el){
   const save=el.querySelector('.nso-vsave');if(save)save.prepend(nav);else el.append(nav);
   const rem=el.querySelector('textarea[data-f="rem"]:not([disabled])');
   if(rem){const c=document.createElement('div');c.className='nso-quick';c.innerHTML=REMARKS.map(t=>'<button type="button" data-quick="'+esc(t)+'">+ '+esc(t)+'</button>').join('');rem.closest('label').after(c);}
+  workPhotos(el);
   const r=resumeGet();setStep(el,stepOf.get(v.id)||(r&&r.id===v.id?r.step:1));
 }
 function addPens(){$('nsoBook').querySelectorAll('.nso-v img[data-bid]:not([data-pen])').forEach(im=>{im.dataset.pen=1;if(!im.closest('.nso-v').querySelector('.nso-vsave'))return;
@@ -12226,17 +12227,33 @@ function secRows(v){
   return SOP.map(([cat,a],i)=>{const pts=a.map(([k,l])=>sopItem(v,k,l,cat)),bad=pts.filter(x=>x.s==='no'||x.s==='avg'),left=pts.filter(x=>!x.s).length;
     return{title:(i+1)+'. '+cat,pts,bad,left,state:left===pts.length?'Not checked':!bad.length&&!left?'All good':''};});
 }
-const pointLine=(v,x)=>{const y=String((v.why||{})[x.k]||'').trim();return (x.s==='no'?'No: ':'Average: ')+SOPL[x.k]+(y?' - '+y:'');};
-const extraNotes=v=>[['Good things',manual(v,'good')],['Other issues',manual(v,'bad')],['Improvements',v.imp.filter(f=>!f.a)]].map(([h,a])=>[h,a.filter(f=>f.t.trim()||f.p.length)]).filter(x=>x[1].length);
+// one plain sentence per problem: the visitor's own words, or a clear statement of what is wrong
+const PLAIN=[[/^No expired product/i,'Expired product found on rack or customer area'],[/^Near-expiry/i,'Near-expiry products not removed or marked'],[/^FSU/i,'FSU / promo board not set properly'],[/^All SKUs/i,'SKUs not available'],[/^Chairs/i,'Equipment needed']];
+const SKIP=new Set('and the all not are has with new good correct condition available filled clean proper there see list product products store'.split(' '));
+const pointLine=(v,x)=>{
+  const label=SOPL[x.k]||x.l||'',hit=PLAIN.find(p=>p[0].test(label)),m=SOPI[x.k]||{},problem=hit?hit[1]:(m.prob||SOPN[x.k]||label);
+  const note=String((v.why||{})[x.k]||'').trim().replace(/^\d+\s*[.)]\s+/,'').replace(/^all good,? but\s+/i,''),parts=partsOf(x.k);
+  if(!note)return x.s==='avg'?label.replace(/\s*\([^)]*\)/g,'')+' - needs improvement':problem;
+  if(note.split(',').every(t=>parts.includes(t.trim())))return problem+': '+note;
+  if(m.crit||/^(All SKUs|Chairs)/i.test(label))return problem+': '+note;
+  // no heading needed when the note already names the thing
+  const words=label.toLowerCase().replace(/\([^)]*\)/g,'').match(/[a-z]{3,}/g)||[],low=note.toLowerCase();
+  if(words.some(w=>!SKIP.has(w)&&low.includes(w.replace(/s$/,''))))return note.charAt(0).toUpperCase()+note.slice(1);
+  return label.replace(/\s*\([^)]*\)/g,'')+': '+note;
+};
+const extraNotes=v=>[['Good things',manual(v,'good')],['Other problems',manual(v,'bad')],['Improvements',v.imp.filter(f=>!f.a)]].map(([h,a])=>[h,a.filter(f=>f.t.trim()||f.p.length)]).filter(x=>x[1].length);
+const HEADS={'Documents (in frame and valid)':'Documents','Expiry and returns':'Expiry','Planogram, price and display':'Price and display','Sampling station':'Sampling','Cleanliness':'Cleaning','Maintenance':'Repairs','Equipment and needs':'Items needed','First impression (walking in)':'Shop appearance'};
+const overall=c=>c.crit?'URGENT action needed':c.left?'Checking not finished':sopPct(c)>=90?'Very good':sopPct(c)>=75?'Good':sopPct(c)>=60?'Needs improvement':'Poor';
 function visitText(v,d){
   let t='*Store Visit - '+(v.outlet||'Outlet')+'*\n'+dmy(d)+(v.inT?'  '+v.inT+(v.outT?' - '+v.outT:''):'');
-  const c=sopCount(v);if(sopPct(c)!==null)t+='\nScore '+sopPct(c)+'% - '+sopGrade(c);
-  if(done(v))secRows(v).forEach(s=>{t+='\n\n*'+s.title+'*'+(s.state?' - '+s.state+(s.state==='All good'?' ✅':''):'');
+  const c=sopCount(v);if(myName())t+='\nVisited by: '+((book&&book.name)||myName());
+  if(sopPct(c)!==null)t+='\nOverall: '+overall(c)+' (score '+sopPct(c)+'%)';
+  if(done(v))secRows(v).forEach(s=>{t+='\n\n*'+s.title.replace(/^(\d+\. )(.*)$/,(m,n,h)=>n+(HEADS[h]||h))+'*'+(s.state?' - '+s.state+(s.state==='All good'?' ✅':''):'');
     s.bad.forEach(x=>{t+='\n• '+pointLine(v,x);});if(!s.state&&s.left)t+='\n• '+s.left+' not checked';});
   extraNotes(v).forEach(([h,a])=>{t+='\n\n*'+h+'*\n'+a.map(f=>'• '+(f.t.trim()||'(see photo)')).join('\n');});
   const sk=skuList(v),ex=(v.exp||[]).filter(x=>x.n);
-  if(sk.length)t+='\n\n*SKUs not available*\n'+sk.map(x=>'• '+x).join('\n');
-  if(ex.length)t+='\n\n*Expiry entry*\n'+ex.map(x=>'• '+x.n+', qty '+(x.q||'-')+', '+(x.d?dmy(x.d):'no date')).join('\n');
+  if(sk.length)t+='\n\n*Products not available*\n'+sk.map(x=>'• '+x).join('\n');
+  if(ex.length)t+='\n\n*Expiry details*\n'+ex.map(x=>'• '+x.n+', qty '+(x.q||'-')+', '+(x.d?dmy(x.d):'no date')).join('\n');
   if(v.work)t+='\n\nWork done - '+v.work;
   if(v.sug&&v.sug.trim())t+='\n\nStaff suggestions - '+v.sug.trim();
   if(v.rem&&v.rem.trim())t+='\n\nRemarks - '+v.rem.trim();
@@ -12256,7 +12273,7 @@ async function sectionPdf(b,visits){
     const sk=skuList(v),ex=(v.exp||[]).filter(x=>x.n);
     if(sk.length)P.text('SKUs not available: '+sk.join(', '));
     for(const x of ex){P.text('Expiry: '+x.n+', qty '+(x.q||'-')+', '+(x.d?dmy(x.d):'no date'));await pics(x.p);}
-    if(v.work)P.text('Work done - '+v.work);if(v.sug)P.text('Staff suggestions - '+v.sug);if(v.rem)P.text('Remarks - '+v.rem);
+    if(v.work)P.text('Work done - '+v.work);else if(((v.workShot||{}).p||[]).length)P.text('Work done');await pics((v.workShot||{}).p);if(v.sug)P.text('Staff suggestions - '+v.sug);if(v.rem)P.text('Remarks - '+v.rem);
   }
   if(P.lost)P.text('Note: some non-English text could not be shown in this PDF.',{s:8,c:[190,110,10]});
   return new File([P.d.output('blob')],'Visit_'+b.date+'.pdf',{type:'application/pdf'});
@@ -12267,7 +12284,7 @@ async function labelledPhotos(visits){
   for(const v of visits){const o=v.outlet||'Outlet';
     secRows(v).forEach(s=>s.pts.forEach(x=>add(x.p,o+' | '+s.title+' | '+(x.s==='ok'?'Good: '+SOPL[x.k]:pointLine(v,x)))));
     extraNotes(v).forEach(([h,a])=>a.forEach(f=>add(f.p,o+' | '+h+' | '+f.t)));
-    (v.exp||[]).forEach(x=>add(x.p,o+' | Expiry | '+x.n));}
+    (v.exp||[]).forEach(x=>add(x.p,o+' | Expiry | '+x.n));add((v.workShot||{}).p,o+' | Work done'+(v.work?' | '+v.work:''));}
   const files=[];
   for(const [id,cap] of jobs){const u=await BolasImg.get(id);if(!u)continue;
     const im=new Image();await new Promise((res,rej)=>{im.onload=res;im.onerror=rej;im.src=u;});
@@ -12310,7 +12327,7 @@ async function ownerDelete(v){
 }
 $('nsoBook').addEventListener('click',e=>{const t=e.target.closest('[data-act="odel"]');if(t&&book)ownerDelete(visOf(t));});
 // Day Plan outlets appear in today's visit list, and follow changes to the plan
-const untouched=v=>!done(v)&&!String(v.work||'').trim()&&!v.rem&&!v.sug&&!v.inT&&!v.sign&&!v.gin&&!skuList(v).length&&!(v.exp||[]).length&&!KS.some(k=>(v[k]||[]).length)&&!(v.cust||[]).length;
+const untouched=v=>!done(v)&&!String(v.work||'').trim()&&!v.rem&&!v.sug&&!v.inT&&!v.sign&&!v.gin&&!skuList(v).length&&!(v.exp||[]).length&&!((v.workShot||{}).p||[]).length&&!KS.some(k=>(v[k]||[]).length)&&!(v.cust||[]).length;
 let planItems=null;const planDone=new WeakSet();
 function applyPlan(){
   if(!planItems||!book||date!==today()||!currentUser||book.uid!==currentUser.uid)return;
@@ -12447,6 +12464,22 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)followRemi
   const _s=switchTab;switchTab=function(t){_s(t);if(t===19)hide();};
   firebase.auth().onAuthStateChanged(()=>{seq++;days={};box.innerHTML='';hide();});
 })();
+// ══ Photos for “Work done” ══
+function workPhotos(el){
+  const t=el.querySelector('textarea[data-f="work"]'),v=vOf(el);if(!t)return;const ro=!el.querySelector('.nso-vsave'),ids=(v.workShot||{}).p||[];
+  const d=document.createElement('div');d.className='nso-work';
+  d.innerHTML=ids.map(id=>'<div class="nso-wimg"><img data-bid="'+esc(id)+'" alt="work photo">'+(ro?'':'<button type="button" data-wdel="'+esc(id)+'" aria-label="Remove photo">✕</button>')+'</div>').join('')
+    +(ro?'':'<div class="nso-two" style="width:100%"><button type="button" class="pro-btn" data-wadd="file">📎 Attach photos</button><button type="button" class="pro-btn" data-wadd="cam">📷 Camera</button></div>');
+  (t.closest('label')||t).after(d);
+  d.querySelectorAll('img').forEach(im=>BolasImg.get(im.dataset.bid).then(u=>{if(u)im.src=u;}));
+}
+const pick=document.createElement('input');pick.type='file';pick.accept='image/*';pick.multiple=true;pick.style.display='none';document.body.appendChild(pick);let pickFor=null;
+pick.onchange=async()=>{const v=pickFor,files=[...pick.files];if(!v||!files.length)return;say('Adding photos…');
+  try{for(const f of files){const id=await BolasImg.add(f);v.workShot={p:((v.workShot||{}).p||[]).concat(id)};}say('✓ Photos added. Press Save.',true);}catch(e){say(esc(e.message),false);}
+  touch(v);redraw();};
+$('nsoBook').addEventListener('click',e=>{const a=e.target.closest('[data-wadd],[data-wdel]');if(!a||!book)return;e.preventDefault();const v=visOf(a);
+  if(a.dataset.wdel){v.workShot={p:v.workShot.p.filter(x=>x!==a.dataset.wdel)};touch(v);redraw();return;}
+  if(a.dataset.wadd==='cam'){v.workShot=v.workShot||{p:[]};camFor={v,x:v.workShot};cam.value='';cam.click();}else{pickFor=v;pick.value='';pick.click();}});
 $('nsoBook').addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.sop){if(d.open)openSop.add(d.dataset.sop);else openSop.delete(d.dataset.sop);}},true);
 $('nsoBook').addEventListener('click',async e=>{
   const a=e.target.dataset.act; if(!a||!book)return; const vc=e.target.closest('[data-vi]'),fe=e.target.closest('.nso-f');
@@ -12578,6 +12611,7 @@ async function bookPdf(b,share,mode){   // mode 'all' = SOP OK points under Good
     {const ac=actionsOf(v,b.date),ex=(v.exp||[]).filter(x=>x.n);if(ac.length){P.text('Action list',{b:1});ac.forEach((a,j)=>P.text((j+1)+'. '+a.t+' - '+a.who+', by '+dmy(a.due),{ind:3}));}
        if(ex.length){P.text('Expiry entry',{b:1});for(const x of ex){P.text('- '+x.n+' | qty '+(x.q||'-')+' | '+(x.d?dmy(x.d):'no date'),{ind:3});if(x.p&&x.p.length)await P.imgs(x.p.map(id=>({id,cap:''})),5);}}
        if(v.gin)P.text('Check-in location: '+v.gin.lat.toFixed(5)+', '+v.gin.lng.toFixed(5)+' at '+v.gin.t);if(v.sign)P.text('Store manager sign-off (signed on device): '+v.sign.n+', '+v.sign.t);}
+     if(((v.workShot||{}).p||[]).length){P.text('Work done - photos',{b:1});await P.imgs(v.workShot.p.map(id=>({id,cap:''})),3);}
      if(v.sug){P.text('Staff suggestions',{b:1});P.text(v.sug,{ind:3});}
      if(v.rem){P.text('Remarks to State Head',{b:1});P.text(v.rem,{ind:3});} P.text(' ');
   }
@@ -12598,7 +12632,7 @@ async function bookXlsx(b){
   const KL={good:'GOOD',bad:'BAD',imp:'IMPROVEMENT NEEDED'};
   const items=[],seenX=new Set(); b.visits.forEach((v,i)=>{const pre='Visit '+(i+1)+' · '+(v.outlet||'Outlet')+' · ';
     sopAll(v).filter(x=>x.s==='no').forEach(x=>x.p.forEach(id=>{if(seenX.has(id))return;seenX.add(id);items.push({id,cap:pre+'SOP issue · '+x.iss});}));
-    sopAll(v).filter(x=>x.s==='avg').forEach(x=>x.p.forEach(id=>{if(seenX.has(id))return;seenX.add(id);items.push({id,cap:pre+'AVERAGE · '+x.l});}));
+    sopAll(v).filter(x=>x.s==='avg').forEach(x=>x.p.forEach(id=>{if(seenX.has(id))return;seenX.add(id);items.push({id,cap:pre+x.iss});}));
 sopAll(v).filter(x=>x.s==='ok').forEach(x=>x.p.forEach(id=>{if(seenX.has(id))return;seenX.add(id);items.push({id,cap:pre+'GOOD · '+x.l});}));
 KS.forEach(k=>v[k].forEach(f=>f.p.forEach(id=>{if(seenX.has(id))return;seenX.add(id);items.push({id,cap:pre+KL[k]+(f.t.trim()?' · '+f.t.trim():'')});})));});
   if(items.length)await BolasXl.imgSheet(wb,'Photos','NSO DAY BOOK PHOTOS — '+dmy(b.date),items);
@@ -15270,4 +15304,5 @@ function init(){
 init();
 })();
 </script>
+<style>#panel19 .nso-work{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}#panel19 .nso-wimg{position:relative;width:96px}#panel19 .nso-wimg img{width:96px;height:96px;object-fit:cover;border-radius:10px;display:block}#panel19 .nso-wimg>button[data-wdel]{position:absolute;top:2px;right:2px;min-height:32px;width:32px;border:0;border-radius:16px;background:#000b;color:#fff;-webkit-text-fill-color:#fff}</style>
 </body>
